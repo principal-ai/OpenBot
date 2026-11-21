@@ -1,6 +1,8 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
+import {
+  Client,
+  StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
+import type { ToolAnnotations } from "@modelcontextprotocol/client";
 import { cutAtCodeUnits } from "../channels/text";
 import { transientFailure } from "./transient";
 
@@ -522,7 +524,6 @@ export async function callTool(
   return withClient(connection, async (client) => {
     const result = await client.callTool(
       { name: toolName, arguments: args },
-      undefined,
       { timeout: CALL_TIMEOUT_MS },
     );
 

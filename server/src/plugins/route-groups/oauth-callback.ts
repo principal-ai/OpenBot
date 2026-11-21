@@ -122,6 +122,7 @@ export function mountOAuthCallbackRoute({
             code,
             verifier: state.verifier,
             redirectUri: redirectUriFor(connect.publicUrl),
+            iss: context.req.query("iss"),
           });
         } catch (error) {
           console.error(

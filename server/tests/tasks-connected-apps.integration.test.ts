@@ -8,8 +8,10 @@ import {
 } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { type ChatCompletionRequest, LLMock } from "@copilotkit/aimock";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import {
+  McpServer,
+  WebStandardStreamableHTTPServerTransport,
+} from "@modelcontextprotocol/server";
 import { createTurnRunner, type RunnerLike } from "@openbot/toolkit/run-turn";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Observable } from "rxjs";
@@ -150,7 +152,7 @@ function notionServer() {
     GET_REQUEST,
     {
       description: "Read one request someone sent the person, by its id.",
-      inputSchema: { id: z.string() },
+      inputSchema: z.object({ id: z.string() }),
       annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({ id }) => {
@@ -173,7 +175,7 @@ function notionServer() {
     FETCH,
     {
       description: "Read one page, by its id.",
-      inputSchema: { id: z.string() },
+      inputSchema: z.object({ id: z.string() }),
       annotations: { readOnlyHint: true },
     },
     async ({ id }) => {
@@ -200,7 +202,7 @@ function notionServer() {
     COMMENT,
     {
       description: "Reply on a request with a comment the sender reads.",
-      inputSchema: { page_id: z.string(), text: z.string() },
+      inputSchema: z.object({ page_id: z.string(), text: z.string() }),
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async (args) => {
@@ -216,7 +218,7 @@ function exaServer() {
     SEARCH,
     {
       description: "Search the web.",
-      inputSchema: { query: z.string() },
+      inputSchema: z.object({ query: z.string() }),
       annotations: { readOnlyHint: true },
     },
     async (args) => {

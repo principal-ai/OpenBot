@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { MCPMock, type MCPToolDefinition } from "@copilotkit/aimock/mcp";
-import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
+import type { ToolAnnotations } from "@modelcontextprotocol/server";
 import {
   catalogueEntry,
   classifyTool,

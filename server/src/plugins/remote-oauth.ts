@@ -5,14 +5,14 @@ import {
   refreshAuthorization,
   registerClient,
   startAuthorization,
-} from "@modelcontextprotocol/sdk/client/auth.js";
-import { checkResourceAllowed } from "@modelcontextprotocol/sdk/shared/auth-utils.js";
+  checkResourceAllowed,
+} from "@modelcontextprotocol/client";
 import type {
   AuthorizationServerMetadata,
   OAuthClientInformationMixed,
   OAuthClientMetadata,
   OAuthTokens,
-} from "@modelcontextprotocol/sdk/shared/auth.js";
+} from "@modelcontextprotocol/client";
 import type { RemoteOAuthConfig } from "../db/schema/remote-oauth-config";
 import { OAUTH_REQUEST_TIMEOUT_MS } from "../timeouts";
 import {
@@ -423,12 +423,15 @@ export async function redeemRemoteCode(input: {
   code: string;
   verifier: string;
   redirectUri: string;
+  /** RFC 9207 `iss` from the callback, which SDK v2 validates at redemption. */
+  iss?: string;
   fetchFn?: typeof guardedFetch;
 }): Promise<RemoteTokenSet> {
   const tokens = await exchangeAuthorization(input.config.authorizationServer, {
     metadata: metadataOf(input.config),
     clientInformation: clientInformation(input.client),
     authorizationCode: input.code,
+    iss: input.iss,
     codeVerifier: input.verifier,
     redirectUri: input.redirectUri,
     resource: new URL(input.config.resource),

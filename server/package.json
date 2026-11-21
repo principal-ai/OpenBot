@@ -26,7 +26,6 @@
     "@copilotkit/shared": "1.85.0",
     "@mastra/client-js": "^1.43.0",
     "@mastra/core": "^1.64.0",
-    "@modelcontextprotocol/sdk": "^1.30.0",
     "@openbot/shared": "workspace:*",
     "@openbot/toolkit": "workspace:*",
     "@opentelemetry/api-logs": "0.221.0",
@@ -48,7 +47,9 @@
     "twilio": "5.13.0",
     "web-bot-auth": "0.2.0",
     "yaml": "^2.9.0",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/client": "^2.4.0"
   },
   "devDependencies": {
     "@copilotkit/aimock": "1.43.0",

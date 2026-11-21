@@ -9,8 +9,10 @@ import {
 import { randomUUID } from "node:crypto";
 import type { Message } from "@ag-ui/client";
 import { type ChatCompletionRequest, LLMock } from "@copilotkit/aimock";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import {
+  McpServer,
+  WebStandardStreamableHTTPServerTransport,
+} from "@modelcontextprotocol/server";
 import {
   readSubagentResult,
   SUBAGENT_TOOL,
@@ -114,7 +116,7 @@ function notesServer() {
     SEARCH,
     {
       description: "Search the team's notes.",
-      inputSchema: { query: z.string() },
+      inputSchema: z.object({ query: z.string() }),
       annotations: { readOnlyHint: true },
     },
     async ({ query }) => {
@@ -137,7 +139,7 @@ function notesServer() {
     POST,
     {
       description: "Post a note the whole team reads.",
-      inputSchema: { text: z.string() },
+      inputSchema: z.object({ text: z.string() }),
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ text }) => {

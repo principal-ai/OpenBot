@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import {
+  McpServer,
+  WebStandardStreamableHTTPServerTransport,
+} from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 /**
@@ -91,7 +93,9 @@ export function startOAuthMcpServer(
       "save_note",
       {
         description: "Save a short note to the signed-in person's notebook.",
-        inputSchema: { text: z.string().describe("The note to save.") },
+        inputSchema: z.object({
+          text: z.string().describe("The note to save."),
+        }),
       },
       async ({ text }) => {
         notes.push(text);
@@ -109,7 +113,7 @@ export function startOAuthMcpServer(
       "list_notes",
       {
         description: "List every note in the signed-in person's notebook.",
-        inputSchema: {},
+        inputSchema: z.object({}),
         annotations: { readOnlyHint: true },
       },
       async () => ({
