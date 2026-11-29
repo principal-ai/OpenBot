@@ -184,6 +184,10 @@ import {
 import { hostAccessTools } from "./host-access/tools";
 import { startHttpServer } from "./http-server";
 import { githubCallbackRoutes } from "./identity/github-callback";
+import {
+  createGithubTokenService,
+  createGithubTokenVault,
+} from "./identity/github-token";
 import { retireIdentityLinks, retireOwnedAccounts } from "./identity/retire";
 import { slackCodeRedeemer } from "./identity/slack-redeem";
 import { createIdentityStore } from "./identity/store";
@@ -3029,6 +3033,18 @@ const identityGithubCallback =
       })
     : undefined;
 
+// One service for a person's GitHub token, renewed when it has run out. Present only where GitHub
+// can be connected at all.
+const githubTokens = config.githubApp
+  ? createGithubTokenService({
+      clientId: config.githubApp.clientId,
+      clientSecret: config.githubApp.clientSecret,
+      encryptionKey: config.keyEncryptionKey,
+      links: identityStore,
+      vault: createGithubTokenVault(database, credentialStore),
+    })
+  : undefined;
+
 const app = createApp(
   config,
   auth,
@@ -3383,6 +3399,7 @@ const app = createApp(
   identityStore,
   identityGithubCallback,
   profileStore,
+  githubTokens,
 );
 
 startHttpServer({

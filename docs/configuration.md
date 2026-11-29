@@ -746,7 +746,19 @@ GitHub uses a GitHub App. Create one under GitHub Settings, Developer settings, 
 
 Then set `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET`; set both or neither. People
 then use **Connect** on GitHub's page while signed in to OpenBot in the same browser. The GitHub
-user token is stored encrypted with the link.
+user token is stored encrypted with the link. The server renews it before it runs out, using the
+refresh token GitHub sends with it. GitHub replaces the refresh token on every renewal, so
+OpenBot stores the new one under a row lock, and two requests never spend the same one. If GitHub
+stops honouring a connection, the person is marked as needing to reconnect.
+
+Set `OPENBOT_REQUIRE_GITHUB_LINK=true` to make the connection a requirement. A Bot then runs only
+for someone who has connected GitHub, and anyone else gets a message pointing them at the
+Connections page. Only the request that starts a Bot's run is checked, so the Connections page
+itself stays reachable. The server refuses to start with this set and no `GITHUB_APP_*` pair.
+Routines, goals and wake-ups start from the server and do not go through this check yet.
+
+`GET /api/identity/github/check` reports whether the signed-in person's GitHub connection works
+right now, renewing it first if it has run out.
 
 After GitHub, the browser is sent back to GitHub's page under Connections, at `OPENBOT_APP_URL`, else the first `TRUSTED_ORIGINS` entry,
 else the public URL. Set `OPENBOT_APP_URL` when the app and the server are on different origins, as

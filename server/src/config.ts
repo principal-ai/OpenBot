@@ -326,6 +326,8 @@ export type DeploymentConfig = {
   composioApiKey: string | undefined;
   /** GitHub App user sign-in, so people can link their GitHub account. Both or neither of GITHUB_APP_CLIENT_ID / GITHUB_APP_CLIENT_SECRET. */
   githubApp?: GithubAppConfig;
+  /** Bots run only for people who have connected GitHub. Needs {@link githubApp}. */
+  githubLinkRequired?: boolean;
   /**
    * The Arcade API key, from `ARCADE_API_KEY`. Unset is the ordinary state. Trimmed and never
    * validated here, for the same reason as `composioApiKey`.
@@ -1640,6 +1642,14 @@ export function loadConfig(
       "GITHUB_APP_CLIENT_ID needs OPENBOT_PUBLIC_URL (or BETTER_AUTH_URL) so GitHub can send people back to this server.",
     );
   }
+  const githubLinkRequired = ["true", "1"].includes(
+    optional(environment, "OPENBOT_REQUIRE_GITHUB_LINK") ?? "",
+  );
+  if (githubLinkRequired && !githubApp) {
+    throw new Error(
+      "OPENBOT_REQUIRE_GITHUB_LINK needs GITHUB_APP_CLIENT_ID and GITHUB_APP_CLIENT_SECRET, so people have a way to connect GitHub.",
+    );
+  }
   const workerSharedSecret = optional(environment, "WORKER_SHARED_SECRET");
   const deploymentKey = keyEncryptionKey(environment);
   const webBotAuth = webBotAuthFromEnv(environment, {
@@ -1665,6 +1675,7 @@ export function loadConfig(
     ...(webBotAuth ? { webBotAuth } : {}),
     ...(managedAgent ? { managedAgent } : {}),
     ...(githubApp ? { githubApp } : {}),
+    ...(githubLinkRequired ? { githubLinkRequired } : {}),
     agentEndpointAllowedHosts: agentEndpointAllowedHosts(environment),
     ...thisMachineHost(environment),
     deploymentId: optional(environment, "DEPLOYMENT_ID"),

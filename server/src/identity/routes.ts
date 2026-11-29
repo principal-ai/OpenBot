@@ -3,16 +3,23 @@ import { z } from "zod";
 import { type AuditStore, recordAuditEvent } from "../audit";
 import type { AppVariables } from "../auth/guards";
 import {
+  fetchGithubUser,
   githubAuthorizationUrl,
   githubRedirectUri,
   sealGithubState,
 } from "./github-oauth";
+import {
+  GithubLinkRequiredError,
+  type GithubTokenService,
+} from "./github-token";
 import { PROVIDERS } from "./providers";
 import type { IdentityStore } from "./store";
 
 export type IdentityRouteOptions = {
   slackLinking?: boolean;
   github?: { clientId: string; publicUrl: string; encryptionKey: string };
+  /** Renews and hands out a person's GitHub token. Only the check below uses it so far. */
+  githubTokens?: Pick<GithubTokenService, "tokenFor">;
 };
 
 /**
@@ -92,6 +99,45 @@ export function identityRoutes(
         instruction: PROVIDERS.slack.instruction?.(code) ?? "",
       },
     });
+  });
+
+  /*
+   * Whether the asker's connected GitHub account works right now. It spends the same renewal a Bot
+   * would, so a connection that has quietly run out shows here, and is renewed, before anyone depends
+   * on it. Answers 200 with `connected: false` for the cases a person fixes themselves.
+   */
+  app.get("/github/check", async (context) => {
+    const tokens = options.githubTokens;
+    if (!tokens)
+      return context.json(
+        {
+          error: "That account type cannot be linked here.",
+          code: "identity_provider_unavailable",
+        },
+        404,
+      );
+    try {
+      const token = await tokens.tokenFor(context.var.actor.id);
+      const user = await fetchGithubUser(token);
+      return context.json({ connected: true, login: user.login });
+    } catch (error) {
+      if (error instanceof GithubLinkRequiredError) {
+        return context.json({ connected: false, reason: error.reason });
+      }
+      console.error(
+        JSON.stringify({
+          type: "identity-github-check-failed",
+          error: error instanceof Error ? error.name : "unknown",
+        }),
+      );
+      return context.json(
+        {
+          error: "Couldn't reach GitHub. Try again.",
+          code: "github_unavailable",
+        },
+        502,
+      );
+    }
   });
 
   app.post("/github/connect", async (context) => {

@@ -165,6 +165,86 @@ export async function exchangeGithubCode(
   };
 }
 
+/** GitHub no longer honours the refresh token: the person has to connect again. */
+export class GithubGrantEndedError extends GithubOAuthError {
+  constructor() {
+    super("GitHub no longer honours this connection");
+    this.name = "GithubGrantEndedError";
+  }
+}
+
+const refreshFailureSchema = z.object({ error: z.string() });
+
+/**
+ * Trades a refresh token for a new access token.
+ *
+ * GitHub rotates the refresh token on every call: the one presented is spent, and the response
+ * carries its replacement, which the caller must store before anything else. A refused token comes
+ * back as a 200 with `error: "bad_refresh_token"`, which is the one answer that ends the connection.
+ * Every other failure (the network, a 5xx, a client mix-up) leaves the stored token alone, because
+ * the next attempt may still work.
+ */
+export async function refreshGithubTokens(
+  input: { clientId: string; clientSecret: string; refreshToken: string },
+  fetchImpl: typeof fetch = fetch,
+  now = new Date(),
+): Promise<GithubTokens> {
+  let response: Response;
+  try {
+    response = await fetchImpl(TOKEN_URL, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        client_id: input.clientId,
+        client_secret: input.clientSecret,
+        grant_type: "refresh_token",
+        refresh_token: input.refreshToken,
+      }),
+      redirect: "manual",
+      signal: AbortSignal.timeout(OAUTH_REQUEST_TIMEOUT_MS),
+    });
+  } catch {
+    throw new GithubOAuthError("GitHub could not be reached");
+  }
+
+  if (!response.ok) {
+    throw new GithubOAuthError("GitHub could not renew the access token");
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new GithubOAuthError("GitHub returned an unreadable response");
+  }
+
+  const failure = refreshFailureSchema.safeParse(body);
+  if (failure.success) {
+    if (failure.data.error === "bad_refresh_token") {
+      throw new GithubGrantEndedError();
+    }
+    throw new GithubOAuthError("GitHub could not renew the access token");
+  }
+
+  const parsed = tokenResponseSchema.safeParse(body);
+  if (!parsed.success) {
+    throw new GithubOAuthError("GitHub did not return an access token");
+  }
+
+  return {
+    accessToken: parsed.data.access_token,
+    refreshToken: parsed.data.refresh_token ?? null,
+    expiresAt: secondsFrom(now, parsed.data.expires_in),
+    refreshTokenExpiresAt: secondsFrom(
+      now,
+      parsed.data.refresh_token_expires_in,
+    ),
+  };
+}
+
 const userSchema = z.object({
   id: z.number().int().positive(),
   login: z.string().min(1).max(39),

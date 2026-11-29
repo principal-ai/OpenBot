@@ -92,3 +92,43 @@ describe("GitHub App sign-in configuration", () => {
     expect(config.githubApp?.clientId).toBe("gh-id");
   });
 });
+
+describe("requiring a connected GitHub account", () => {
+  const app = {
+    GITHUB_APP_CLIENT_ID: "gh-id",
+    GITHUB_APP_CLIENT_SECRET: "gh-secret",
+  };
+
+  test("is off unless asked for", () => {
+    expect(
+      loadConfig({ ...baseEnvironment, ...app }).githubLinkRequired,
+    ).toBeUndefined();
+  });
+
+  test.each(["true", "1"])(
+    "turns on with OPENBOT_REQUIRE_GITHUB_LINK=%s",
+    (value) => {
+      const config = loadConfig({
+        ...baseEnvironment,
+        ...app,
+        OPENBOT_REQUIRE_GITHUB_LINK: value,
+      });
+      expect(config.githubLinkRequired).toBe(true);
+    },
+  );
+
+  test("stays off for any other value", () => {
+    const config = loadConfig({
+      ...baseEnvironment,
+      ...app,
+      OPENBOT_REQUIRE_GITHUB_LINK: "false",
+    });
+    expect(config.githubLinkRequired).toBeUndefined();
+  });
+
+  test("refuses to start with no GitHub App, since nobody could connect", () => {
+    expect(() =>
+      loadConfig({ ...baseEnvironment, OPENBOT_REQUIRE_GITHUB_LINK: "true" }),
+    ).toThrow("OPENBOT_REQUIRE_GITHUB_LINK needs GITHUB_APP_CLIENT_ID");
+  });
+});

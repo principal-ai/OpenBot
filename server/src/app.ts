@@ -106,6 +106,8 @@ import { createDictationRoutes } from "./dictation/routes";
 import { createEditionGate } from "./edition-routes";
 import type { HostAccessBroker } from "./host-access/broker";
 import { createHostAccessRoutes } from "./host-access/routes";
+import { createGithubLinkGate } from "./identity/github-gate";
+import type { GithubTokenService } from "./identity/github-token";
 import { identityRoutes } from "./identity/routes";
 import type { IdentityStore } from "./identity/store";
 import { createIntelligenceClient } from "./intelligence-client";
@@ -568,6 +570,8 @@ export function createApp(
   /** The GitHub sign-in callback, built by the caller; mounted behind requireUser ahead of /api/identity. */
   identityGithubCallback?: Hono<{ Variables: AppVariables }>,
   profileStore?: ProfileStore,
+  /** Renews and hands out a person's GitHub token; lets /api/identity/github/check report on it. */
+  githubTokens?: Pick<GithubTokenService, "tokenFor">,
 ) {
   const app = new Hono<{ Variables: AppVariables }>();
   // First, in every auth mode: a page from another website changes nothing here and opens no socket.
@@ -776,6 +780,15 @@ export function createApp(
   // Enterprise controls: capability switches and the model allowlist in front of the routes they
   // govern, the admin screen's API, and the SCIM verbs the GET/POST auth handler above does not take.
   app.use("/api/*", createEnterpriseGate(requireUser));
+  // Where the deployment asks for it, a Bot runs only for someone who has connected GitHub.
+  app.use(
+    "/api/*",
+    createGithubLinkGate({
+      required: Boolean(config.githubLinkRequired),
+      requireUser,
+      identity,
+    }),
+  );
   if (coworker?.productTelemetry)
     app.route(
       "/api/telemetry",
@@ -939,6 +952,7 @@ export function createApp(
               encryptionKey: config.keyEncryptionKey,
             }
           : undefined,
+      githubTokens,
     }),
   );
 
