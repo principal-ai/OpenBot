@@ -196,6 +196,7 @@ import {
   observeIntelligenceAuthentication,
 } from "./intelligence-client";
 import { reportIntelligenceEntitlement } from "./intelligence-entitlement-check";
+import { createLocalIntelligence } from "./sse-local-intelligence";
 import { createSkillApprovalStore } from "./learning/approvals";
 import { createAutoApprover } from "./learning/auto-approve";
 import {
@@ -364,6 +365,17 @@ import { repeatAfterEach } from "./work/loop";
 import { createWorkQueue, type WorkOfferedListener } from "./work/queue";
 
 const config = loadConfig();
+
+// SSE mode needs no Intelligence. Constructors below open no sockets, but the
+// side-effecting Intelligence paths (entitlement, Learning, headless turns) are
+// gated on sseMode so they never call these placeholders.
+const sseMode = config.runtime.mode === "sse";
+const intelligenceFallback = config.runtime.intelligence ?? {
+  apiUrl: "http://127.0.0.1:1",
+  gatewayWsUrl: "ws://127.0.0.1:1",
+  apiKey: "sse-mode",
+  licenseToken: undefined,
+};
 // Before anything resolves a capability or reads an enterprise setting. See edition.ts.
 setEdition(config.edition);
 // One person on their own machine is shown every model their credential lists; nothing narrows it.
@@ -394,9 +406,8 @@ const learningSettingsStore = createLearningSettingsStore(
   configuredLearning,
 );
 // Its own client, like the self-host banner's: the constructor opens nothing.
-const learningProbeIntelligence = createIntelligenceClient(
-  config.runtime.intelligence,
-);
+const learningProbeIntelligence =
+  createIntelligenceClient(intelligenceFallback);
 /*
  * Who can create a Learning container here. First the runtime key itself, on an Intelligence that
  * lets a project key create one in its own project, at the address the server already uses (a
@@ -405,7 +416,7 @@ const learningProbeIntelligence = createIntelligenceClient(
  * is what a laptop running `bun run start` has: those two only over HTTPS, or HTTP on loopback.
  * None of them, and the log and Admin say exactly what to run instead.
  */
-const learningApiUrl = config.runtime.intelligence.apiUrl.replace(/\/+$/, "");
+const learningApiUrl = intelligenceFallback.apiUrl.replace(/\/+$/, "");
 const learningApiOrigin = (() => {
   try {
     return intelligenceApiOrigin(learningApiUrl);
@@ -420,8 +431,8 @@ const learningCredentials = (): LearningContainerCredentials => ({
   nonInteractive: true,
   key: keyIntelligence(
     learningApiUrl,
-    config.runtime.intelligence.apiKey,
-    config.runtime.intelligence.gatewayWsUrl,
+    intelligenceFallback.apiKey,
+    intelligenceFallback.gatewayWsUrl,
   ),
   cliLogin: learningApiOrigin !== undefined && cliLoginPresent(),
   ...(config.learningSetup && learningApiOrigin
@@ -644,7 +655,7 @@ const personBrowserPolicy = personBrowserEgressPolicy({
   native: config.browser !== undefined,
   allowPrivateHosts: config.computer?.allowPrivateHosts ?? false,
   openbotUrls: [config.publicUrl, config.appUrl],
-  gatewayUrl: config.runtime.intelligence.gatewayWsUrl,
+  gatewayUrl: intelligenceFallback.gatewayWsUrl,
 });
 // Each computer is pushed its network policy on the way to the action that woke it, because a
 // computer refuses every connection until one arrives (see `withPolicyPushOnWake`). A person's own
@@ -895,7 +906,7 @@ const readWhatIfQuestions = createModelCompleter({
  *
  * Not the runtime's own pair: `mountCopilotRuntime` keeps its client and its runner inside
  * `CopilotRuntime` and hands neither back, and reaching into that object would be a worse seam than
- * building our own from the same three settings. Built from `config.runtime.intelligence`, which is
+ * building our own from the same three settings. Built from `intelligenceFallback`, which is
  * required and not optional — `RuntimeCapabilities` has exactly one mode and every Intelligence field
  * with it (`config.ts:10-22`), and `loadConfig` refuses to boot without them — so there is no
  * not-in-Intelligence-mode branch to write here. If a second mode is ever added, THIS is the line that
@@ -905,13 +916,19 @@ const readWhatIfQuestions = createModelCompleter({
  * connection, but its `threads` map is per instance, and a runner per turn would fragment the
  * already-running check that keeps two turns off one thread. See `toolkit/run-turn.ts`.
  */
-const routineIntelligence = observeIntelligenceAuthentication(
-  new CopilotKitIntelligence({
-    apiUrl: config.runtime.intelligence.apiUrl,
-    wsUrl: config.runtime.intelligence.gatewayWsUrl,
-    apiKey: config.runtime.intelligence.apiKey,
-  }),
+// The runner is read lazily: the runtime that owns it is built below.
+const localIntelligence = createLocalIntelligence(
+  () => copilotRuntime.runner as never,
 );
+const routineIntelligence = (sseMode
+  ? localIntelligence
+  : observeIntelligenceAuthentication(
+      new CopilotKitIntelligence({
+        apiUrl: intelligenceFallback.apiUrl,
+        wsUrl: intelligenceFallback.gatewayWsUrl,
+        apiKey: intelligenceFallback.apiKey,
+      }),
+    )) as unknown as CopilotKitIntelligence;
 const approvalComputerTools = async (
   ownerUserId: string,
   agentId: string,
@@ -1652,11 +1669,17 @@ const hostAccessBroker = createHostAccessBroker(Date.now, {
 // Memory lives in CopilotKit Intelligence when this deployment is entitled to it, and in OpenBot's own
 // tables when it is not; see memory/store.ts. Its own client, like the thread reader's: the
 // constructor opens nothing.
-const personalMemoryStore = createMemoryStore(database, {
-  intelligence: createIntelligenceMemory({
-    client: createIntelligenceClient(config.runtime.intelligence),
-  }),
-});
+const personalMemoryStore = createMemoryStore(
+  database,
+  // SSE mode has no Intelligence to ask, so memory lives in OpenBot's own tables from the start.
+  sseMode
+    ? {}
+    : {
+        intelligence: createIntelligenceMemory({
+          client: createIntelligenceClient(intelligenceFallback),
+        }),
+      },
+);
 const recorderExtension = createRecorderExtension({
   config,
   database,
@@ -2132,10 +2155,18 @@ const buildAgentFor = async ({
   }
   return agent;
 };
-const routineAgentRunner = new IntelligenceAgentRunner({
-  url: routineIntelligence.ɵgetRunnerWsUrl(),
-  authToken: routineIntelligence.ɵgetRunnerAuthToken(),
-});
+// In SSE mode the mounted runtime's own local runner drives headless turns in
+// process. It is referenced lazily because copilotRuntime is assembled below.
+const localAgentRunner = {
+  run: (request: any) => copilotRuntime.runner.run(request) as any,
+  stop: (request: any) => copilotRuntime.runner.stop(request),
+};
+const routineAgentRunner = sseMode
+  ? localAgentRunner
+  : new IntelligenceAgentRunner({
+      url: routineIntelligence.ɵgetRunnerWsUrl(),
+      authToken: routineIntelligence.ɵgetRunnerAuthToken(),
+    });
 
 const routineRunner = createRoutineRunner({
   routineStore,
@@ -2297,18 +2328,25 @@ const copilotRuntime = mountCopilotRuntime(
     onRunBusy: (input) => {
       void channelStore.signalBusy(input.threadId, input.busy).catch(() => {});
     },
-    learningSettings,
-    // The environment's container, or a saved default, that this Intelligence was found not to have.
-    learningContainerForgotten: (containerId) =>
-      configuredLearning.forgotten(containerId) ||
-      learningSettingsStore.isSetAside(containerId),
-    personalSkills: {
-      containerFor: personalLearningSpaces.containerFor,
-      openSkills: () => openSkillIndex.sources(),
-      // Read on every run, never from the index: an approval made on another replica counts at once.
-      withheld: (userIds) => skillApprovalStore.withheld(userIds),
-      sharingAllowed: skillSharingInSnapshot,
-    },
+    // Learning is a hosted Intelligence feature, so SSE mode leaves it unconfigured: the runtime
+    // already runs with no Learning, and nothing then tries to reach Intelligence on every turn.
+    ...(sseMode
+      ? {}
+      : {
+          learningSettings,
+          // The environment's container, or a saved default, that this Intelligence was found not to have.
+          learningContainerForgotten: (containerId: string) =>
+            configuredLearning.forgotten(containerId) ||
+            learningSettingsStore.isSetAside(containerId),
+          personalSkills: {
+            containerFor: personalLearningSpaces.containerFor,
+            openSkills: () => openSkillIndex.sources(),
+            // Read on every run, never from the index: an approval made on another replica counts at once.
+            withheld: (userIds: string[]) =>
+              skillApprovalStore.withheld(userIds),
+            sharingAllowed: skillSharingInSnapshot,
+          },
+        }),
     trajectoryCapture: recorderExtension.trajectoryCapture,
   },
 );
@@ -2928,7 +2966,7 @@ const channelSummaries = {
   // Not `routineIntelligence`: this sweep runs on every replica and often asks about a conversation
   // before its first run has created the thread, and the base client printed that ordinary 404 as
   // `Intelligence platform request failed` on whichever replica claimed it.
-  transcript: createIntelligenceClient(config.runtime.intelligence),
+  transcript: createIntelligenceClient(intelligenceFallback),
   title: createChannelTitler({
     provider: runtimeModel.provider,
     model: runtimeModel.defaultModel,
@@ -2973,7 +3011,7 @@ await installEnterpriseControls({
   duringRecording: botBrowserNetwork({
     connections: recorderExtension.connections,
     openbotUrls: [config.publicUrl, config.appUrl],
-    gatewayUrl: config.runtime.intelligence.gatewayWsUrl,
+    gatewayUrl: intelligenceFallback.gatewayWsUrl,
   }),
   ...(computerProvider ? { provider: computerProvider } : {}),
   ...(config.computer?.token ? { computerToken: config.computer.token } : {}),
@@ -3003,17 +3041,17 @@ auditRoutineStore(routineStore, bootAuditStore);
 
 // Asked only whether this deployment pays for Intelligence, for the self-host banner. Its own client
 // rather than the runtime's, the same as the thread reader: the constructor opens nothing.
-const selfHostBannerIntelligence = createIntelligenceClient(
-  config.runtime.intelligence,
-);
+const selfHostBannerIntelligence =
+  createIntelligenceClient(intelligenceFallback);
 
 // Said once, at boot, whether Intelligence will let this deployment use what it is licensed for. A
 // self-hosted Intelligence without a licence refuses memory quietly; this is the line that says why.
 // On a first install, an Intelligence installed beside this server is still running its migrations
 // when this first asks, so the check waits that out before it says anything (intelligence-startup.ts).
-void reportIntelligenceEntitlement({
-  entitlements: () => selfHostBannerIntelligence.getRuntimeEntitlements(),
-});
+if (!sseMode)
+  void reportIntelligenceEntitlement({
+    entitlements: () => selfHostBannerIntelligence.getRuntimeEntitlements(),
+  });
 
 const identityGithubCallback =
   config.githubApp && config.publicUrl
@@ -3172,7 +3210,7 @@ const app = createApp(
     status: copilotRuntime.learning?.status,
     // Read directly: the runtime client refuses a snapshot without dashboard links.
     inspect: copilotRuntime.learning
-      ? createInspectorLearningReader(config.runtime.intelligence)
+      ? createInspectorLearningReader(intelligenceFallback)
       : undefined,
     manage: learningProbeIntelligence.experimental.learning,
     modelUnavailable: learningModelUnavailable(process.env),

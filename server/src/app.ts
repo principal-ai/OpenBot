@@ -2316,7 +2316,13 @@ export function createApp(
         // needs to reach Intelligence, and it should keep working unmodified if that guarantee ever
         // loosens and a deployment can legitimately have no reader to build.
         createThreadReader(
-          createIntelligenceClient(config.runtime.intelligence),
+          createIntelligenceClient(
+            config.runtime.intelligence ?? {
+              apiUrl: "http://127.0.0.1:1",
+              gatewayWsUrl: "ws://127.0.0.1:1",
+              apiKey: "sse-mode",
+            },
+          ),
         ),
       ),
     );

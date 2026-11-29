@@ -43,6 +43,27 @@ OpenBot Recorder is not on the page, so its capture pass names the socket on the
 Recorder reached OpenBot at, and only where that is this machine's loopback, as over
 `kubectl port-forward`. A Recorder that reaches OpenBot any other way needs `OPENBOT_PUBLIC_URL`.
 
+### Running without Intelligence
+
+Set `OPENBOT_RUNTIME_MODE=sse` and OpenBot starts with no `INTELLIGENCE_*` or `CPK_INTELLIGENCE_*`
+values at all. The default, `intelligence`, still refuses to start without them. In SSE mode the
+runtime streams each turn to the browser itself and keeps the conversations in the server's memory.
+
+What that means in practice:
+
+- **History does not survive a restart.** Every conversation starts empty after the server restarts.
+- **One server only.** Locks and conversations live in one process, so a second replica would not see
+  the first one's conversations. Run a single replica.
+- **Learning is off.** It is a hosted Intelligence feature, so nothing is configured and nothing tries
+  to reach Intelligence on a turn.
+- **Memory uses OpenBot's own tables** from the start.
+- **Routines, goals and wake-ups run in the server.** A scheduled turn runs as the person it belongs
+  to, joins the conversation they already have with that Bot, and sees what was said in it since the
+  server started.
+
+The recorder's trajectory capture still expects Intelligence settings and has not been checked in
+this mode.
+
 `COPILOTKIT_LICENSE_TOKEN` is optional: managed Intelligence issues no license token, and a
 self-hosted Intelligence that has one sets this and has it forwarded to the runtime. That
 Intelligence needs the same license on its own deployment as well, or it refuses memory and the

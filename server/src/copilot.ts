@@ -3113,7 +3113,16 @@ export function mountCopilotRuntime(
     };
   } = {},
 ) {
-  const { intelligence } = config.runtime;
+  const intelligence = config.runtime.intelligence;
+  // In SSE mode there is no Intelligence client. These placeholders are never
+  // sent anywhere: the runtime built below omits `intelligence` entirely, so
+  // the client exists only to keep Intelligence-only optional features typed.
+  const intelligenceFallback = intelligence ?? {
+    apiUrl: "http://127.0.0.1:1",
+    gatewayWsUrl: "ws://127.0.0.1:1",
+    apiKey: "sse-mode",
+    licenseToken: undefined,
+  };
   const {
     basePath = "/api/copilotkit",
     onRunBusy,
@@ -3163,13 +3172,13 @@ export function mountCopilotRuntime(
   const intelligenceClient: CopilotKitIntelligence =
     observeIntelligenceAuthentication(
       new IntelligenceKnowingANewThread({
-        apiUrl: intelligence.apiUrl,
-        wsUrl: intelligence.gatewayWsUrl,
-        browserWsUrl: intelligence.browserGatewayWsUrl,
+        apiUrl: intelligenceFallback.apiUrl,
+        wsUrl: intelligenceFallback.gatewayWsUrl,
+        browserWsUrl: intelligenceFallback.browserGatewayWsUrl,
         // Where the browser's address is a path (this server carries the socket, and has no public
         // URL), the Recorder's capture pass is handed it whole. See intelligence-gateway-proxy.ts.
         ownOrigin: capturePassOrigin,
-        apiKey: intelligence.apiKey,
+        apiKey: intelligenceFallback.apiKey,
         getLearningContainerId: async ({
           agentId,
           input,
@@ -3214,7 +3223,9 @@ export function mountCopilotRuntime(
     identifyUser,
     // The subclass, not the base: a thread nobody has run yet reads as empty rather than as a 500.
     // See IntelligenceKnowingANewThread.
-    intelligence: intelligenceClient,
+    ...(process.env.OPENBOT_RUNTIME_MODE === "sse"
+      ? {}
+      : { intelligence: intelligenceClient }),
     /*
      * NO TITLE RUNS. On a thread's first run the runtime would name it by running the same Bot again
      * on a title prompt, beside the person's run. On a harness that was a second run on the
@@ -3224,8 +3235,12 @@ export function mountCopilotRuntime(
      * the title people see. The runtime's name only ever reached a Learning proposal's evidence,
      * whose title is optional and now empty for a conversation.
      */
-    generateThreadNames: false,
-    licenseToken: intelligence.licenseToken,
+    ...(process.env.OPENBOT_RUNTIME_MODE === "sse"
+      ? {}
+      : {
+          generateThreadNames: false,
+          licenseToken: intelligenceFallback.licenseToken,
+        }),
     // Carried on the events the runtime already sends, so OpenBot's traffic is separable from any
     // other deployment's. Adds no events of its own.
     telemetryProperties: {
@@ -3270,7 +3285,7 @@ export function mountCopilotRuntime(
     // `identifyUser` is the Intelligence projection of the same person `identifyActor` returns:
     // one resolver decides both whose threads these are and whose coworkers exist.
     agents: createRequestAgents(identifyActor, resolver) as never,
-  });
+  } as never);
 
   /*
    * A person's Stop on a browser run, as this server learns of it: Intelligence relays the Stop to
@@ -3308,6 +3323,9 @@ export function mountCopilotRuntime(
     watchDecisionWaits(runtime.runner, options.decisionWaits);
 
   return {
+    // SSE mode needs the local runner for headless turns; Intelligence mode
+    // keeps using its own runner connection above.
+    runner: runtime.runner,
     handler: createCopilotHonoHandler({
       runtime,
       basePath,

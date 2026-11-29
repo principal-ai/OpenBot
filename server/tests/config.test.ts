@@ -132,7 +132,7 @@ describe("deployment configuration", () => {
     delete environment[name];
 
     expect(() => loadConfig(environment)).toThrow(
-      `CopilotKit Intelligence is required and is not configured. Missing: ${name === "INTELLIGENCE_API_KEY" ? "CPK_INTELLIGENCE_API_KEY (or INTELLIGENCE_API_KEY)" : name}`,
+      `CopilotKit Intelligence is required in intelligence mode and is not configured. Missing: ${name === "INTELLIGENCE_API_KEY" ? "CPK_INTELLIGENCE_API_KEY (or INTELLIGENCE_API_KEY)" : name}`,
     );
   });
 
@@ -263,7 +263,54 @@ describe("deployment configuration", () => {
         MANAGED_AGENT_AG_UI_URL: baseEnvironment.MANAGED_AGENT_AG_UI_URL,
         MANAGED_AGENT_TOKEN: baseEnvironment.MANAGED_AGENT_TOKEN,
       }),
-    ).toThrow("CopilotKit Intelligence is required and is not configured");
+    ).toThrow(
+      "CopilotKit Intelligence is required in intelligence mode and is not configured",
+    );
+  });
+
+  describe("SSE runtime mode", () => {
+    // Everything a deployment needs except Intelligence, sign-in included.
+    const {
+      INTELLIGENCE_API_URL: _url,
+      INTELLIGENCE_GATEWAY_WS_URL: _gateway,
+      INTELLIGENCE_API_KEY: _key,
+      COPILOTKIT_LICENSE_TOKEN: _license,
+      ...withoutIntelligence
+    } = baseEnvironment as Record<string, string>;
+
+    test("starts with no Intelligence settings at all, and keeps no durable history", () => {
+      const config = loadConfig({
+        ...withoutIntelligence,
+        OPENBOT_RUNTIME_MODE: "sse",
+      });
+      expect(config.runtime).toEqual({ mode: "sse", durableHistory: false });
+    });
+
+    test("ignores Intelligence settings that are present", () => {
+      const config = loadConfig({
+        ...baseEnvironment,
+        OPENBOT_RUNTIME_MODE: "sse",
+      });
+      expect(config.runtime.mode).toBe("sse");
+    });
+
+    test("intelligence mode stays the default and still requires Intelligence", () => {
+      expect(() => loadConfig(withoutIntelligence)).toThrow(
+        "required in intelligence mode",
+      );
+      expect(() =>
+        loadConfig({
+          ...withoutIntelligence,
+          OPENBOT_RUNTIME_MODE: "intelligence",
+        }),
+      ).toThrow("required in intelligence mode");
+    });
+
+    test("refuses a mode it does not know, naming the two it does", () => {
+      expect(() =>
+        loadConfig({ ...baseEnvironment, OPENBOT_RUNTIME_MODE: "local" }),
+      ).toThrow('OPENBOT_RUNTIME_MODE must be "sse" or "intelligence"');
+    });
   });
 
   test("rejects incomplete OAuth client configuration", () => {

@@ -208,6 +208,13 @@ export type RunnerLike = {
     persistedInputMessages?: Message[];
     /** Called by a runner that records its own stops; ignored by one that does not. */
     recordStop?: StopRecorder;
+    /**
+     * Whose turn this is. The in-memory runner records it as the thread's owner, and refuses a turn on
+     * a thread somebody else owns, so a turn that names no one cannot reach a conversation the person
+     * has already used, and leaves one they cannot open afterwards. The Intelligence runner ignores it:
+     * the platform tracks ownership itself.
+     */
+    ownerId?: string;
   }): EventStream;
   stop(request: {
     threadId: string;
@@ -1079,6 +1086,7 @@ export function createTurnRunner(options: {
             agent,
             input,
             persistedInputMessages,
+            ownerId: ownerUserId,
             ...(recordStop ? { recordStop } : {}),
           })
           .subscribe({

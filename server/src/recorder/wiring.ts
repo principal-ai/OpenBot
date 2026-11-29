@@ -199,7 +199,10 @@ export function createRecorderExtension(deps: {
         }
       : async () => null;
 
-  const { apiUrl, apiKey } = config.runtime.intelligence;
+  const { apiUrl, apiKey } = config.runtime.intelligence ?? {
+    apiUrl: "http://127.0.0.1:1",
+    apiKey: "sse-mode",
+  };
   const recordings = createRecordings({
     pageForUser: trajectoryBindings.pageForUser,
     isBoundTo: trajectoryBindings.isBoundTo,

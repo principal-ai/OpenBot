@@ -30,11 +30,24 @@ import type { BrokerProvider } from "./plugins/access";
 import { type VoiceConfig, voiceConfig } from "./voice/config";
 import { type WebBotAuth, webBotAuthFromEnv } from "./web-bot-auth";
 
-export type RuntimeCapabilities = {
-  mode: "intelligence";
-  durableHistory: true;
-  intelligence: IntelligenceSettings;
-};
+export type RuntimeCapabilities =
+  | {
+      mode: "sse";
+      durableHistory: false;
+      intelligence?: undefined;
+    }
+  | {
+      mode: "intelligence";
+      durableHistory: true;
+      intelligence: IntelligenceSettings;
+    };
+
+/** The Intelligence settings only exist in Intelligence mode. */
+export function intelligenceOf(
+  runtime: RuntimeCapabilities,
+): IntelligenceSettings | undefined {
+  return runtime.intelligence;
+}
 
 /**
  * The Intelligence contract. Three values are required; see runtimeCapabilities.
@@ -1179,6 +1192,17 @@ function oktaAuth(
  * deployment sets one, which is what a self-hosted Intelligence with its own licence needs.
  */
 function runtimeCapabilities(environment: Environment): RuntimeCapabilities {
+  const requestedMode =
+    optional(environment, "OPENBOT_RUNTIME_MODE") ?? "intelligence";
+  if (requestedMode !== "sse" && requestedMode !== "intelligence") {
+    throw new Error(
+      `OPENBOT_RUNTIME_MODE must be "sse" or "intelligence", not "${requestedMode}".`,
+    );
+  }
+  // SSE mode needs no Intelligence settings at all: the runtime streams turns
+  // to the browser itself and keeps threads in its local runner.
+  if (requestedMode === "sse") return { mode: "sse", durableHistory: false };
+
   const settings = {
     apiUrl: url(environment, "INTELLIGENCE_API_URL"),
     gatewayWsUrl: url(environment, "INTELLIGENCE_GATEWAY_WS_URL"),
@@ -1196,7 +1220,7 @@ function runtimeCapabilities(environment: Environment): RuntimeCapabilities {
 
   if (missing.length > 0) {
     throw new Error(
-      `CopilotKit Intelligence is required and is not configured. Missing: ${missing.join(", ")}`,
+      `CopilotKit Intelligence is required in intelligence mode and is not configured. Missing: ${missing.join(", ")}`,
     );
   }
 
