@@ -11,6 +11,7 @@ import type {
   GetTrajectoryLearningContainerIds,
 } from "@copilotkit/runtime/v2";
 import {
+  type AgentRunner,
   type CopilotKitIntelligence,
   CopilotRuntime,
   resolveModel,
@@ -3111,6 +3112,11 @@ export function mountCopilotRuntime(
       gate: NonNullable<CopilotRuntimeHooks["onBeforeHandler"]>;
       selectLearningContainers: GetTrajectoryLearningContainerIds;
     };
+    /**
+     * The runner conversations live in, for SSE mode. Absent, the runtime's own in-memory runner, which
+     * forgets every conversation on a restart. Ignored in Intelligence mode, where Intelligence keeps them.
+     */
+    sseRunner?: AgentRunner;
   } = {},
 ) {
   const intelligence = config.runtime.intelligence;
@@ -3224,7 +3230,9 @@ export function mountCopilotRuntime(
     // The subclass, not the base: a thread nobody has run yet reads as empty rather than as a 500.
     // See IntelligenceKnowingANewThread.
     ...(process.env.OPENBOT_RUNTIME_MODE === "sse"
-      ? {}
+      ? options.sseRunner
+        ? { runner: options.sseRunner }
+        : {}
       : { intelligence: intelligenceClient }),
     /*
      * NO TITLE RUNS. On a thread's first run the runtime would name it by running the same Bot again

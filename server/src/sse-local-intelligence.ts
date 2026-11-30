@@ -14,6 +14,8 @@
 
 /** The part of the runtime's in-memory runner this reads. */
 export type LocalThreadReader = {
+  /** Read a conversation back into memory first, where the runner keeps them on disk. */
+  ensureLoaded?(threadId: string): Promise<void>;
   getThreadMessages(
     threadId: string,
     scope: { ownerId: string },
@@ -99,6 +101,7 @@ export function createLocalIntelligence(
       userId: string;
     }): Promise<{ messages: ThreadHistoryMessage[] }> {
       // Only the thread's own owner reads it; anyone else gets an empty thread.
+      await threads().ensureLoaded?.(params.threadId);
       const messages = threads().getThreadMessages(params.threadId, {
         ownerId: params.userId,
       });

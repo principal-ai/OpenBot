@@ -128,7 +128,12 @@ test("requests racing across separate services spend the refresh token once", as
     a.tokenFor(userId),
     b.tokenFor(userId),
   ]);
-  expect(tokens).toEqual(Array(4).fill("new-access"));
+  expect(tokens).toEqual([
+    "new-access",
+    "new-access",
+    "new-access",
+    "new-access",
+  ]);
   expect(github.calls).toHaveLength(1);
   expect(github.calls[0]).toMatchObject({ refresh_token: "refresh-1" });
   expect((await stored(credentialId)).refreshToken).toBe("refresh-2");

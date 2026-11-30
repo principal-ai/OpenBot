@@ -40,6 +40,7 @@ import { createRecorderExtension } from "../src/recorder/wiring";
 import { createRequestActor } from "../src/request-actor";
 import { ownOriginOnThisMachine } from "../src/request-trust";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
+import { requireIntelligence } from "./support/runtime";
 
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const RECORDER_ORIGIN = `chrome-extension://${RECORDER_EXTENSION_ID}`;
@@ -109,7 +110,7 @@ beforeAll(async () => {
   });
   expect(config.singleUser).toBe(true);
   expect(config.publicUrl).toBeUndefined();
-  expect(config.runtime.intelligence.browserGatewayWsUrl).toBe(
+  expect(requireIntelligence(config.runtime).browserGatewayWsUrl).toBe(
     INTELLIGENCE_CLIENT_SOCKET_PATH,
   );
 

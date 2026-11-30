@@ -197,6 +197,9 @@ import {
 } from "./intelligence-client";
 import { reportIntelligenceEntitlement } from "./intelligence-entitlement-check";
 import { createLocalIntelligence } from "./sse-local-intelligence";
+import { PersistentAgentRunner } from "./sse-persistent-runner";
+import { startSseRetention } from "./sse-retention";
+import { createSseThreadStore } from "./sse-thread-store";
 import { createSkillApprovalStore } from "./learning/approvals";
 import { createAutoApprover } from "./learning/auto-approve";
 import {
@@ -916,6 +919,27 @@ const readWhatIfQuestions = createModelCompleter({
  * connection, but its `threads` map is per instance, and a runner per turn would fragment the
  * already-running check that keeps two turns off one thread. See `toolkit/run-turn.ts`.
  */
+// SSE mode keeps its conversations in the database, so a restart does not empty them. The runtime is
+// given this runner, and the most recent conversations are read back before anything is served.
+const sseThreadStore = sseMode ? createSseThreadStore(database) : undefined;
+const sseRunner = sseThreadStore
+  ? new PersistentAgentRunner(sseThreadStore)
+  : undefined;
+if (sseRunner) {
+  const loaded = await sseRunner.preload();
+  console.log(JSON.stringify({ type: "sse-threads-loaded", threads: loaded }));
+}
+// Conversations older than the retention are deleted: once at start-up, then daily.
+if (
+  sseThreadStore &&
+  config.runtime.mode === "sse" &&
+  config.runtime.retentionDays !== null
+) {
+  startSseRetention({
+    store: sseThreadStore,
+    days: config.runtime.retentionDays,
+  });
+}
 // The runner is read lazily: the runtime that owns it is built below.
 const localIntelligence = createLocalIntelligence(
   () => copilotRuntime.runner as never,
@@ -2348,6 +2372,7 @@ const copilotRuntime = mountCopilotRuntime(
           },
         }),
     trajectoryCapture: recorderExtension.trajectoryCapture,
+    ...(sseRunner ? { sseRunner } : {}),
   },
 );
 

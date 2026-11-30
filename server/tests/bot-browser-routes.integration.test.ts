@@ -57,6 +57,7 @@ import { createRecorderConnectionStore } from "../src/recorder/connections";
 import { createRecorderExtension } from "../src/recorder/wiring";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { SESSION_LIFETIME_MS, testEnvironment } from "./support/environment";
+import { requireIntelligence } from "./support/runtime";
 
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const connections = createRecorderConnectionStore(database);
@@ -453,7 +454,7 @@ const config = loadConfig(
 const duringRecording = botBrowserNetwork({
   connections,
   openbotUrls: [config.publicUrl, config.appUrl],
-  gatewayUrl: config.runtime.intelligence.gatewayWsUrl,
+  gatewayUrl: requireIntelligence(config.runtime).gatewayWsUrl,
 });
 const policyForBot = (botId: string) => duringRecording(botId, OWN_POLICY);
 const sharedComputer = createSharedComputerProvider({

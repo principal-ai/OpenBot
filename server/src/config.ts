@@ -33,7 +33,10 @@ import { type WebBotAuth, webBotAuthFromEnv } from "./web-bot-auth";
 export type RuntimeCapabilities =
   | {
       mode: "sse";
-      durableHistory: false;
+      /** Conversations are kept in the database (`sse_threads`), so a restart does not empty them. */
+      durableHistory: true;
+      /** Days a conversation is kept after its last run, or null to keep it until somebody deletes it. */
+      retentionDays: number | null;
       intelligence?: undefined;
     }
   | {
@@ -1178,6 +1181,26 @@ function oktaAuth(
   return { ...client, issuer };
 }
 
+/** A year, until somebody decides otherwise. */
+const DEFAULT_SSE_RETENTION_DAYS = 365;
+
+/**
+ * How long SSE mode keeps a conversation after its last run. A positive whole number of days, or
+ * `0`, `off` or `forever` to keep conversations until somebody deletes them.
+ */
+function sseRetentionDays(environment: Environment): number | null {
+  const raw = optional(environment, "OPENBOT_SSE_RETENTION_DAYS");
+  if (raw === undefined) return DEFAULT_SSE_RETENTION_DAYS;
+  const value = raw.trim().toLowerCase();
+  if (value === "0" || value === "off" || value === "forever") return null;
+  if (!/^[1-9][0-9]*$/.test(value) || Number(value) > 36_500) {
+    throw new Error(
+      `OPENBOT_SSE_RETENTION_DAYS must be a whole number of days (1 to 36500), or "off" to keep conversations until they are deleted, not "${raw}".`,
+    );
+  }
+  return Number(value);
+}
+
 /**
  * Resolve the Intelligence contract, or refuse to start.
  *
@@ -1201,7 +1224,13 @@ function runtimeCapabilities(environment: Environment): RuntimeCapabilities {
   }
   // SSE mode needs no Intelligence settings at all: the runtime streams turns
   // to the browser itself and keeps threads in its local runner.
-  if (requestedMode === "sse") return { mode: "sse", durableHistory: false };
+  if (requestedMode === "sse") {
+    return {
+      mode: "sse",
+      durableHistory: true,
+      retentionDays: sseRetentionDays(environment),
+    };
+  }
 
   const settings = {
     apiUrl: url(environment, "INTELLIGENCE_API_URL"),

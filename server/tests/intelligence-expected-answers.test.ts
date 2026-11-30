@@ -9,6 +9,7 @@ import { mountCopilotRuntime } from "../src/copilot";
 import { createIntelligenceClient } from "../src/intelligence-client";
 import { createLearningSettingsStore } from "../src/learning/settings";
 import { testEnvironment } from "./support/environment";
+import { requireIntelligence } from "./support/runtime";
 
 /**
  * Kinks 23 and 25 of the Helm bundle build: expected answers printed as failures.
@@ -162,7 +163,7 @@ async function mounted() {
     async () => ({ id: USER, role: "admin" }),
     { learningSettings },
   );
-  return { copilot, intelligence: config.runtime.intelligence };
+  return { copilot, intelligence: requireIntelligence(config.runtime) };
 }
 
 test("a new conversation opens, is assigned to Learning and runs, and nothing is printed", async () => {

@@ -1,6 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { configuredAuthProviders, loadConfig } from "../src/config";
+import { requireIntelligence } from "./support/runtime";
 
 // Intelligence is part of the MINIMUM contract, so it belongs in the base environment every other
 // case builds on. Leaving it out of the base would make most of this file assert the behaviour of a
@@ -59,14 +60,18 @@ describe("deployment configuration", () => {
         INTELLIGENCE_API_KEY: legacy,
         CPK_INTELLIGENCE_API_KEY: "  cpk-current-project  ",
       });
-      expect(config.runtime.intelligence.apiKey).toBe("cpk-current-project");
+      expect(requireIntelligence(config.runtime).apiKey).toBe(
+        "cpk-current-project",
+      );
     },
   );
 
   test("an empty CLI key preserves legacy-only deployments", () => {
     expect(
-      loadConfig({ ...baseEnvironment, CPK_INTELLIGENCE_API_KEY: "  " }).runtime
-        .intelligence.apiKey,
+      requireIntelligence(
+        loadConfig({ ...baseEnvironment, CPK_INTELLIGENCE_API_KEY: "  " })
+          .runtime,
+      ).apiKey,
     ).toBe("tenant-api-key");
   });
 
@@ -79,7 +84,7 @@ describe("deployment configuration", () => {
     expect(config.singleUser).toBe(false);
     expect(config.auth).toBeUndefined();
     expect(config.organizationAuthUrl).toBe("https://openbot.company.example");
-    expect(config.runtime.intelligence.apiKey).toBe("tenant-api-key");
+    expect(requireIntelligence(config.runtime).apiKey).toBe("tenant-api-key");
   });
   test("resolves the Intelligence runtime, which is the only runtime", () => {
     const config = loadConfig(baseEnvironment);
@@ -147,8 +152,8 @@ describe("deployment configuration", () => {
     if (config.runtime.mode !== "intelligence") {
       throw new Error("expected the Intelligence runtime");
     }
-    expect(config.runtime.intelligence.licenseToken).toBeUndefined();
-    expect(config.runtime.intelligence.apiKey).toBe(
+    expect(requireIntelligence(config.runtime).licenseToken).toBeUndefined();
+    expect(requireIntelligence(config.runtime).apiKey).toBe(
       baseEnvironment.INTELLIGENCE_API_KEY,
     );
   });
@@ -164,10 +169,10 @@ describe("deployment configuration", () => {
     if (config.runtime.mode !== "intelligence") {
       throw new Error("expected the Intelligence runtime");
     }
-    expect(config.runtime.intelligence.gatewayWsUrl).toBe(
+    expect(requireIntelligence(config.runtime).gatewayWsUrl).toBe(
       "ws://host.docker.internal:14401",
     );
-    expect(config.runtime.intelligence.browserGatewayWsUrl).toBe(
+    expect(requireIntelligence(config.runtime).browserGatewayWsUrl).toBe(
       "ws://localhost:14401",
     );
 
@@ -250,7 +255,7 @@ describe("deployment configuration", () => {
     if (config.runtime.mode !== "intelligence") {
       throw new Error("expected the Intelligence runtime");
     }
-    expect(config.runtime.intelligence.licenseToken).toBe(
+    expect(requireIntelligence(config.runtime).licenseToken).toBe(
       "self-hosted-licence",
     );
   });
@@ -278,12 +283,16 @@ describe("deployment configuration", () => {
       ...withoutIntelligence
     } = baseEnvironment as Record<string, string>;
 
-    test("starts with no Intelligence settings at all, and keeps no durable history", () => {
+    test("starts with no Intelligence settings at all, and keeps conversations for a year", () => {
       const config = loadConfig({
         ...withoutIntelligence,
         OPENBOT_RUNTIME_MODE: "sse",
       });
-      expect(config.runtime).toEqual({ mode: "sse", durableHistory: false });
+      expect(config.runtime).toEqual({
+        mode: "sse",
+        durableHistory: true,
+        retentionDays: 365,
+      });
     });
 
     test("ignores Intelligence settings that are present", () => {
@@ -293,6 +302,50 @@ describe("deployment configuration", () => {
       });
       expect(config.runtime.mode).toBe("sse");
     });
+
+    test.each([
+      ["30", 30],
+      ["1", 1],
+      ["730", 730],
+      ["0", null],
+      ["off", null],
+      ["FOREVER", null],
+    ])(
+      "keeps conversations for OPENBOT_SSE_RETENTION_DAYS=%s",
+      (value, days) => {
+        const config = loadConfig({
+          ...withoutIntelligence,
+          OPENBOT_RUNTIME_MODE: "sse",
+          OPENBOT_SSE_RETENTION_DAYS: value,
+        });
+        expect(config.runtime).toMatchObject({
+          mode: "sse",
+          retentionDays: days,
+        });
+      },
+    );
+
+    test("an empty OPENBOT_SSE_RETENTION_DAYS is unset, so a year", () => {
+      const config = loadConfig({
+        ...withoutIntelligence,
+        OPENBOT_RUNTIME_MODE: "sse",
+        OPENBOT_SSE_RETENTION_DAYS: "",
+      });
+      expect(config.runtime).toMatchObject({ retentionDays: 365 });
+    });
+
+    test.each(["-5", "1.5", "week", "99999"])(
+      "refuses OPENBOT_SSE_RETENTION_DAYS=%p, saying what it accepts",
+      (value) => {
+        expect(() =>
+          loadConfig({
+            ...withoutIntelligence,
+            OPENBOT_RUNTIME_MODE: "sse",
+            OPENBOT_SSE_RETENTION_DAYS: value,
+          }),
+        ).toThrow("OPENBOT_SSE_RETENTION_DAYS must be a whole number of days");
+      },
+    );
 
     test("intelligence mode stays the default and still requires Intelligence", () => {
       expect(() => loadConfig(withoutIntelligence)).toThrow(

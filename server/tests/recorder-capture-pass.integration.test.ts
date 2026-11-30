@@ -37,6 +37,7 @@ import { createRequestActor } from "../src/request-actor";
 import { skillSnapshot } from "./fixtures/learned-skills";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { SESSION_LIFETIME_MS, testEnvironment } from "./support/environment";
+import { requireIntelligence } from "./support/runtime";
 
 /*
  * The capture pass end to end, through the app index.ts builds: the Recorder's routes, the runtime mounted with the
@@ -61,7 +62,10 @@ const config = loadConfig(
     INTELLIGENCE_BROWSER_GATEWAY_WS_URL: "ws://localhost:7103",
   }),
 );
-const intelligenceApi = config.runtime.intelligence.apiUrl.replace(/\/$/, "");
+const intelligenceApi = requireIntelligence(config.runtime).apiUrl.replace(
+  /\/$/,
+  "",
+);
 const roleRepository: RoleRepository = { rolesForUser: async () => ["user"] };
 const getSession = async ({ headers }: { headers: Headers }) => {
   const cookie = headers.get("cookie") ?? "";

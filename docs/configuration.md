@@ -47,19 +47,29 @@ Recorder reached OpenBot at, and only where that is this machine's loopback, as 
 
 Set `OPENBOT_RUNTIME_MODE=sse` and OpenBot starts with no `INTELLIGENCE_*` or `CPK_INTELLIGENCE_*`
 values at all. The default, `intelligence`, still refuses to start without them. In SSE mode the
-runtime streams each turn to the browser itself and keeps the conversations in the server's memory.
+runtime streams each turn to the browser itself.
 
 What that means in practice:
 
-- **History does not survive a restart.** Every conversation starts empty after the server restarts.
-- **One server only.** Locks and conversations live in one process, so a second replica would not see
-  the first one's conversations. Run a single replica.
+- **Conversations are kept in the database.** After each run, the run and the conversation are saved
+  to `sse_threads` and `sse_thread_runs`, and a restart reads them back. The most recent 200 are loaded
+  at start-up, and any other conversation is read back the first time someone opens or continues it.
+- **Conversations are deleted a year after their last run.** The server deletes them when it starts and
+  then once a day, and a conversation somebody still uses is never deleted. Set
+  `OPENBOT_SSE_RETENTION_DAYS` to a number of days to change that, or to `off` to keep them until
+  somebody deletes them. The server logs `sse-threads-pruned` when a sweep deletes any.
+- **One server only.** Locks live in one process, and the server holds conversations in memory, so a
+  second replica would not see what the first one is running. Run a single replica.
+- **A conversation is loaded when it is used.** The runtime's thread list and message reads only see
+  the conversations loaded so far. Opening a conversation, continuing it, or a routine running on it
+  loads it first, so none of those misses one.
+- **If the database cannot be read at start-up**, the server starts with no conversations in memory
+  and says so in the log (`sse-threads-preload-failed`), as it did before they were kept.
 - **Learning is off.** It is a hosted Intelligence feature, so nothing is configured and nothing tries
   to reach Intelligence on a turn.
 - **Memory uses OpenBot's own tables** from the start.
 - **Routines, goals and wake-ups run in the server.** A scheduled turn runs as the person it belongs
-  to, joins the conversation they already have with that Bot, and sees what was said in it since the
-  server started.
+  to, joins the conversation they already have with that Bot, and sees what was said in it.
 
 The recorder's trajectory capture still expects Intelligence settings and has not been checked in
 this mode.
