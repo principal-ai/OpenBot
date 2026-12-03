@@ -1,0 +1,44 @@
+# OpenBot on Cloudflare
+
+A Worker in front of one Cloudflare Container that runs the OpenBot image in SSE mode, with no
+CopilotKit Intelligence and no Chromium. The database is external because a container's disk does
+not survive sleep.
+
+## Secrets
+
+Set each with `npx wrangler secret put NAME` from this folder (or in the dashboard):
+
+| Name | What |
+|---|---|
+| `DATABASE_URL` | Postgres with pgvector (Neon works). |
+| `KEY_ENCRYPTION_KEY` | `openssl rand -base64 32`. Losing it makes the vault unreadable. |
+| `BETTER_AUTH_SECRET` | `openssl rand -base64 32`. |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | Google sign-in. The client id and `INITIAL_ADMIN_EMAILS` are in `vars`. |
+| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | The GitHub App for linking accounts. |
+| `OPENAI_API_KEY` | An opencode Zen key (the endpoint is in `vars`). |
+
+## Deploy
+
+    npm install
+    npx wrangler deploy
+
+The first deploy builds the image from `../../Dockerfile` for linux/amd64 and pushes it. `SLEEP_AFTER`
+in `wrangler.jsonc` sets how long the container stays awake with no requests.
+
+The public URL (`BETTER_AUTH_URL`, `OPENBOT_PUBLIC_URL`, `TRUSTED_ORIGINS`) is set in `vars`. Register
+`<URL>/api/auth/callback/google` with Google and `<URL>/api/identity/github/callback` with the GitHub App.
+
+## Neon
+
+- Use the **unpooled** connection string (`DATABASE_URL_UNPOOLED` in `.env.local`, from `neon env pull`).
+  The pooled one goes through PgBouncer, which breaks `LISTEN`/`NOTIFY`.
+- Bun's database client does not send SNI, so Neon refuses it with "Endpoint ID is not specified".
+  Append `?options=endpoint%3D<endpoint-id>` (or `&options=…` if the URL already has a query), where
+  the endpoint id is the first part of the host, like `ep-long-morning-bdjz5i2b`. The `DATABASE_URL`
+  secret must carry this.
+- With an external database the image does **not** run migrations. Run them from a checkout before
+  deploying a new version:
+
+      cd server && DATABASE_URL="<unpooled url>" bun scripts/migrate.ts
+
+- pgvector is not needed: no table uses it today.

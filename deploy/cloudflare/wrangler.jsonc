@@ -1,0 +1,35 @@
+{
+  "name": "openbot",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  // One container runs the whole OpenBot server. Its Postgres is external (DATABASE_URL), because a
+  // container's disk is gone when it sleeps. Secrets are set with `wrangler secret put`, see README.
+  "containers": [
+    {
+      "class_name": "OpenBot",
+      "image": "../../Dockerfile",
+      "image_build_context": "../..",
+      "instance_type": "standard-1",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "OPENBOT", "class_name": "OpenBot" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OpenBot"] }],
+  "vars": {
+    "OPENBOT_RUNTIME_MODE": "sse",
+    "INITIAL_ADMIN_EMAILS": "squall.leonhart.51993@gmail.com",
+    "GOOGLE_OAUTH_CLIENT_ID": "760058282700-6bejgfiqgrh7uqvga0sn6dukco3965uf.apps.googleusercontent.com",
+    "OPENBOT_SSE_RETENTION_DAYS": "365",
+    "EMBEDDED_COMPUTER": "off",
+    "EMBEDDED_POSTGRES": "off",
+    "NODE_ENV": "production",
+    "OPENAI_BASE_URL": "https://opencode.ai/inference/openai/v1",
+    "SLEEP_AFTER": "30m",
+    "BETTER_AUTH_URL": "https://openbot.dev-feed.workers.dev",
+    "OPENBOT_PUBLIC_URL": "https://openbot.dev-feed.workers.dev",
+    "TRUSTED_ORIGINS": "https://openbot.dev-feed.workers.dev"
+  }
+}
