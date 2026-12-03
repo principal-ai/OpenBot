@@ -22,12 +22,12 @@
     "OPENBOT_RUNTIME_MODE": "sse",
     "INITIAL_ADMIN_EMAILS": "squall.leonhart.51993@gmail.com",
     "GOOGLE_OAUTH_CLIENT_ID": "760058282700-6bejgfiqgrh7uqvga0sn6dukco3965uf.apps.googleusercontent.com",
+    "GITHUB_APP_CLIENT_ID": "Iv23likJfCmVEmxq7VLp",
     "OPENBOT_SSE_RETENTION_DAYS": "365",
     "EMBEDDED_COMPUTER": "off",
     "EMBEDDED_POSTGRES": "off",
     "NODE_ENV": "production",
     "OPENAI_BASE_URL": "https://opencode.ai/inference/openai/v1",
-    "SLEEP_AFTER": "30m",
     "BETTER_AUTH_URL": "https://openbot.dev-feed.workers.dev",
     "OPENBOT_PUBLIC_URL": "https://openbot.dev-feed.workers.dev",
     "TRUSTED_ORIGINS": "https://openbot.dev-feed.workers.dev"

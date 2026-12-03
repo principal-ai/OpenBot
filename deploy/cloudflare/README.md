@@ -14,7 +14,7 @@ Set each with `npx wrangler secret put NAME` from this folder (or in the dashboa
 | `KEY_ENCRYPTION_KEY` | `openssl rand -base64 32`. Losing it makes the vault unreadable. |
 | `BETTER_AUTH_SECRET` | `openssl rand -base64 32`. |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | Google sign-in. The client id and `INITIAL_ADMIN_EMAILS` are in `vars`. |
-| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | The GitHub App for linking accounts. |
+| `GITHUB_APP_CLIENT_SECRET` | The GitHub App for linking accounts. Its client id is in `vars`. |
 | `OPENAI_API_KEY` | An opencode Zen key (the endpoint is in `vars`). |
 
 ## Deploy
