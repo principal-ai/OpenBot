@@ -255,6 +255,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends sudo \
   && chmod 0440 /etc/sudoers.d/pwuser \
   && visudo -cf /etc/sudoers.d/pwuser
 
+# git, so a Bot can clone a repository it was asked to work on, ripgrep and python3, which Bots reach for
+# to search it and edit files. Without them a Bot has to run `sudo openbot-apt install` first, and that is lost
+# whenever the container restarts.
+RUN apt-get update && apt-get install -y --no-install-recommends git ripgrep python3 \
+  && rm -rf /var/lib/apt/lists/*
+
 # THE PACKAGE MANAGER AND THE SHELL STAY. Both were removed here once as hardening, which was
 # backwards: a Bot being able to open a shell and install what a task needs is a requested feature,
 # not an oversight. Removing them hardens the image by deleting the product.

@@ -8,6 +8,7 @@ const SECRET_NAMES = [
   "GOOGLE_OAUTH_CLIENT_SECRET",
   "GITHUB_APP_CLIENT_SECRET",
   "OPENAI_API_KEY",
+  "TRAILS_INGEST_TOKEN",
 ] as const;
 
 // Plain settings from `vars` in wrangler.jsonc.
@@ -24,6 +25,7 @@ const VAR_NAMES = [
   "BETTER_AUTH_URL",
   "OPENBOT_PUBLIC_URL",
   "TRUSTED_ORIGINS",
+  "COMPUTER_SHELL_ENV",
 ] as const;
 
 type Env = {
@@ -32,14 +34,6 @@ type Env = {
 } & Partial<
   Record<(typeof SECRET_NAMES)[number] | (typeof VAR_NAMES)[number], string>
 >;
-
-// Start the server directly, as the image's `api` service does. Migrations, the embedded Postgres and
-// the browser are all off here, so there is nothing for the s6 supervisor to run.
-const ENTRYPOINT = [
-  "sh",
-  "-c",
-  "cd /app/server && export HOME=/home/apiuser && exec /command/s6-setuidgid apiuser /usr/local/bin/bun src/index.ts",
-];
 
 function containerEnv(env: Env): Record<string, string> {
   const vars: Record<string, string> = {};
@@ -56,8 +50,6 @@ export class OpenBot extends Container<Env> {
   // The container sleeps after this long with no requests. Open connections may or may not count as
   // activity: that is one of the things this deployment exists to find out.
   sleepAfter = "30m";
-  entrypoint = ENTRYPOINT;
-
   override onStart() {
     console.log("openbot container started");
   }
@@ -91,7 +83,7 @@ export default {
       ports: 3001,
       // Read at start time, because a running Durable Object keeps whatever it read when it was
       // created, which is how an old setting survives a deploy.
-      startOptions: { envVars: containerEnv(env), entrypoint: ENTRYPOINT },
+      startOptions: { envVars: containerEnv(env) },
       cancellationOptions: {
         instanceGetTimeoutMS: 180_000,
         portReadyTimeoutMS: 300_000,

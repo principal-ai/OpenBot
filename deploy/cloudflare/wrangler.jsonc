@@ -24,8 +24,10 @@
     "GOOGLE_OAUTH_CLIENT_ID": "760058282700-6bejgfiqgrh7uqvga0sn6dukco3965uf.apps.googleusercontent.com",
     "GITHUB_APP_CLIENT_ID": "Iv23likJfCmVEmxq7VLp",
     "OPENBOT_SSE_RETENTION_DAYS": "365",
-    "EMBEDDED_COMPUTER": "off",
+    "EMBEDDED_COMPUTER": "on",
     "EMBEDDED_POSTGRES": "off",
+    // Names a Bot's shell may read. The computer passes nothing else from the container's environment.
+    "COMPUTER_SHELL_ENV": "TRAILS_INGEST_TOKEN",
     "NODE_ENV": "production",
     "OPENAI_BASE_URL": "https://opencode.ai/inference/openai/v1",
     "BETTER_AUTH_URL": "https://openbot.dev-feed.workers.dev",
