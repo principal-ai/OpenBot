@@ -1,6 +1,7 @@
 import {
   IconArrowLeft,
   IconBell,
+  IconKey,
   IconLayoutGrid,
   IconListCheck,
   IconSettings,
@@ -90,6 +91,13 @@ export const SETTINGS_SIDEBAR_ITEMS: SettingsSidebarItem[] = [
     title: VAULT.label,
     icon: VAULT.icon,
     linkOptions: { to: "/settings/vault" },
+  },
+  {
+    /* Tokens a script or another agent talks to your Bots with. */
+    group: "you",
+    title: "API tokens",
+    icon: IconKey,
+    linkOptions: { to: "/settings/api-tokens" },
   },
   {
     /* The computer Bots work on, folders, what OpenBot runs here, and your Recorder browsers. */

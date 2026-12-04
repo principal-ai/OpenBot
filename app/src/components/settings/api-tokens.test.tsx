@@ -1,0 +1,41 @@
+import { expect, test } from "bun:test";
+import { ClientError } from "@/lib/client";
+import { apiTokenDescription, apiTokensError, botNames } from "./api-tokens";
+
+const bots = [
+  { id: "a", name: "Trail Builder" },
+  { id: "b", name: "Scout" },
+];
+const token = {
+  id: "1",
+  label: "Claude Code",
+  agentIds: ["a", "gone"],
+  createdAt: "2026-12-01T12:00:00.000Z",
+  expiresAt: "2027-03-01T12:00:00.000Z",
+  lastUsedAt: null,
+};
+
+test("a token's Bots are named, and one no longer listed keeps its id", () => {
+  expect(botNames(["a", "gone"], bots)).toBe("Trail Builder, gone");
+});
+
+test("a token's line says its Bots, its end and its last use", () => {
+  const unused = apiTokenDescription(token, bots);
+  expect(unused).toStartWith("Trail Builder, gone · expires ");
+  expect(unused).toContain("2027");
+  expect(unused).toEndWith(" · never used");
+  expect(
+    apiTokenDescription(
+      { ...token, lastUsedAt: "2026-12-02T12:00:00.000Z" },
+      bots,
+      () => "a day ago",
+    ),
+  ).toEndWith(" · last used a day ago");
+});
+
+test("an OpenBot that offers no tokens says so, and any other failure keeps its sentence", () => {
+  expect(apiTokensError(new ClientError("Not found", 404))).toBe(
+    "API tokens aren't available on this OpenBot.",
+  );
+  expect(apiTokensError(new ClientError("Try again.", 503))).toBe("Try again.");
+});

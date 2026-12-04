@@ -44,6 +44,7 @@ import { Route as AuthedAdminSkillsRouteImport } from './routes/_authed/admin/sk
 import { Route as AuthedAdminWhatIfRouteImport } from './routes/_authed/admin/what-if'
 import { Route as AuthedSettingsIndexRouteImport } from './routes/_authed/settings/index'
 import { Route as AuthedSettingsPersonalRouteImport } from './routes/_authed/settings/_personal'
+import { Route as AuthedSettingsApiTokensRouteImport } from './routes/_authed/settings/api-tokens'
 import { Route as AuthedSettingsApprovalsRouteImport } from './routes/_authed/settings/approvals'
 import { Route as AuthedSettingsBrowsersRouteImport } from './routes/_authed/settings/browsers'
 import { Route as AuthedSettingsComputerRouteImport } from './routes/_authed/settings/computer'
@@ -293,6 +294,11 @@ const AuthedSettingsIndexRoute = AuthedSettingsIndexRouteImport.update({
 } as any)
 const AuthedSettingsPersonalRoute = AuthedSettingsPersonalRouteImport.update({
   id: '/_personal',
+  getParentRoute: () => AuthedSettingsRouteRoute,
+} as any)
+const AuthedSettingsApiTokensRoute = AuthedSettingsApiTokensRouteImport.update({
+  id: '/api-tokens',
+  path: '/api-tokens',
   getParentRoute: () => AuthedSettingsRouteRoute,
 } as any)
 const AuthedSettingsApprovalsRoute = AuthedSettingsApprovalsRouteImport.update({
@@ -757,6 +763,7 @@ export interface FileRoutesByFullPath {
   '/admin/providers': typeof AuthedAdminProvidersRoute
   '/admin/skills': typeof AuthedAdminSkillsRoute
   '/admin/what-if': typeof AuthedAdminWhatIfRoute
+  '/settings/api-tokens': typeof AuthedSettingsApiTokensRoute
   '/settings/approvals': typeof AuthedSettingsApprovalsRoute
   '/settings/browsers': typeof AuthedSettingsBrowsersRoute
   '/settings/computer': typeof AuthedSettingsComputerRoute
@@ -866,6 +873,7 @@ export interface FileRoutesByTo {
   '/admin/skills': typeof AuthedAdminSkillsRoute
   '/admin/what-if': typeof AuthedAdminWhatIfRoute
   '/settings': typeof AuthedSettingsIndexRoute
+  '/settings/api-tokens': typeof AuthedSettingsApiTokensRoute
   '/settings/approvals': typeof AuthedSettingsApprovalsRoute
   '/settings/browsers': typeof AuthedSettingsBrowsersRoute
   '/settings/computer': typeof AuthedSettingsComputerRoute
@@ -978,6 +986,7 @@ export interface FileRoutesById {
   '/_authed/admin/skills': typeof AuthedAdminSkillsRoute
   '/_authed/admin/what-if': typeof AuthedAdminWhatIfRoute
   '/_authed/settings/_personal': typeof AuthedSettingsPersonalRouteWithChildren
+  '/_authed/settings/api-tokens': typeof AuthedSettingsApiTokensRoute
   '/_authed/settings/approvals': typeof AuthedSettingsApprovalsRoute
   '/_authed/settings/browsers': typeof AuthedSettingsBrowsersRoute
   '/_authed/settings/computer': typeof AuthedSettingsComputerRoute
@@ -1091,6 +1100,7 @@ export interface FileRouteTypes {
     | '/admin/providers'
     | '/admin/skills'
     | '/admin/what-if'
+    | '/settings/api-tokens'
     | '/settings/approvals'
     | '/settings/browsers'
     | '/settings/computer'
@@ -1200,6 +1210,7 @@ export interface FileRouteTypes {
     | '/admin/skills'
     | '/admin/what-if'
     | '/settings'
+    | '/settings/api-tokens'
     | '/settings/approvals'
     | '/settings/browsers'
     | '/settings/computer'
@@ -1311,6 +1322,7 @@ export interface FileRouteTypes {
     | '/_authed/admin/skills'
     | '/_authed/admin/what-if'
     | '/_authed/settings/_personal'
+    | '/_authed/settings/api-tokens'
     | '/_authed/settings/approvals'
     | '/_authed/settings/browsers'
     | '/_authed/settings/computer'
@@ -1642,6 +1654,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/settings'
       preLoaderRoute: typeof AuthedSettingsPersonalRouteImport
+      parentRoute: typeof AuthedSettingsRouteRoute
+    }
+    '/_authed/settings/api-tokens': {
+      id: '/_authed/settings/api-tokens'
+      path: '/api-tokens'
+      fullPath: '/settings/api-tokens'
+      preLoaderRoute: typeof AuthedSettingsApiTokensRouteImport
       parentRoute: typeof AuthedSettingsRouteRoute
     }
     '/_authed/settings/approvals': {
@@ -2278,6 +2297,7 @@ const AuthedSettingsPersonalRouteWithChildren =
 
 interface AuthedSettingsRouteRouteChildren {
   AuthedSettingsPersonalRoute: typeof AuthedSettingsPersonalRouteWithChildren
+  AuthedSettingsApiTokensRoute: typeof AuthedSettingsApiTokensRoute
   AuthedSettingsApprovalsRoute: typeof AuthedSettingsApprovalsRoute
   AuthedSettingsBrowsersRoute: typeof AuthedSettingsBrowsersRoute
   AuthedSettingsComputerRoute: typeof AuthedSettingsComputerRoute
@@ -2300,6 +2320,7 @@ interface AuthedSettingsRouteRouteChildren {
 
 const AuthedSettingsRouteRouteChildren: AuthedSettingsRouteRouteChildren = {
   AuthedSettingsPersonalRoute: AuthedSettingsPersonalRouteWithChildren,
+  AuthedSettingsApiTokensRoute: AuthedSettingsApiTokensRoute,
   AuthedSettingsApprovalsRoute: AuthedSettingsApprovalsRoute,
   AuthedSettingsBrowsersRoute: AuthedSettingsBrowsersRoute,
   AuthedSettingsComputerRoute: AuthedSettingsComputerRoute,
