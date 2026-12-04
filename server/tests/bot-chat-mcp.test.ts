@@ -1,0 +1,140 @@
+import { expect, test } from "bun:test";
+import { createBotChat, replyTo, textOf } from "../scripts/bot-chat-mcp";
+
+/** A stand-in for the conversation routes that answers `running` a set number of times first. */
+function openbot(options: { runningFor?: number; end?: string } = {}) {
+  const calls: { method: string; path: string; auth: string | null }[] = [];
+  let polls = 0;
+  const fetch = async (url: string, init?: RequestInit) => {
+    const path = url.replace(
+      "https://bots.test/api/delivery/conversations",
+      "",
+    );
+    const method = init?.method ?? "GET";
+    calls.push({
+      method,
+      path,
+      auth: new Headers(init?.headers).get("authorization"),
+    });
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status });
+    if (method === "POST" && path === "")
+      return json({ conversation: { id: "new", agentIds: ["bot-a"] } }, 201);
+    if (method === "POST") return json({ queued: true, id: "m1" }, 202);
+    if (path.endsWith("/messages/m1")) {
+      polls += 1;
+      return json({
+        id: "m1",
+        state:
+          polls > (options.runningFor ?? 0)
+            ? (options.end ?? "sent")
+            : "running",
+        error: options.end === "failed" ? "The model refused." : null,
+      });
+    }
+    if (path.includes("/history"))
+      return json({
+        history: {
+          messages: [
+            { id: "old", role: "user", content: "earlier" },
+            { id: "old-r", role: "assistant", content: "earlier reply" },
+            { id: "delivery:m1", role: "user", content: "hello" },
+            { id: "t", role: "tool", content: "ignored" },
+            { id: "r", role: "assistant", content: [{ text: "hi there" }] },
+          ],
+        },
+      });
+    if (path === "")
+      return json({
+        conversations: [
+          { id: "c1", name: "One", agentIds: ["bot-a"] },
+          { id: "c2", name: "Two", agentIds: ["bot-b"] },
+        ],
+        nextCursor: null,
+      });
+    return json({ error: "No such thing." }, 404);
+  };
+  let clock = 0;
+  const chat = createBotChat({
+    url: "https://bots.test/",
+    token: "obt_secret",
+    fetch,
+    sleep: async (ms) => {
+      clock += ms;
+    },
+    now: () => clock,
+  });
+  return { chat, calls };
+}
+
+test("a message with no conversation starts one, waits, and returns only this turn's reply", async () => {
+  const { chat, calls } = openbot({ runningFor: 2 });
+  const result = await chat.sendMessage({
+    bot: "bot-a",
+    text: "hello",
+    waitSeconds: 60,
+  });
+  expect(result).toEqual({
+    conversation: "new",
+    bot: "bot-a",
+    message: "m1",
+    state: "sent",
+    reply: "hi there",
+  });
+  expect(calls[0]).toEqual({
+    method: "POST",
+    path: "",
+    auth: "Bearer obt_secret",
+  });
+  expect(JSON.stringify(result)).not.toContain("obt_secret");
+});
+
+test("a turn that outlasts the wait says so, and a failed one says why", async () => {
+  const slow = await openbot({ runningFor: 100 }).chat.sendMessage({
+    bot: "bot-a",
+    text: "hello",
+    conversation: "c1",
+    waitSeconds: 4,
+  });
+  expect(slow.state).toBe("running");
+  expect("reply" in slow).toBe(false);
+
+  const failed = await openbot({ end: "failed" }).chat.sendMessage({
+    bot: "bot-a",
+    text: "hello",
+    conversation: "c1",
+    waitSeconds: 4,
+  });
+  expect(failed).toMatchObject({
+    state: "failed",
+    error: "The model refused.",
+  });
+});
+
+test("conversations are listed by Bot, and a refusal carries OpenBot's reason", async () => {
+  const { chat } = openbot();
+  expect(
+    (await chat.listConversations("bot-b")).map((c) => c.conversation),
+  ).toEqual(["c2"]);
+  expect(await chat.readConversation("c1", "bot-a", 2)).toEqual([
+    { role: "user", text: "hello" },
+    { role: "assistant", text: "hi there" },
+  ]);
+  await expect(chat.messageStatus("c1", "bot-a", "nope")).rejects.toThrow(
+    "OpenBot answered 404: No such thing.",
+  );
+});
+
+test("a reply is read after the person's last message when the history carries no delivery id", () => {
+  expect(
+    replyTo(
+      [
+        { role: "assistant", content: "old" },
+        { role: "user", content: "q" },
+        { role: "assistant", content: "new" },
+      ],
+      "missing",
+    ),
+  ).toBe("new");
+  expect(textOf(undefined)).toBe("");
+});
