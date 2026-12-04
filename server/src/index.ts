@@ -32,7 +32,6 @@ import {
   readRunAssertion,
 } from "./agents/callback-token";
 import { canUseComputer } from "./agents/computer-access";
-import { isUnattended, runModeOf } from "./agents/run-mode";
 import { wireCoordination } from "./agents/coordination-wiring";
 import { createAgentFetch } from "./agents/endpoint";
 import { createHandoffDesk } from "./agents/handoff";
@@ -46,6 +45,7 @@ import {
 import { createBotReset } from "./agents/lifecycle-reset";
 import { createAgentProfileStore } from "./agents/profile-store";
 import type { AgentActor } from "./agents/profile-types";
+import { isUnattended, runModeOf } from "./agents/run-mode";
 import { createRuntimeAgentLoader } from "./agents/runtime-agents";
 import { createSubagents, SUBAGENT_HANDED_BACK } from "./agents/subagent";
 import { toolLimitRecorder } from "./agents/tool-limit";
@@ -170,6 +170,7 @@ import {
   recorderConnections,
   users,
 } from "./db/schema";
+import { createApiTokenStore } from "./delivery/api-tokens";
 import { createDeliveryRouter, DELIVERY_WORK_KINDS } from "./delivery/router";
 import { configuredDeliveryProviders } from "./delivery/routes";
 import { createDeliveryScopes } from "./delivery/scope";
@@ -196,10 +197,6 @@ import {
   observeIntelligenceAuthentication,
 } from "./intelligence-client";
 import { reportIntelligenceEntitlement } from "./intelligence-entitlement-check";
-import { createLocalIntelligence } from "./sse-local-intelligence";
-import { PersistentAgentRunner } from "./sse-persistent-runner";
-import { startSseRetention } from "./sse-retention";
-import { createSseThreadStore } from "./sse-thread-store";
 import { createSkillApprovalStore } from "./learning/approvals";
 import { createAutoApprover } from "./learning/auto-approve";
 import {
@@ -221,12 +218,12 @@ import {
   createLearningModelCalls,
   learningModelEndpointFor,
 } from "./learning/model-endpoint";
-import { learningModelUnavailable } from "./learning/routes";
 import { createLearningPeople } from "./learning/people";
 import {
   createPersonalLearningSpaces,
   createPersonSpaceStore,
 } from "./learning/personal-space";
+import { learningModelUnavailable } from "./learning/routes";
 import { clearLearningRevisionFallback } from "./learning/runtime";
 import { learningScopes } from "./learning/scopes";
 import {
@@ -344,6 +341,10 @@ import {
 import { createSelfHostBanner } from "./self-host-banner";
 import { createSetupSources, modelKeyOf } from "./setup/checklist";
 import { createComputerCheck } from "./setup/computer-check";
+import { createLocalIntelligence } from "./sse-local-intelligence";
+import { PersistentAgentRunner } from "./sse-persistent-runner";
+import { startSseRetention } from "./sse-retention";
+import { createSseThreadStore } from "./sse-thread-store";
 import { createTaskRunner } from "./tasks/runner";
 import { createTaskStore } from "./tasks/store";
 import { createTaskTurn } from "./tasks/turn";
@@ -3380,6 +3381,23 @@ const app = createApp(
         scopeFor: deliveryScopeFor,
         listConversations: async (owner, cursor) =>
           channelStore.list(await actorFor(owner), { cursor, limit: 100 }),
+        // Offered where Better Auth signs people in: a token stands in for that sign-in, and an
+        // organization's sign-in server is asked about every session, which a token has none of.
+        ...(config.auth && !config.singleUser && !organizationAuth
+          ? {
+              apiTokens: {
+                store: createApiTokenStore(database),
+                person: (userId: string) => peopleStore.find(userId),
+                reachesBot: async (owner: string, agentId: string) =>
+                  (await agentProfileStore.get(
+                    await actorFor(owner),
+                    agentId,
+                  )) !== null,
+                startConversation: async (owner: string, agentId: string) =>
+                  channelStore.create(await actorFor(owner), [agentId]),
+              },
+            }
+          : {}),
         history: (scope) =>
           routineIntelligence.getThreadMessages({
             threadId: scope.threadId,

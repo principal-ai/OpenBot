@@ -3,6 +3,14 @@ import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { AppVariables } from "../auth/guards";
+import {
+  API_TOKEN_DEFAULT_DAYS,
+  API_TOKEN_MAX_DAYS,
+  type ApiTokenStore,
+  type ApiTokenVariables,
+  createTokenOrUser,
+  LIVE_TOKENS_PER_PERSON,
+} from "./api-tokens";
 import { createOpenTagTransport, type OpenTagTransport } from "./opentag";
 import {
   handleOpenTagRun,
@@ -73,10 +81,27 @@ function errorRoutes<E extends { Variables: AppVariables }>(routes: Hono<E>) {
     return context.json({ error: "Delivery is unavailable. Try again." }, 503);
   });
 }
+/**
+ * What a person's API tokens need (delivery/api-tokens.ts). Absent where they are not offered: no
+ * token is accepted, none can be made, and no conversation can be started from here.
+ */
+export type ApiTokenDeps = {
+  store: ApiTokenStore;
+  person: Parameters<typeof createTokenOrUser>[0]["person"];
+  /** Whether this Bot is one the person can talk to, asked before a token is made for it. */
+  reachesBot(owner: string, agentId: string): Promise<boolean>;
+  /** A new conversation between the person and one Bot. */
+  startConversation(
+    owner: string,
+    agentId: string,
+  ): Promise<{ id: string; agentIds: string[] }>;
+};
+const OTHER_BOT = "This token is not for that Bot.";
 export function createDeliveryRoutes(deps: {
   store: DeliveryStore;
   router: Pick<DeliveryRouter, "receiveNative">;
   requireUser: MiddlewareHandler<{ Variables: AppVariables }>;
+  apiTokens?: ApiTokenDeps;
   scopeFor: DeliveryScopeResolver;
   listConversations(
     owner: string,
@@ -88,9 +113,69 @@ export function createDeliveryRoutes(deps: {
   twilio?: TwilioTransport;
   pushProjectId?: string;
 }) {
-  const routes = new Hono<{ Variables: AppVariables }>();
-  routes.use("*", deps.requireUser, bodyLimit({ maxSize: 64 * 1024 }));
+  const routes = new Hono<{ Variables: ApiTokenVariables }>();
+  routes.use(
+    "*",
+    createTokenOrUser({
+      requireUser: deps.requireUser,
+      tokens: deps.apiTokens?.store,
+      person: async (userId) => deps.apiTokens?.person(userId),
+    }),
+    bodyLimit({ maxSize: 64 * 1024 }),
+  );
   errorRoutes(routes);
+  /** Whether the request may address this Bot: always with a session, by its list with a token. */
+  const reaches = (c: Context<{ Variables: ApiTokenVariables }>, id: string) =>
+    !c.var.apiToken || c.var.apiToken.agentIds.includes(id);
+  if (deps.apiTokens) {
+    const tokens = deps.apiTokens;
+    // Made, listed and ended with a session only: the guard reads no token on these paths.
+    routes.get("/tokens", async (c) =>
+      c.json({ tokens: await tokens.store.list(c.var.actor.id) }),
+    );
+    routes.post("/tokens", async (c) => {
+      const input = z
+        .strictObject({
+          label: z.string().trim().min(1).max(80),
+          agentIds: z.array(z.string().min(1).max(200)).min(1).max(20),
+          days: z
+            .number()
+            .int()
+            .min(1)
+            .max(API_TOKEN_MAX_DAYS)
+            .default(API_TOKEN_DEFAULT_DAYS),
+        })
+        .parse(await c.req.json());
+      for (const agentId of input.agentIds)
+        if (!(await tokens.reachesBot(c.var.actor.id, agentId)))
+          throw new DeliveryRefusedError("Choose Bots you can talk to.");
+      const made = await tokens.store.mint(c.var.actor.id, input);
+      if (!made)
+        throw new DeliveryRefusedError(
+          `You already have ${LIVE_TOKENS_PER_PERSON} tokens. Revoke one first.`,
+        );
+      // The only time the token itself is sent.
+      return c.json({ token: made.token, ...made.view }, 201);
+    });
+    routes.delete("/tokens/:id", async (c) => {
+      if (!(await tokens.store.revoke(c.var.actor.id, c.req.param("id"))))
+        throw new DeliveryNotFoundError("No such token.");
+      return c.body(null, 204);
+    });
+    routes.post("/conversations", async (c) => {
+      const { agentId } = z
+        .strictObject({ agentId: z.string().min(1) })
+        .parse(await c.req.json());
+      if (!reaches(c, agentId)) return c.json({ error: OTHER_BOT }, 403);
+      if (!(await tokens.reachesBot(c.var.actor.id, agentId)))
+        throw new DeliveryRefusedError("Choose a Bot you can talk to.");
+      const made = await tokens.startConversation(c.var.actor.id, agentId);
+      return c.json(
+        { conversation: { id: made.id, agentIds: made.agentIds } },
+        201,
+      );
+    });
+  }
   routes.get("/", async (c) =>
     c.json({
       bindings: await deps.store.listBindings(c.var.actor.id),
@@ -231,17 +316,46 @@ export function createDeliveryRoutes(deps: {
       c.var.actor.id,
       c.req.query("cursor"),
     );
+    const grant = c.var.apiToken;
     return c.json({
-      conversations: page.channels,
+      // A token sees only the conversations one of its Bots is in.
+      conversations: grant
+        ? page.channels.filter((channel) => {
+            const ids = (channel as { agentIds?: unknown }).agentIds;
+            return (
+              Array.isArray(ids) &&
+              ids.some((id) => grant.agentIds.includes(id))
+            );
+          })
+        : page.channels,
       nextCursor: page.nextCursor,
     });
   });
   routes.get("/conversations/:id/history", async (c) => {
+    const agentId = z.string().min(1).parse(c.req.query("agentId"));
+    if (!reaches(c, agentId)) return c.json({ error: OTHER_BOT }, 403);
     const scope = await ownedScope(deps.scopeFor, c.var.actor.id, {
       channelId: c.req.param("id"),
-      agentId: z.string().min(1).parse(c.req.query("agentId")),
+      agentId,
     });
     return c.json({ history: await deps.history(scope) });
+  });
+  /** Where a message sent below has got to: `sent` once the Bot has replied, `failed` with why. */
+  routes.get("/conversations/:id/messages/:messageId", async (c) => {
+    const row = await deps.store.inbox(c.req.param("messageId"));
+    if (
+      !row ||
+      row.ownerUserId !== c.var.actor.id ||
+      row.channelId !== c.req.param("id") ||
+      !reaches(c, row.agentId)
+    )
+      throw new DeliveryNotFoundError("No such message.");
+    return c.json({
+      id: row.id,
+      agentId: row.agentId,
+      state: row.state,
+      error: row.error,
+    });
   });
   routes.post("/conversations/:id/messages", async (c) => {
     const input = z
@@ -251,6 +365,7 @@ export function createDeliveryRoutes(deps: {
         externalId: z.string().uuid().default(randomUUID),
       })
       .parse(await c.req.json());
+    if (!reaches(c, input.agentId)) return c.json({ error: OTHER_BOT }, 403);
     const scope = await ownedScope(deps.scopeFor, c.var.actor.id, {
       channelId: c.req.param("id"),
       agentId: input.agentId,

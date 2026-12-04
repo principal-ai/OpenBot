@@ -1,0 +1,292 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
+import { eq, inArray } from "drizzle-orm";
+import { Hono, type MiddlewareHandler } from "hono";
+import type { AppVariables } from "../src/auth/guards";
+import { createDatabase } from "../src/db/client";
+import { apiTokens } from "../src/db/schema/api-tokens";
+import { users } from "../src/db/schema/core";
+import {
+  createApiTokenStore,
+  LIVE_TOKENS_PER_PERSON,
+} from "../src/delivery/api-tokens";
+import { createDeliveryRoutes } from "../src/delivery/routes";
+import { TEST_POOL, testDatabaseUrl } from "./support/database";
+
+const database = createDatabase(testDatabaseUrl(), TEST_POOL);
+const prefix = `api-tokens-${randomUUID()}`;
+const owner = `${prefix}-owner`;
+const other = `${prefix}-other`;
+let clock = new Date("2026-12-01T00:00:00Z");
+const store = createApiTokenStore(database, { now: () => clock });
+
+beforeAll(async () => {
+  await database.insert(users).values([
+    { id: owner, email: `${owner}@example.test` },
+    { id: other, email: `${other}@example.test` },
+  ]);
+});
+afterAll(async () => {
+  await database.delete(users).where(inArray(users.id, [owner, other]));
+  await database.$client.close();
+});
+
+/** The routes over the real token store, with everything else a fake that records what it was asked. */
+function fixture(options: { revoked?: boolean; signedIn?: string } = {}) {
+  const sent: { agentId: string; text: string }[] = [];
+  const requireUser: MiddlewareHandler<{ Variables: AppVariables }> = async (
+    context,
+    next,
+  ) => {
+    if (!options.signedIn)
+      return context.json({ error: "Authentication required." }, 401);
+    context.set("actor", {
+      id: options.signedIn,
+      email: `${options.signedIn}@example.test`,
+      role: "user",
+    });
+    await next();
+  };
+  // Mounted where the app mounts them: the guard reads the whole path.
+  const routes = new Hono().route(
+    "/api/delivery",
+    createDeliveryRoutes({
+      requireUser,
+      store: {
+        inbox: async (id: string) =>
+          id === "m1"
+            ? {
+                id,
+                ownerUserId: owner,
+                channelId: "ch",
+                agentId: "bot-a",
+                state: "sent",
+                error: null,
+              }
+            : null,
+      } as never,
+      router: {
+        receiveNative: async (scope, text) => {
+          sent.push({ agentId: scope.agentId, text });
+          return { queued: true, id: "m1" };
+        },
+      },
+      scopeFor: async (ownerUserId, channelId, agentId) =>
+        ownerUserId === owner && channelId === "ch"
+          ? { ownerUserId, channelId, agentId, threadId: "t" }
+          : null,
+      listConversations: async () => ({
+        channels: [
+          { id: "ch", agentIds: ["bot-a", "bot-b"] },
+          { id: "ch-b", agentIds: ["bot-b"] },
+        ],
+        nextCursor: null,
+      }),
+      history: async () => ({
+        messages: [{ role: "assistant", content: "hi" }],
+      }),
+      apiTokens: {
+        store,
+        person: async (userId) => ({
+          id: userId,
+          email: `${userId}@example.test`,
+          name: null,
+          image: null,
+          role: "user",
+          revoked: options.revoked ?? false,
+        }),
+        reachesBot: async (_owner, agentId) => agentId.startsWith("bot-"),
+        startConversation: async (_owner, agentId) => ({
+          id: "new",
+          agentIds: [agentId],
+        }),
+      },
+    }),
+  );
+  const call = (
+    path: string,
+    init: { token?: string; method?: string; body?: unknown } = {},
+  ) =>
+    routes.request(`http://openbot.test/api/delivery${path}`, {
+      method: init.method ?? (init.body ? "POST" : "GET"),
+      headers: {
+        ...(init.token ? { authorization: `Bearer ${init.token}` } : {}),
+        ...(init.body ? { "content-type": "application/json" } : {}),
+      },
+      ...(init.body ? { body: JSON.stringify(init.body) } : {}),
+    });
+  return { call, sent };
+}
+
+const mounted = fixture;
+
+async function mint(agentIds = ["bot-a"], days = 90) {
+  const made = await store.mint(owner, { label: "script", agentIds, days });
+  if (!made) throw new Error("the store refused a token");
+  return made;
+}
+
+test("a token is kept only as its digest, and resolves to its person and Bots", async () => {
+  const { token, view } = await mint(["bot-a", "bot-a"]);
+  expect(token).toMatch(/^obt_[A-Za-z0-9_-]{43}$/);
+  expect(view.agentIds).toEqual(["bot-a"]);
+  const [row] = await database
+    .select()
+    .from(apiTokens)
+    .where(eq(apiTokens.id, view.id));
+  expect(row?.tokenHash).not.toContain(token.slice(4));
+  expect(await store.resolve(token)).toEqual({
+    id: view.id,
+    userId: owner,
+    agentIds: ["bot-a"],
+  });
+  expect(await store.resolve(`${token.slice(0, -1)}x`)).toBeNull();
+});
+
+test("a token ends when it is revoked, only by its own person, and when it expires", async () => {
+  const first = await mint();
+  expect(await store.revoke(other, first.view.id)).toBe(false);
+  expect(await store.resolve(first.token)).not.toBeNull();
+  expect(await store.revoke(owner, first.view.id)).toBe(true);
+  expect(await store.resolve(first.token)).toBeNull();
+  expect((await store.list(owner)).map((t) => t.id)).not.toContain(
+    first.view.id,
+  );
+
+  const short = await mint(["bot-a"], 1);
+  const before = clock;
+  clock = new Date(clock.getTime() + 25 * 60 * 60_000);
+  expect(await store.resolve(short.token)).toBeNull();
+  clock = before;
+});
+
+test("one person holds a bounded number of live tokens", async () => {
+  for (const held of await store.list(other))
+    await store.revoke(other, held.id);
+  for (let made = 0; made < LIVE_TOKENS_PER_PERSON; made += 1)
+    expect(
+      await store.mint(other, { label: "n", agentIds: ["bot-a"], days: 1 }),
+    ).not.toBeNull();
+  expect(
+    await store.mint(other, { label: "n", agentIds: ["bot-a"], days: 1 }),
+  ).toBeNull();
+});
+
+test("a token sends to, reads and lists only its own Bots' conversations", async () => {
+  const { token } = await mint(["bot-a"]);
+  const { call, sent } = mounted();
+
+  const listed = await call("/conversations", { token });
+  expect(listed.status).toBe(200);
+  expect(
+    ((await listed.json()) as { conversations: { id: string }[] })
+      .conversations,
+  ).toEqual([{ id: "ch", agentIds: ["bot-a", "bot-b"] }] as never);
+
+  const posted = await call("/conversations/ch/messages", {
+    token,
+    body: { agentId: "bot-a", text: "hello" },
+  });
+  expect(posted.status).toBe(202);
+  expect(sent).toEqual([{ agentId: "bot-a", text: "hello" }]);
+
+  expect((await call("/conversations/ch/messages/m1", { token })).status).toBe(
+    200,
+  );
+  expect(
+    (await call("/conversations/ch/history?agentId=bot-a", { token })).status,
+  ).toBe(200);
+
+  // The other Bot in the same conversation is not this token's.
+  expect(
+    (
+      await call("/conversations/ch/messages", {
+        token,
+        body: { agentId: "bot-b", text: "hello" },
+      })
+    ).status,
+  ).toBe(403);
+  expect(
+    (await call("/conversations/ch/history?agentId=bot-b", { token })).status,
+  ).toBe(403);
+  expect(
+    (await call("/conversations", { token, body: { agentId: "bot-b" } }))
+      .status,
+  ).toBe(403);
+  expect(sent).toHaveLength(1);
+
+  const started = await call("/conversations", {
+    token,
+    body: { agentId: "bot-a" },
+  });
+  expect(started.status).toBe(201);
+});
+
+test("a token is read on the conversation routes and nowhere else", async () => {
+  const { token } = await mint(["bot-a"]);
+  const { call } = mounted({ signedIn: owner });
+  // Even with a session on the same request, an offered token is answered as a token.
+  expect((await call("/tokens", { token })).status).toBe(401);
+  expect(
+    (
+      await call("/tokens", {
+        token,
+        body: { label: "more", agentIds: ["bot-a"] },
+      })
+    ).status,
+  ).toBe(401);
+  expect((await call("/", { token })).status).toBe(401);
+  expect(
+    (await call("/conversations%2F..%2Ftokens", { token })).status,
+  ).not.toBe(200);
+});
+
+test("an unknown, malformed or removed person's token is refused", async () => {
+  const { token } = await mint(["bot-a"]);
+  const live = mounted();
+  expect(
+    (await live.call("/conversations", { token: "obt_short" })).status,
+  ).toBe(401);
+  expect(
+    (await live.call("/conversations", { token: `obt_${"a".repeat(43)}` }))
+      .status,
+  ).toBe(401);
+  expect(
+    (await mounted({ revoked: true }).call("/conversations", { token })).status,
+  ).toBe(401);
+  // No token at all is the session guard's to answer.
+  expect((await live.call("/conversations")).status).toBe(401);
+});
+
+test("a signed-in person makes, lists and revokes tokens, for Bots they can reach", async () => {
+  for (const held of await store.list(owner))
+    await store.revoke(owner, held.id);
+  const { call } = mounted({ signedIn: owner });
+  expect(
+    (await call("/tokens", { body: { label: "x", agentIds: ["nobody"] } }))
+      .status,
+  ).toBe(400);
+  expect(
+    (await call("/tokens", { body: { label: "x", agentIds: [] } })).status,
+  ).toBe(400);
+  const made = await call("/tokens", {
+    body: { label: "Claude Code", agentIds: ["bot-a"], days: 7 },
+  });
+  expect(made.status).toBe(201);
+  const body = (await made.json()) as { token: string; id: string };
+  expect(body.token).toMatch(/^obt_/);
+
+  const listed = (await (await call("/tokens")).json()) as {
+    tokens: Record<string, unknown>[];
+  };
+  expect(listed.tokens).toHaveLength(1);
+  expect(JSON.stringify(listed)).not.toContain(body.token);
+
+  expect((await call(`/tokens/${body.id}`, { method: "DELETE" })).status).toBe(
+    204,
+  );
+  expect((await call(`/tokens/${body.id}`, { method: "DELETE" })).status).toBe(
+    404,
+  );
+  expect(await store.resolve(body.token)).toBeNull();
+});

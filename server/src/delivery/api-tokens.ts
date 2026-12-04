@@ -1,0 +1,205 @@
+/**
+ * A person's tokens for talking to their Bots from outside a browser.
+ *
+ * The conversation routes (`/api/delivery/conversations`) take a signed-in session, which only a
+ * browser or the native app holds. A script, or another agent, has neither. A token is that
+ * credential: the person makes one while signed in, names the Bots it is for, and hands it to
+ * whatever will speak for them.
+ *
+ * WHAT A TOKEN CANNOT DO. It is read on the conversation routes and nowhere else, so it cannot
+ * make another token, change a Bot, read the vault or decide an approval. It reaches only the Bots
+ * it names. It ends on its expiry date, or when the person revokes it. Everything a turn started
+ * with it does is still done as the person, under their grants and approvals, exactly as a message
+ * typed in the native app is.
+ *
+ * Only a token's SHA-256 is kept. The token itself is shown once, when it is made.
+ */
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { and, desc, eq, gt, isNull, lt, or } from "drizzle-orm";
+import type { MiddlewareHandler } from "hono";
+import type { AppVariables } from "../auth/guards";
+import type { OpenBotRole } from "../auth/roles";
+import type { Database } from "../db/client";
+import { apiTokens } from "../db/schema/api-tokens";
+
+export const API_TOKEN_PREFIX = "obt_";
+const API_TOKEN_BEARER_PREFIX = `Bearer ${API_TOKEN_PREFIX}`;
+const API_TOKEN_BEARER = /^Bearer (obt_[A-Za-z0-9_-]{43})$/;
+/** The only routes a token is read on, in either spelling of the path. */
+const CONVERSATION_PATH = /^\/api\/delivery\/conversations(\/.*)?$/;
+/** A token's last use is written at most this often. */
+const LAST_USED_INTERVAL_MS = 60_000;
+/** Live tokens one person may hold at once. */
+export const LIVE_TOKENS_PER_PERSON = 20;
+export const API_TOKEN_MAX_DAYS = 365;
+export const API_TOKEN_DEFAULT_DAYS = 90;
+const DAY_MS = 24 * 60 * 60_000;
+
+export type ApiTokenView = {
+  id: string;
+  label: string;
+  agentIds: string[];
+  createdAt: string;
+  expiresAt: string;
+  lastUsedAt: string | null;
+};
+
+/** What a request carrying a token may reach, set beside `actor` by the guard. */
+export type ApiTokenGrant = { id: string; agentIds: string[] };
+
+export type ApiTokenStore = ReturnType<typeof createApiTokenStore>;
+
+const digest = (secret: string) =>
+  createHash("sha256").update(secret).digest("hex");
+
+type Row = typeof apiTokens.$inferSelect;
+const view = (row: Row): ApiTokenView => ({
+  id: row.id,
+  label: row.label,
+  agentIds: row.agentIds,
+  createdAt: row.createdAt.toISOString(),
+  expiresAt: row.expiresAt.toISOString(),
+  lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
+});
+
+export function createApiTokenStore(
+  database: Database,
+  options: { now?: () => Date } = {},
+) {
+  const now = options.now ?? (() => new Date());
+  const live = (userId: string) =>
+    and(
+      eq(apiTokens.userId, userId),
+      isNull(apiTokens.revokedAt),
+      gt(apiTokens.expiresAt, now()),
+    );
+  return {
+    /** A new token, or null when the person already holds as many as one person may. */
+    async mint(
+      userId: string,
+      input: { label: string; agentIds: string[]; days: number },
+    ): Promise<{ token: string; view: ApiTokenView } | null> {
+      const held = await database
+        .select({ id: apiTokens.id })
+        .from(apiTokens)
+        .where(live(userId));
+      if (held.length >= LIVE_TOKENS_PER_PERSON) return null;
+      const token = `${API_TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
+      const at = now();
+      const [row] = await database
+        .insert(apiTokens)
+        .values({
+          id: randomUUID(),
+          userId,
+          tokenHash: digest(token),
+          label: input.label,
+          agentIds: [...new Set(input.agentIds)],
+          createdAt: at,
+          expiresAt: new Date(at.getTime() + input.days * DAY_MS),
+        })
+        .returning();
+      if (!row) throw new Error("The token was not saved.");
+      return { token, view: view(row) };
+    },
+    /** The person's live tokens, newest first. Never the tokens themselves. */
+    async list(userId: string): Promise<ApiTokenView[]> {
+      const rows = await database
+        .select()
+        .from(apiTokens)
+        .where(live(userId))
+        .orderBy(desc(apiTokens.createdAt));
+      return rows.map(view);
+    },
+    /** Ends one of the person's own tokens. False when there was no live one by that id. */
+    async revoke(userId: string, id: string): Promise<boolean> {
+      const ended = await database
+        .update(apiTokens)
+        .set({ revokedAt: now() })
+        .where(and(live(userId), eq(apiTokens.id, id)))
+        .returning({ id: apiTokens.id });
+      return ended.length > 0;
+    },
+    /** Whose token this is and what it reaches, or null for one that is unknown, revoked or expired. */
+    async resolve(
+      token: string,
+    ): Promise<(ApiTokenGrant & { userId: string }) | null> {
+      const at = now();
+      const [row] = await database
+        .select()
+        .from(apiTokens)
+        .where(
+          and(
+            eq(apiTokens.tokenHash, digest(token)),
+            isNull(apiTokens.revokedAt),
+            gt(apiTokens.expiresAt, at),
+          ),
+        );
+      if (!row) return null;
+      const stale = new Date(at.getTime() - LAST_USED_INTERVAL_MS);
+      await database
+        .update(apiTokens)
+        .set({ lastUsedAt: at })
+        .where(
+          and(
+            eq(apiTokens.id, row.id),
+            or(isNull(apiTokens.lastUsedAt), lt(apiTokens.lastUsedAt, stale)),
+          ),
+        );
+      return { id: row.id, userId: row.userId, agentIds: row.agentIds };
+    },
+  };
+}
+
+export type ApiTokenVariables = AppVariables & { apiToken?: ApiTokenGrant };
+
+/**
+ * The guard in front of the delivery routes: a signed-in session, or on the conversation routes a
+ * token.
+ *
+ * A request that offers a token is answered as a token and only as one: it never falls back to a
+ * cookie the same request also carries, so a refusal means the token. The person is read fresh on
+ * every request, so someone an administrator has removed loses their tokens with their sign-in.
+ */
+export function createTokenOrUser(deps: {
+  requireUser: MiddlewareHandler<{ Variables: AppVariables }>;
+  /** Absent where tokens are not offered: every token is then refused. */
+  tokens?: Pick<ApiTokenStore, "resolve">;
+  person(userId: string): Promise<
+    | {
+        id: string;
+        email: string;
+        name: string | null;
+        image: string | null;
+        role: OpenBotRole;
+        revoked: boolean;
+      }
+    | undefined
+  >;
+}): MiddlewareHandler<{ Variables: ApiTokenVariables }> {
+  return async (context, next) => {
+    const header = context.req.header("authorization");
+    if (!header?.startsWith(API_TOKEN_BEARER_PREFIX))
+      return deps.requireUser(context, next);
+    const refuse = () =>
+      context.json({ error: "This token is not accepted." }, 401);
+    // Both spellings of the path, as the gates do: Hono routes on the decoded one.
+    const paths = [context.req.path, new URL(context.req.url).pathname];
+    if (!deps.tokens || !paths.every((path) => CONVERSATION_PATH.test(path)))
+      return refuse();
+    const token = API_TOKEN_BEARER.exec(header)?.[1];
+    const grant = token ? await deps.tokens.resolve(token) : null;
+    if (!grant) return refuse();
+    const person = await deps.person(grant.userId);
+    if (!person || person.revoked) return refuse();
+    if (person.role !== "admin" && person.role !== "user") return refuse();
+    context.set("actor", {
+      id: person.id,
+      email: person.email,
+      name: person.name,
+      image: person.image,
+      role: person.role,
+    });
+    context.set("apiToken", { id: grant.id, agentIds: grant.agentIds });
+    await next();
+  };
+}
