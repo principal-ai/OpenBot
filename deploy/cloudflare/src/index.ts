@@ -9,6 +9,7 @@ const SECRET_NAMES = [
   "GITHUB_APP_CLIENT_SECRET",
   "OPENAI_API_KEY",
   "TRAILS_INGEST_TOKEN",
+  "WORKER_SHARED_SECRET",
 ] as const;
 
 // Plain settings from `vars` in wrangler.jsonc.
@@ -26,6 +27,7 @@ const VAR_NAMES = [
   "OPENBOT_PUBLIC_URL",
   "TRUSTED_ORIGINS",
   "COMPUTER_SHELL_ENV",
+  "SERVER_INTERNAL_URL",
 ] as const;
 
 type Env = {
@@ -63,6 +65,23 @@ export class OpenBot extends Container<Env> {
   }
 }
 
+// A cold start pulls a large image, which takes far longer than the library's default wait
+// (about 30 seconds). Waiting here keeps the first visit from failing with a 500. When the
+// container is already running this returns at once.
+async function wake(container: DurableObjectStub<OpenBot>, env: Env) {
+  await container.startAndWaitForPorts({
+    ports: 3001,
+    // Read at start time, because a running Durable Object keeps whatever it read when it was
+    // created, which is how an old setting survives a deploy.
+    startOptions: { envVars: containerEnv(env) },
+    cancellationOptions: {
+      instanceGetTimeoutMS: 180_000,
+      portReadyTimeoutMS: 300_000,
+      waitInterval: 1_000,
+    },
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     // One container for everyone. The OpenBot server does its own sign-in.
@@ -76,20 +95,14 @@ export default {
       await container.destroy();
       return new Response("container destroyed\n");
     }
-    // A cold start pulls a large image, which takes far longer than the library's default wait
-    // (about 30 seconds). Waiting here keeps the first visit from failing with a 500. When the
-    // container is already running this returns at once.
-    await container.startAndWaitForPorts({
-      ports: 3001,
-      // Read at start time, because a running Durable Object keeps whatever it read when it was
-      // created, which is how an old setting survives a deploy.
-      startOptions: { envVars: containerEnv(env) },
-      cancellationOptions: {
-        instanceGetTimeoutMS: 180_000,
-        portReadyTimeoutMS: 300_000,
-        waitInterval: 1_000,
-      },
-    });
+    await wake(container, env);
     return container.fetch(request);
+  },
+  // Every 15 minutes, the shortest a routine can repeat. The container sleeps when idle, and a
+  // sleeping container sweeps nothing, so this wakes it and the routines sweep inside it does the rest.
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
+    const container = getContainer(env.OPENBOT, "primary");
+    await wake(container, env);
+    await container.fetch(new Request("http://container/health"));
   },
 };

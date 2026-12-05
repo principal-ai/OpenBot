@@ -1,0 +1,17 @@
+#!/command/with-contenv sh
+# The routines sweep, looped. `server/scripts/fire-routines.ts` runs one sweep and exits; a CronJob
+# is what recurs it on Kubernetes. One container has no CronJob, so this supplies the clock. There is
+# one replica, so one loop fires each routine once, and the work queue's leases cover a restart.
+#
+# Off unless WORKER_SHARED_SECRET and SERVER_INTERNAL_URL are set, which is what turns routines on.
+# A sweep that fails is logged and tried again on the next tick: the loop must not die on a blip.
+if [ -z "$WORKER_SHARED_SECRET" ] || [ -z "$SERVER_INTERNAL_URL" ]; then
+  echo "routines: WORKER_SHARED_SECRET or SERVER_INTERNAL_URL is not set, so routines are off"
+  exec sleep infinity
+fi
+cd /app/server
+export HOME=/home/apiuser
+while true; do
+  s6-setuidgid apiuser /usr/local/bin/bun scripts/fire-routines.ts || echo "routines: a sweep failed, trying again next tick"
+  sleep 60
+done

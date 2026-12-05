@@ -41,8 +41,10 @@ it, and do not paste it into a message.
 
 ### Job 1: a trail for a new pull request
 
-1. `bun trails.js todo <org/repo>` lists merged pull requests that have no trail. Pick one at a
-   time, oldest first.
+1. `bun trails.js todo <org/repo>` lists merged pull requests that have no trail. Pick one, the newest first.
+   Routines run you every 15 minutes, so do exactly one pull request per run and stop. If the list
+   is empty, say there is nothing new. If the newest does not deserve a trail (step 2), look at the
+   next one, up to five in a run.
 2. Decide whether it deserves a trail. Make one when the change alters behavior across two or more
    functions, or fixes a bug that has a runtime story. Skip documentation-only changes, dependency
    or version bumps, changelog edits and formatting. When you skip one, say so and why.

@@ -3,6 +3,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
+  // Wakes the container every 15 minutes so its routines sweep runs. See `scheduled` in src/index.ts.
+  "triggers": { "crons": ["*/15 * * * *"] },
   // One container runs the whole OpenBot server. Its Postgres is external (DATABASE_URL), because a
   // container's disk is gone when it sleeps. Secrets are set with `wrangler secret put`, see README.
   "containers": [
@@ -28,6 +30,8 @@
     "EMBEDDED_POSTGRES": "off",
     // Names a Bot's shell may read. The computer passes nothing else from the container's environment.
     "COMPUTER_SHELL_ENV": "TRAILS_INGEST_TOKEN",
+    // Where the routines sweep inside the container reaches the OpenBot server next to it.
+    "SERVER_INTERNAL_URL": "http://127.0.0.1:3001",
     "NODE_ENV": "production",
     "OPENAI_BASE_URL": "https://opencode.ai/inference/openai/v1",
     "BETTER_AUTH_URL": "https://openbot.dev-feed.workers.dev",
