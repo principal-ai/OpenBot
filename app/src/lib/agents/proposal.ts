@@ -39,6 +39,9 @@ export const botCardAnswer = {
     name: string;
     granted: readonly string[];
     failed: readonly string[];
+    /** Servers a token's proposal asked for, which the person saw on the card before approving. */
+    tools?: readonly string[];
+    toolsFailed?: readonly string[];
   }) => {
     const parts = [
       `${CREATED_MARKER} ${input.name} now exists and is private.`,
@@ -57,8 +60,18 @@ export const botCardAnswer = {
         `${input.failed.map((s) => `/${s}`).join(", ")} could not be put on it; tell the person to add ${input.failed.length === 1 ? "it" : "them"} from the coworker's profile.`,
       );
     }
+    if (input.tools?.length)
+      parts.push(
+        `It can use ${input.tools.join(", ")}, which the person approved.`,
+      );
+    if (input.toolsFailed?.length)
+      parts.push(
+        `${input.toolsFailed.join(", ")} could not be added; tell the person to add ${input.toolsFailed.length === 1 ? "it" : "them"} from Connections and the Bot's Apps.`,
+      );
     parts.push(
-      "It was granted no connector, no tool and no address. Tell the person that anything it needs to reach is granted on its profile, that it can be talked to now, and that its profile is at",
+      input.tools?.length
+        ? "It has no address and no other tool. Tell the person that anything else it needs is granted on its profile, that it can be talked to now, and that its profile is at"
+        : "It was granted no connector, no tool and no address. Tell the person that anything it needs to reach is granted on its profile, that it can be talked to now, and that its profile is at",
       `/bots/${input.agentId}.`,
     );
     return parts.join(" ");

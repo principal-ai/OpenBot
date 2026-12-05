@@ -25,7 +25,9 @@ import {
  * written until a button is pressed.
  *
  * WHAT IT DELIBERATELY CANNOT DO. No address, no connector, no tool, no boundary and no visibility
- * change. The coworker arrives private, holding whatever skills were agreed and nothing else, and
+ * change. The one exception is `tools`, which only a token's proposal passes: the servers are drawn
+ * on the card, in the person's sight, and are added and given to the Bot only by the press that
+ * creates it. A Bot writing in a conversation never passes it. The coworker arrives private, holding whatever skills were agreed and nothing else, and
  * everything it might reach is granted afterwards on its profile by somebody who may. A card that
  * could grant capability would make "ask the Bot for it" the fastest route around the screens that
  * exist to decide it.
@@ -37,6 +39,9 @@ export type CreatedBot = {
   name: string;
   granted: string[];
   failed: string[];
+  /** Servers added and given to the Bot, and those that could not be. */
+  tools?: string[];
+  toolsFailed?: string[];
 };
 
 export type ProposedBotCardProps = {
@@ -54,6 +59,8 @@ export type ProposedBotCardProps = {
   respond?: (result: unknown) => Promise<void>;
   /** The recorded answer, once there is one. Completed cards show it instead of controls. */
   result?: string;
+  /** Servers the Bot would use, shown before anything is added. Only a token's proposal has them. */
+  tools?: { title: string; url: string }[];
   create: (values: AgentFormValues, skills: string[]) => Promise<CreatedBot>;
 };
 
@@ -62,6 +69,7 @@ export function ProposedBotCard({
   clashes,
   respond,
   result,
+  tools,
   create,
 }: ProposedBotCardProps) {
   const [sending, setSending] = useState<"create" | "decline" | null>(null);
@@ -160,6 +168,21 @@ export function ProposedBotCard({
         <dd className="min-w-0 break-words font-medium">{values.name}</dd>
         <dt className="truncate text-muted-foreground">Job</dt>
         <dd className="min-w-0 break-words">{values.title}</dd>
+        {tools?.length ? (
+          <>
+            <dt className="truncate text-muted-foreground">Tools</dt>
+            <dd className="min-w-0 break-words">
+              {tools.map((tool) => (
+                <span className="block" key={tool.url}>
+                  {tool.title}{" "}
+                  <span className="font-mono text-muted-foreground text-xs">
+                    {tool.url}
+                  </span>
+                </span>
+              ))}
+            </dd>
+          </>
+        ) : null}
         <dt className="truncate text-muted-foreground">Skills</dt>
         <dd className="min-w-0 break-words">
           {skills.length > 0 ? (
@@ -206,7 +229,9 @@ export function ProposedBotCard({
       </p>
 
       <p className="mt-2 text-muted-foreground text-xs">
-        It starts private, with no apps. Apps are added on its page afterwards.
+        {tools?.length
+          ? "It starts private. The tools above are added and given to it when you create it."
+          : "It starts private, with no apps. Apps are added on its page afterwards."}
       </p>
 
       {refusal ? (

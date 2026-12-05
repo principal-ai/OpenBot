@@ -5,6 +5,7 @@ import { ProposedBotCard } from "@/components/agents/proposed-bot";
 import { Badge, GalleryFrame } from "@/components/gallery/frame";
 import { PageSection } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
+import type { AgentFormValues } from "@/lib/agents/form";
 import { createdBotIdIn, wasCreated } from "@/lib/agents/proposal";
 import { useCreateBot } from "@/lib/agents/use-create-bot";
 import {
@@ -12,7 +13,11 @@ import {
   resolveProposalMutationOptions,
   type TokenProposal,
 } from "@/lib/api-tokens/proposals";
-import { addServerByUrlMutationOptions } from "@/lib/plugins/mutations";
+import {
+  addServerByUrlMutationOptions,
+  grantPlugin,
+  invalidatePlugins,
+} from "@/lib/plugins/mutations";
 import { queryClient } from "@/query-client";
 
 /**
@@ -73,10 +78,32 @@ function BotProposal({
   answer: string | undefined;
   onAnswered(text: string): void;
 }) {
-  const create = useCreateBot();
+  const createBot = useCreateBot();
+  const addServer = useMutation(addServerByUrlMutationOptions(queryClient));
   const resolve = useMutation(resolveProposalMutationOptions(queryClient));
+  const tools = proposal.payload.servers ?? [];
+  // Creating the Bot is the person's press; the servers they were shown go on with it.
+  const create = async (values: AgentFormValues, chosen: string[]) => {
+    const made = await createBot(values, chosen);
+    const added: string[] = [];
+    const failed: string[] = [];
+    for (const tool of tools) {
+      try {
+        const outcome = await addServer.mutateAsync(tool);
+        const id = outcome.added ? outcome.server.id : outcome.serverId;
+        if (!id) throw new Error(outcome.added ? "" : outcome.error);
+        await grantPlugin({ agentId: made.agentId, kind: "mcp", ref: id });
+        added.push(tool.title);
+      } catch {
+        failed.push(tool.title);
+      }
+    }
+    invalidatePlugins(queryClient);
+    return { ...made, tools: added, toolsFailed: failed };
+  };
   return (
     <ProposedBotCard
+      tools={tools}
       args={{
         name: proposal.payload.name,
         title: proposal.payload.title,

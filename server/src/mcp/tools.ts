@@ -148,7 +148,7 @@ export function botChatTools(
     tool({
       name: "propose_bot",
       description:
-        "Ask the token's person to create a Bot. Nothing is created until they approve it in OpenBot, where they can edit the instructions first. It arrives private, with no computer, app or address. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+        "Ask the token's person to create a Bot. Nothing is created until they approve it in OpenBot, where they can edit the instructions first. It arrives private, with no computer or address. List the MCP servers it needs in servers: the person sees them on the card, and they are added and given to the Bot only when they approve. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
       input: z.object({
         name: z.string().min(1).max(80),
         title: z.string().max(120).optional().describe("A short subtitle."),
@@ -157,11 +157,23 @@ export function botChatTools(
           .min(1)
           .max(1000)
           .describe("What the Bot does and how. At most 1000 characters."),
+        servers: z
+          .array(
+            z.object({
+              title: z.string().min(1).max(80),
+              url: z.string().describe("The server's https address."),
+            }),
+          )
+          .max(3)
+          .optional()
+          .describe(
+            "MCP servers the Bot needs. The person sees them on the approval card; they are added and given to the Bot only when they approve.",
+          ),
       }),
-      run: (chat, { name, title, instructions }) =>
+      run: (chat, { name, title, instructions, servers }) =>
         chat.propose({
           kind: "bot",
-          payload: { name, title, roleDescription: instructions },
+          payload: { name, title, roleDescription: instructions, servers },
         }),
     }),
     tool({

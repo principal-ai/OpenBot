@@ -193,12 +193,6 @@ export function createDeliveryRoutes(deps: {
      */
     const proposals = tokens.proposals;
     if (proposals) {
-      const botPayload = z.strictObject({
-        name: z.string().trim().min(1).max(80),
-        title: z.string().trim().max(120).optional(),
-        roleDescription: z.string().trim().min(1).max(1000),
-        skills: z.array(z.string().min(1).max(100)).max(10).optional(),
-      });
       const serverPayload = z.strictObject({
         title: z.string().trim().min(1).max(80),
         url: z
@@ -212,6 +206,14 @@ export function createDeliveryRoutes(deps: {
               return false;
             }
           }, "The address must start with https://."),
+      });
+      const botPayload = z.strictObject({
+        name: z.string().trim().min(1).max(80),
+        title: z.string().trim().max(120).optional(),
+        roleDescription: z.string().trim().min(1).max(1000),
+        skills: z.array(z.string().min(1).max(100)).max(10).optional(),
+        // Servers the Bot would use. The person sees them on the card and nothing is attached until they approve.
+        servers: z.array(serverPayload).max(3).optional(),
       });
       const proposalInput = z.discriminatedUnion("kind", [
         z.strictObject({ kind: z.literal("bot"), payload: botPayload }),

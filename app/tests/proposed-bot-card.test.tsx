@@ -397,3 +397,38 @@ test("an answer written before Bot pages existed still links to the coworker it 
     ),
   ).toBe("agent_9");
 });
+
+test("tools a token's proposal asks for are shown before creating, and the answer says what was added", async () => {
+  const answers: string[] = [];
+  const view = routed(
+    <ProposedBotCard
+      args={DRAFT}
+      create={async () => ({
+        ...MADE,
+        tools: ["Trails"],
+        toolsFailed: [],
+      })}
+      respond={async (result) => {
+        answers.push(String(result));
+      }}
+      tools={[{ title: "Trails", url: "https://trails.test/mcp" }]}
+    />,
+  );
+
+  // On screen before anything is pressed.
+  expect(await view.findByText("https://trails.test/mcp")).toBeTruthy();
+  await userEvent.click(await view.findByText("Create it"));
+
+  await waitFor(() => expect(answers.length).toBe(1));
+  expect(answers[0]).toContain("It can use Trails, which the person approved");
+  expect(answers[0]).not.toContain("no connector, no tool");
+});
+
+test("a tool that could not be added is named in the answer", () => {
+  const text = botCardAnswer.created({
+    ...MADE,
+    tools: [],
+    toolsFailed: ["Trails"],
+  });
+  expect(text).toContain("Trails could not be added");
+});

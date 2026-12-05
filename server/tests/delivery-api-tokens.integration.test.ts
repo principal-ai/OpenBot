@@ -436,6 +436,20 @@ test("a token proposes only when it was made to, and asks for exactly what the c
     body: goodBot,
   });
   expect(made.status).toBe(201);
+  expect(
+    (
+      await call("/proposals", {
+        token: proposer.token,
+        body: {
+          kind: "bot",
+          payload: {
+            ...goodBot.payload,
+            servers: [{ title: "Trails", url: "https://ok.test/mcp" }],
+          },
+        },
+      })
+    ).status,
+  ).toBe(201);
 
   // Nothing here is a credential, an address for a Bot, or a computer.
   for (const payload of [
@@ -443,6 +457,22 @@ test("a token proposes only when it was made to, and asks for exactly what the c
     { ...goodBot.payload, roleDescription: "x".repeat(1001) },
     { ...goodBot.payload, isolated: true },
     { ...goodBot.payload, endpoint: "https://evil.test" },
+    // A server a Bot asks for is held to the same rules as one proposed alone.
+    {
+      ...goodBot.payload,
+      servers: [{ title: "T", url: "http://plain.test/mcp" }],
+    },
+    {
+      ...goodBot.payload,
+      servers: [{ title: "T", url: "https://ok.test/mcp", token: "secret" }],
+    },
+    {
+      ...goodBot.payload,
+      servers: Array.from({ length: 4 }, (_, i) => ({
+        title: `T${i}`,
+        url: `https://ok${i}.test/mcp`,
+      })),
+    },
   ])
     expect(
       (
