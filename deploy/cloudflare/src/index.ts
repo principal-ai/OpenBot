@@ -29,6 +29,7 @@ const VAR_NAMES = [
   "TRUSTED_ORIGINS",
   "COMPUTER_SHELL_ENV",
   "SERVER_INTERNAL_URL",
+  "TRAILS_MCP_URL",
 ] as const;
 
 type Env = {

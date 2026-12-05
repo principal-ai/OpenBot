@@ -32,6 +32,8 @@
     "COMPUTER_SHELL_ENV": "TRAILS_INGEST_TOKEN",
     // Where the routines sweep inside the container reaches the OpenBot server next to it.
     "SERVER_INTERNAL_URL": "http://127.0.0.1:3001",
+    // The trails search server whose tools the hosted /mcp passes through. Unset, it passes none.
+    "TRAILS_MCP_URL": "https://dev-feed.dev-feed.workers.dev/mcp",
     "NODE_ENV": "production",
     "OPENAI_BASE_URL": "https://opencode.ai/inference/openai/v1",
     // Every Bot run uses this model, from opencode Zen. Unset, the server picks one from the listing.
