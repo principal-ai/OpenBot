@@ -411,12 +411,19 @@ test("tools a token's proposal asks for are shown before creating, and the answe
       respond={async (result) => {
         answers.push(String(result));
       }}
-      tools={[{ title: "Trails", url: "https://trails.test/mcp" }]}
+      tools={[
+        {
+          title: "Trails",
+          url: "https://trails.test/mcp",
+          tools: ["search_trails", "get_trail"],
+        },
+      ]}
     />,
   );
 
   // On screen before anything is pressed.
   expect(await view.findByText("https://trails.test/mcp")).toBeTruthy();
+  expect(view.getByText("Actions: search_trails, get_trail")).toBeTruthy();
   await userEvent.click(await view.findByText("Create it"));
 
   await waitFor(() => expect(answers.length).toBe(1));

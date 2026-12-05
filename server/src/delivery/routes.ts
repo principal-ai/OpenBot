@@ -213,7 +213,16 @@ export function createDeliveryRoutes(deps: {
         roleDescription: z.string().trim().min(1).max(1000),
         skills: z.array(z.string().min(1).max(100)).max(10).optional(),
         // Servers the Bot would use. The person sees them on the card and nothing is attached until they approve.
-        servers: z.array(serverPayload).max(3).optional(),
+        servers: z
+          .array(
+            serverPayload.extend({
+              // The actions to turn on for the Bot, by name. Shown on the card, so the person
+              // approves each one; a server's own read-only label is not believed.
+              tools: z.array(z.string().min(1).max(100)).max(20).optional(),
+            }),
+          )
+          .max(3)
+          .optional(),
       });
       const proposalInput = z.discriminatedUnion("kind", [
         z.strictObject({ kind: z.literal("bot"), payload: botPayload }),

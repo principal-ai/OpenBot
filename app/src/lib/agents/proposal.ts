@@ -62,7 +62,7 @@ export const botCardAnswer = {
     }
     if (input.tools?.length)
       parts.push(
-        `It can use ${input.tools.join(", ")}, which the person approved.`,
+        `It can use ${input.tools.join(", ")}, which the person approved, with the actions they were shown.`,
       );
     if (input.toolsFailed?.length)
       parts.push(

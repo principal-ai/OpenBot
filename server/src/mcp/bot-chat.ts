@@ -228,7 +228,7 @@ export function createBotChat(options: {
               title?: string;
               roleDescription: string;
               skills?: string[];
-              servers?: { title: string; url: string }[];
+              servers?: { title: string; url: string; tools?: string[] }[];
             };
           }
         | { kind: "mcp_server"; payload: { title: string; url: string } },

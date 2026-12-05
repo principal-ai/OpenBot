@@ -444,7 +444,13 @@ test("a token proposes only when it was made to, and asks for exactly what the c
           kind: "bot",
           payload: {
             ...goodBot.payload,
-            servers: [{ title: "Trails", url: "https://ok.test/mcp" }],
+            servers: [
+              {
+                title: "Trails",
+                url: "https://ok.test/mcp",
+                tools: ["search_trails"],
+              },
+            ],
           },
         },
       })

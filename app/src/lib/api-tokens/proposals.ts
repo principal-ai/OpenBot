@@ -15,7 +15,7 @@ export type TokenProposal =
         title?: string;
         roleDescription: string;
         skills?: string[];
-        servers?: { title: string; url: string }[];
+        servers?: { title: string; url: string; tools?: string[] }[];
       };
       createdAt: string;
     }

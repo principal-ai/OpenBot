@@ -60,7 +60,7 @@ export type ProposedBotCardProps = {
   /** The recorded answer, once there is one. Completed cards show it instead of controls. */
   result?: string;
   /** Servers the Bot would use, shown before anything is added. Only a token's proposal has them. */
-  tools?: { title: string; url: string }[];
+  tools?: { title: string; url: string; tools?: string[] }[];
   create: (values: AgentFormValues, skills: string[]) => Promise<CreatedBot>;
 };
 
@@ -178,6 +178,11 @@ export function ProposedBotCard({
                   <span className="font-mono text-muted-foreground text-xs">
                     {tool.url}
                   </span>
+                  <span className="block text-muted-foreground text-xs">
+                    {tool.tools?.length
+                      ? `Actions: ${tool.tools.join(", ")}`
+                      : "You choose its actions afterwards."}
+                  </span>
                 </span>
               ))}
             </dd>
@@ -230,7 +235,7 @@ export function ProposedBotCard({
 
       <p className="mt-2 text-muted-foreground text-xs">
         {tools?.length
-          ? "It starts private. The tools above are added and given to it when you create it."
+          ? "It starts private. The servers above are added when you create it, with only the actions listed."
           : "It starts private, with no apps. Apps are added on its page afterwards."}
       </p>
 

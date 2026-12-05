@@ -18,6 +18,7 @@ import {
   grantPlugin,
   invalidatePlugins,
 } from "@/lib/plugins/mutations";
+import { pluginsPageQueryOptions } from "@/lib/plugins/queries";
 import { queryClient } from "@/query-client";
 
 /**
@@ -92,7 +93,21 @@ function BotProposal({
         const outcome = await addServer.mutateAsync(tool);
         const id = outcome.added ? outcome.server.id : outcome.serverId;
         if (!id) throw new Error(outcome.added ? "" : outcome.error);
-        await grantPlugin({ agentId: made.agentId, kind: "mcp", ref: id });
+        // Only the named actions, and only ones the server really lists: a server's own claim to
+        // be read-only is not believed, so the person's approval of this list is the grant.
+        if (tool.tools?.length) {
+          const page = await queryClient.fetchQuery({
+            ...pluginsPageQueryOptions(),
+            staleTime: 0,
+          });
+          const listed = page.servers.find((row) => row.id === id)?.tools ?? [];
+          const refs = listed
+            .filter((entry) => tool.tools?.includes(entry.name))
+            .map((entry) => entry.ref);
+          if (refs.length !== tool.tools.length) throw new Error("not listed");
+          for (const ref of refs)
+            await grantPlugin({ agentId: made.agentId, kind: "mcp", ref });
+        }
         added.push(tool.title);
       } catch {
         failed.push(tool.title);

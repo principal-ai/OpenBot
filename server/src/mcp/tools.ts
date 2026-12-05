@@ -162,6 +162,13 @@ export function botChatTools(
             z.object({
               title: z.string().min(1).max(80),
               url: z.string().describe("The server's https address."),
+              tools: z
+                .array(z.string().min(1).max(100))
+                .max(20)
+                .optional()
+                .describe(
+                  "Names of the server's tools the Bot may use, for example search_trails. Read the server's tool list first. Without names the server is added and the person chooses the actions themselves.",
+                ),
             }),
           )
           .max(3)
