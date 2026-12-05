@@ -34,6 +34,8 @@
     "SERVER_INTERNAL_URL": "http://127.0.0.1:3001",
     "NODE_ENV": "production",
     "OPENAI_BASE_URL": "https://opencode.ai/inference/openai/v1",
+    // Every Bot run uses this model, from opencode Zen. Unset, the server picks one from the listing.
+    "BOT_MODEL": "deepseek-v4.1-flash",
     "BETTER_AUTH_URL": "https://openbot.dev-feed.workers.dev",
     "OPENBOT_PUBLIC_URL": "https://openbot.dev-feed.workers.dev",
     "TRUSTED_ORIGINS": "https://openbot.dev-feed.workers.dev"
