@@ -5,6 +5,9 @@ import type { AgentProfile } from "./queries";
  * Browser-side coworker form contract. Limits match the server parser so validation errors can be
  * shown next to fields before submit.
  */
+/** The most characters a Bot's instructions may hold. Shown on the card that proposes one. */
+export const ROLE_DESCRIPTION_MAX = 1000;
+
 export const agentFormSchema = z.object({
   name: z
     .string()
@@ -16,7 +19,10 @@ export const agentFormSchema = z.object({
     .string()
     .trim()
     .min(1, "A description of what it does is required.")
-    .max(1000, "What it does must be 1000 characters or fewer."),
+    .max(
+      ROLE_DESCRIPTION_MAX,
+      `What it does must be ${ROLE_DESCRIPTION_MAX} characters or fewer.`,
+    ),
   visibility: z.enum(["public", "private"]),
   /**
    * The AG-UI endpoint this coworker runs on. Empty means the Bot in the box.

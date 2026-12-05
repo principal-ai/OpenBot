@@ -161,6 +161,83 @@ test("pressing creates once and answers with what was made", async () => {
 });
 
 /**
+ * The person may rewrite the instructions before agreeing to them, and the limit is shown as they do.
+ *
+ * What is created is what is in the box, not what the Bot wrote, and a text over the limit cannot be
+ * created at all: the button is off and the count says by how much, so nobody presses it and reads
+ * a validation message from the server.
+ */
+test("what the person edits is what gets created", async () => {
+  const user = userEvent.setup({ document });
+  const created: string[] = [];
+  const view = routed(
+    <ProposedBotCard
+      args={DRAFT}
+      create={async (values) => {
+        created.push(values.roleDescription);
+        return MADE;
+      }}
+      respond={async () => {}}
+    />,
+  );
+
+  const box = await view.findByLabelText(/Its instructions/);
+  await user.clear(box);
+  await user.type(box, "  Only ever say hello.  ");
+  expect(
+    view.getByText("Only ever say hello.".length + " of 1000"),
+  ).toBeTruthy();
+
+  await user.click(view.getByText("Create it"));
+  await waitFor(() => expect(created).toEqual(["Only ever say hello."]));
+});
+
+test("past the limit the count says by how much and Create is off", async () => {
+  const user = userEvent.setup({ document });
+  let created = 0;
+  const view = routed(
+    <ProposedBotCard
+      args={DRAFT}
+      create={async () => {
+        created += 1;
+        return MADE;
+      }}
+      respond={async () => {}}
+    />,
+  );
+
+  const box = await view.findByLabelText(/Its instructions/);
+  await user.clear(box);
+  await user.type(box, "x".repeat(1003));
+
+  expect(view.getByText(/1003 of 1000\. Cut 3 characters/)).toBeTruthy();
+  const button = view.getByText("Create it") as HTMLButtonElement;
+  expect(button.disabled).toBe(true);
+  await user.click(button);
+  expect(created).toBe(0);
+});
+
+test("emptying the box says so and turns Create off", async () => {
+  const user = userEvent.setup({ document });
+  const view = routed(
+    <ProposedBotCard
+      args={DRAFT}
+      create={async () => MADE}
+      respond={async () => {}}
+    />,
+  );
+
+  const box = await view.findByLabelText(/Its instructions/);
+  // Backspaced rather than cleared: Happy DOM's `clear` changes the value without telling React.
+  await user.type(box, "{Backspace}".repeat(INSTRUCTIONS.length));
+
+  expect(view.getByText(/can't be empty/)).toBeTruthy();
+  expect((view.getByText("Create it") as HTMLButtonElement).disabled).toBe(
+    true,
+  );
+});
+
+/**
  * The half-done outcome, said out loud.
  *
  * Creating the coworker and putting a skill on it are two calls, so a grant can fail after the

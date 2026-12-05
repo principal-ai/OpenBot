@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Badge, GalleryFrame } from "@/components/gallery/frame";
 import { Button } from "@/components/ui/button";
-import type { AgentFormValues } from "@/lib/agents/form";
+import { Textarea } from "@/components/ui/textarea";
+import { type AgentFormValues, ROLE_DESCRIPTION_MAX } from "@/lib/agents/form";
 import {
   botCardAnswer,
   checkProposal,
@@ -72,6 +73,13 @@ export function ProposedBotCard({
    * error would end the turn and leave the person retyping their request.
    */
   const [refusal, setRefusal] = useState<string | null>(null);
+  /**
+   * The person's own wording of the instructions, or null while they have not touched them.
+   *
+   * Null rather than a copy of the proposal, because the arguments stream in and a copy taken on the
+   * first render would keep the half that had arrived. Whatever is here is what gets created.
+   */
+  const [edited, setEdited] = useState<string | null>(null);
 
   if (result !== undefined) {
     /*
@@ -104,7 +112,12 @@ export function ProposedBotCard({
   if (!checked.ok) {
     return <Unwritable problems={checked.problems} respond={respond} />;
   }
-  const { values, skills } = checked;
+  const { values: proposed, skills } = checked;
+  const instructions = edited ?? proposed.roleDescription;
+  const length = instructions.trim().length;
+  const over = length - ROLE_DESCRIPTION_MAX;
+  const empty = length === 0;
+  const values = { ...proposed, roleDescription: instructions.trim() };
 
   const make = async () => {
     setSending("create");
@@ -159,16 +172,37 @@ export function ProposedBotCard({
         </dd>
       </dl>
 
-      <p className="mt-3 text-muted-foreground text-xs">
-        Its instructions. It follows these every time it replies.
-      </p>
+      <label
+        className="mt-3 block text-muted-foreground text-xs"
+        htmlFor="proposed-bot-instructions"
+      >
+        Its instructions. It follows these every time it replies. You can change
+        them.
+      </label>
       {/*
-       * Scrolled rather than clamped, and the distinction is the whole point of the card. A clamp
-       * hides the second half of an instruction that will run on somebody's behalf from the one
-       * person being asked to agree to it; a scroller keeps every character reachable.
+       * Editable, and the whole text stays reachable: a person cannot agree to instructions they
+       * were not shown, and now they can also fix the one sentence they would not have agreed to.
+       * The count is of what will be saved (trimmed), against the limit the server holds it to.
        */}
-      <p className="mt-1 max-h-56 overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
-        {values.roleDescription}
+      <Textarea
+        aria-describedby="proposed-bot-count"
+        aria-invalid={over > 0 || empty}
+        className="mt-1 max-h-56 min-h-28 overflow-y-auto text-sm"
+        disabled={Boolean(sending)}
+        id="proposed-bot-instructions"
+        onChange={(event) => setEdited(event.target.value)}
+        value={instructions}
+      />
+      <p
+        aria-live="polite"
+        className={`mt-1 text-right text-xs ${over > 0 || empty ? "text-destructive" : "text-muted-foreground"}`}
+        id="proposed-bot-count"
+      >
+        {empty
+          ? "Instructions can't be empty."
+          : over > 0
+            ? `${length} of ${ROLE_DESCRIPTION_MAX}. Cut ${over} ${over === 1 ? "character" : "characters"} to create it.`
+            : `${length} of ${ROLE_DESCRIPTION_MAX}`}
       </p>
 
       <p className="mt-2 text-muted-foreground text-xs">
@@ -191,7 +225,7 @@ export function ProposedBotCard({
           {sending === "decline" ? "…" : "Don't create"}
         </Button>
         <Button
-          disabled={Boolean(sending)}
+          disabled={Boolean(sending) || over > 0 || empty}
           onClick={() => void make()}
           size="sm"
         >
