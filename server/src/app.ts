@@ -1923,6 +1923,7 @@ export function createApp(
       const mcp = createMcpHandler({
         resourceMetadata:
           publicUrl && oauth ? resourceMetadataUrl(publicUrl) : undefined,
+        appUrl: publicUrl,
         dispatch: (request) => app.fetch(request),
         verify: async (token) => Boolean(await tokens.store.resolve(token)),
         trails: trailsUrl ? createTrailsProxy({ url: trailsUrl }) : undefined,

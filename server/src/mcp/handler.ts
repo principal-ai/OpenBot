@@ -33,6 +33,8 @@ export type McpHandlerDeps = {
   trails?: TrailsProxy;
   /** Where the OAuth discovery document is, so a 401 can tell an app how to sign in. */
   resourceMetadata?: string;
+  /** Where the app lives, so a proposal can say which page the person answers it on. */
+  appUrl?: string;
 };
 
 type Rpc = {
@@ -91,9 +93,16 @@ export function createMcpHandler(deps: McpHandlerDeps) {
         fetch: async (url, init) => deps.dispatch(new Request(url, init)),
       });
       try {
-        return toolText(
-          JSON.stringify(await own.run(chat, parsed.data as never), null, 2),
-        );
+        const result = await own.run(chat, parsed.data as never);
+        // A proposal waits on a page, so the answer says where, for the agent to open or hand over.
+        const answer =
+          name.startsWith("propose_") && deps.appUrl && result
+            ? {
+                ...(result as object),
+                review_url: `${deps.appUrl.replace(/\/+$/, "")}/settings/api-tokens`,
+              }
+            : result;
+        return toolText(JSON.stringify(answer, null, 2));
       } catch (error) {
         return toolText(
           error instanceof Error ? error.message : String(error),

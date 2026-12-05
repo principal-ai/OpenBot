@@ -290,3 +290,23 @@ test("a bad token is told it is invalid, and one request cannot fan out into a f
     ).status,
   ).toBe(413);
 });
+
+test("a proposal says which page the person answers it on", async () => {
+  const mcp = createMcpHandler({
+    dispatch: () =>
+      Response.json({ proposal: { id: "p1", status: "pending" } }),
+    verify: async (token) => token === TOKEN,
+    appUrl: "https://openbot.test/",
+  });
+  const answer = await rpc(mcp, {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/call",
+    params: {
+      name: "propose_bot",
+      arguments: { name: "Ask", instructions: "Answer." },
+    },
+  });
+  const text = JSON.stringify(answer.result);
+  expect(text).toContain("https://openbot.test/settings/api-tokens");
+});

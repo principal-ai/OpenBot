@@ -240,7 +240,7 @@ export function createBotChat(options: {
       );
       return {
         ...proposal,
-        note: "Waiting for the person. They answer in OpenBot under Settings, API tokens. Check with proposal_status.",
+        note: "Waiting for the person. They answer in OpenBot under Settings, API tokens (review_url opens that page). Check with proposal_status.",
       };
     },
     async proposalStatus(id: string) {

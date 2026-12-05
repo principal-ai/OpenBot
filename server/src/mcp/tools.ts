@@ -148,7 +148,7 @@ export function botChatTools(
     tool({
       name: "propose_bot",
       description:
-        "Ask the token's person to create a Bot. Nothing is created until they approve it in OpenBot, where they can edit the instructions first. It arrives private, with no computer, app or address. Needs a token made with 'can propose'. Returns a proposal; check it with proposal_status.",
+        "Ask the token's person to create a Bot. Nothing is created until they approve it in OpenBot, where they can edit the instructions first. It arrives private, with no computer, app or address. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
       input: z.object({
         name: z.string().min(1).max(80),
         title: z.string().max(120).optional().describe("A short subtitle."),
