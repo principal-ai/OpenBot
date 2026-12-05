@@ -301,3 +301,21 @@ test("a signed-in arrival with a handle lands on the verifier, not back on the h
     });
   }
 });
+
+test("an app's sign-in resumes at its consent screen, and only for a handle the server made", () => {
+  const handle = `oa_${"a".repeat(43)}`;
+  expect(resumeUrlFor("https://o.test", undefined, handle)).toBe(
+    `https://o.test/connect?request=${handle}`,
+  );
+  // Anything else in that place is ignored, so it cannot steer the return address.
+  for (const hostile of [
+    "https://evil.test",
+    "//evil.test",
+    "oa_short",
+    `oa_${"a".repeat(43)}/../x`,
+    "../../admin",
+  ])
+    expect(resumeUrlFor("https://o.test", undefined, hostile)).toBe(
+      "https://o.test",
+    );
+});

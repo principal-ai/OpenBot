@@ -38,13 +38,28 @@ export function verifierPathFor(flowId: string | undefined): string | null {
 }
 
 /**
- * Where sign-in should send the browser back to: the verifier carrying the handle, or the origin
- * itself when there is none. Pure, so the resume is pinned without a DOM, a router or Better Auth.
+ * The handle an app's sign-in carries (`oa_` and what the server made it of). Matched strictly, so
+ * whatever arrives in a URL is either exactly this or nothing.
+ */
+const CONNECT_REQUEST = /^oa_[A-Za-z0-9_-]{20,100}$/;
+
+/** The consent screen for an app's sign-in, or null when the handle is not one the server made. */
+export function connectPathFor(requestId: string | undefined): string | null {
+  return typeof requestId === "string" && CONNECT_REQUEST.test(requestId)
+    ? `/connect?request=${encodeURIComponent(requestId)}`
+    : null;
+}
+
+/**
+ * Where sign-in should send the browser back to: the verifier carrying the handle, the consent
+ * screen of an app that was signing in, or the origin itself when there is neither. Pure, so the
+ * resume is pinned without a DOM, a router or Better Auth.
  */
 export function resumeUrlFor(
   origin: string,
   flowId: string | undefined,
+  requestId?: string,
 ): string {
-  const path = verifierPathFor(flowId);
+  const path = connectPathFor(requestId) ?? verifierPathFor(flowId);
   return path === null ? origin : `${origin}${path}`;
 }

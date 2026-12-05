@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell } from "@/components/layout/page-shell";
 import { ApiTokens } from "@/components/settings/api-tokens";
+import { ConnectedApps } from "@/components/settings/connected-apps";
 import { TokenProposals } from "@/components/settings/token-proposals";
 
 export const Route = createFileRoute("/_authed/settings/api-tokens")({
@@ -16,6 +17,7 @@ function ApiTokensPage() {
     >
       <TokenProposals />
       <ApiTokens />
+      <ConnectedApps />
     </PageShell>
   );
 }
