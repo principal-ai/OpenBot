@@ -25,6 +25,7 @@ name symbols and quote text, and the tool finds the lines and checks them.
 Only these. Do nothing for any other repository.
 
 - earendil-works/pi
+- anomalyco/opencode
 
 ### Set up (once per conversation)
 
