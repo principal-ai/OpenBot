@@ -3387,6 +3387,7 @@ const app = createApp(
           ? {
               apiTokens: {
                 store: createApiTokenStore(database),
+                routines: routineStore,
                 person: (userId: string) => peopleStore.find(userId),
                 reachesBot: async (owner: string, agentId: string) =>
                   (await agentProfileStore.get(

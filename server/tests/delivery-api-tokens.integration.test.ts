@@ -11,6 +11,10 @@ import {
   LIVE_TOKENS_PER_PERSON,
 } from "../src/delivery/api-tokens";
 import { createDeliveryRoutes } from "../src/delivery/routes";
+import {
+  RoutineNotFoundError,
+  RoutineRefusedError,
+} from "../src/routines/store";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
@@ -34,6 +38,41 @@ afterAll(async () => {
 /** The routes over the real token store, with everything else a fake that records what it was asked. */
 function fixture(options: { revoked?: boolean; signedIn?: string } = {}) {
   const sent: { agentId: string; text: string }[] = [];
+  /** A routine store that keeps its rows in memory and refuses what the real one would. */
+  const rows: Record<string, unknown>[] = [];
+  const routines = {
+    create: async (input: Record<string, unknown>) => {
+      if (input.cron === "* * * * *")
+        throw new RoutineRefusedError("Routines run at most every 15 minutes.");
+      const row = {
+        id: `r${rows.length + 1}`,
+        agentId: input.agentId,
+        channelId: input.channelId,
+        instruction: input.instruction,
+        title: input.title ?? null,
+        schedule: String(input.cron),
+        timezone: input.timezone ?? "UTC",
+        enabled: true,
+        nextRunAt: new Date("2026-12-01T00:15:00Z"),
+        lastRun: null,
+        ownerUserId: input.ownerUserId,
+      };
+      rows.push(row);
+      return row;
+    },
+    listFor: async (ownerUserId: string) =>
+      rows.filter((row) => row.ownerUserId === ownerUserId),
+    setEnabled: async (_owner: string, id: string, enabled: boolean) => {
+      const row = rows.find((candidate) => candidate.id === id);
+      if (!row) throw new RoutineNotFoundError();
+      row.enabled = enabled;
+    },
+    remove: async (_owner: string, id: string) => {
+      const at = rows.findIndex((candidate) => candidate.id === id);
+      if (at < 0) throw new RoutineNotFoundError();
+      rows.splice(at, 1);
+    },
+  };
   const requireUser: MiddlewareHandler<{ Variables: AppVariables }> = async (
     context,
     next,
@@ -87,6 +126,7 @@ function fixture(options: { revoked?: boolean; signedIn?: string } = {}) {
       }),
       apiTokens: {
         store,
+        routines: routines as never,
         person: async (userId) => ({
           id: userId,
           email: `${userId}@example.test`,
@@ -289,4 +329,78 @@ test("a signed-in person makes, lists and revokes tokens, for Bots they can reac
     404,
   );
   expect(await store.resolve(body.token)).toBeNull();
+});
+
+test("a token sets, lists, stops and deletes routines for its own Bots only", async () => {
+  const { token } = await mint(["bot-a"]);
+  const { call } = mounted();
+  const made = await call("/conversations/ch/routines", {
+    token,
+    body: {
+      agentId: "bot-a",
+      cron: "*/15 * * * *",
+      instruction: "Do the thing.",
+      title: "Every 15",
+    },
+  });
+  expect(made.status).toBe(201);
+  const routine = (
+    (await made.json()) as { routine: { id: string; bot: string } }
+  ).routine;
+  expect(routine.bot).toBe("bot-a");
+
+  const listed = await call("/conversations/ch/routines", { token });
+  expect(
+    ((await listed.json()) as { routines: { id: string }[] }).routines.map(
+      (row) => row.id,
+    ),
+  ).toEqual([routine.id]);
+
+  // Another of the person's Bots is not this token's, and the store's own refusals come through.
+  expect(
+    (
+      await call("/conversations/ch/routines", {
+        token,
+        body: { agentId: "bot-b", cron: "*/15 * * * *", instruction: "x" },
+      })
+    ).status,
+  ).toBe(403);
+  const tooOften = await call("/conversations/ch/routines", {
+    token,
+    body: { agentId: "bot-a", cron: "* * * * *", instruction: "x" },
+  });
+  expect(tooOften.status).toBe(400);
+  expect(await tooOften.text()).toContain("15 minutes");
+
+  const paused = await call(
+    `/conversations/ch/routines/${routine.id}/enabled`,
+    {
+      token,
+      method: "PUT",
+      body: { enabled: false },
+    },
+  );
+  expect(paused.status).toBe(200);
+  expect(
+    (
+      await call("/conversations/other/routines/" + routine.id, {
+        token,
+        method: "DELETE",
+      })
+    ).status,
+  ).toBe(404);
+  expect(
+    (
+      await call(`/conversations/ch/routines/${routine.id}`, {
+        token,
+        method: "DELETE",
+      })
+    ).status,
+  ).toBe(204);
+});
+
+test("routines cannot be reached with a token on any other path", async () => {
+  const { token } = await mint(["bot-a"]);
+  const { call } = mounted();
+  expect((await call("/tokens", { token })).status).toBe(401);
 });

@@ -138,3 +138,52 @@ test("a reply is read after the person's last message when the history carries n
   ).toBe("new");
   expect(textOf(undefined)).toBe("");
 });
+
+test("a routine with no conversation starts one for the Bot, then is listed, paused and deleted there", async () => {
+  const calls: { method: string; path: string; body: unknown }[] = [];
+  const fetch = async (url: string, init?: RequestInit) => {
+    const path = url.replace(
+      "https://bots.test/api/delivery/conversations",
+      "",
+    );
+    const method = init?.method ?? "GET";
+    calls.push({
+      method,
+      path,
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    });
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status });
+    if (method === "POST" && path === "")
+      return json({ conversation: { id: "new", agentIds: ["bot-a"] } }, 201);
+    if (method === "POST") return json({ routine: { id: "r1" } }, 201);
+    if (method === "DELETE") return new Response(null, { status: 204 });
+    if (method === "PUT") return json({ enabled: false });
+    return json({ routines: [{ id: "r1" }] });
+  };
+  const chat = createBotChat({
+    url: "https://bots.test/",
+    token: "obt_x",
+    fetch,
+  });
+  expect(
+    await chat.createRoutine({
+      bot: "bot-a",
+      cron: "*/15 * * * *",
+      instruction: "Do it.",
+    }),
+  ).toEqual({ conversation: "new", routine: { id: "r1" } });
+  expect(calls[1]).toEqual({
+    method: "POST",
+    path: "/new/routines",
+    body: { agentId: "bot-a", cron: "*/15 * * * *", instruction: "Do it." },
+  });
+  expect(await chat.listRoutines("new")).toEqual([{ id: "r1" }]);
+  await chat.setRoutineEnabled("new", "r1", false);
+  expect(calls[3]).toMatchObject({
+    method: "PUT",
+    path: "/new/routines/r1/enabled",
+    body: { enabled: false },
+  });
+  expect(await chat.deleteRoutine("new", "r1")).toEqual({ deleted: "r1" });
+});

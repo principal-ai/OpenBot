@@ -63,9 +63,13 @@ export function createBotChat(options: {
   const now = options.now ?? Date.now;
   const base = `${options.url.replace(/\/+$/, "")}/api/delivery/conversations`;
 
-  async function call<T>(path: string, body?: unknown): Promise<T> {
+  async function call<T>(
+    path: string,
+    body?: unknown,
+    method: string = body === undefined ? "GET" : "POST",
+  ): Promise<T> {
     const response = await wire(`${base}${path}`, {
-      method: body === undefined ? "GET" : "POST",
+      method,
       headers: {
         authorization: `Bearer ${options.token}`,
         ...(body === undefined ? {} : { "content-type": "application/json" }),
@@ -80,6 +84,7 @@ export function createBotChat(options: {
         `OpenBot answered ${response.status}${said?.error ? `: ${said.error}` : ""}`,
       );
     }
+    if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   }
   const at = (id: string) => `/${encodeURIComponent(id)}`;
@@ -171,6 +176,61 @@ export function createBotChat(options: {
       }
     },
     messageStatus: outcome,
+    /**
+     * Routines post into a conversation. With none given, a new one is started for the Bot, so a
+     * routine made from here has somewhere of its own to report.
+     */
+    async createRoutine(input: {
+      bot: string;
+      cron: string;
+      instruction: string;
+      title?: string;
+      timezone?: string;
+      conversation?: string;
+    }) {
+      const conversation =
+        input.conversation ??
+        (
+          await call<{ conversation: { id: string } }>("", {
+            agentId: input.bot,
+          })
+        ).conversation.id;
+      const { routine } = await call<{ routine: Record<string, unknown> }>(
+        `${at(conversation)}/routines`,
+        {
+          agentId: input.bot,
+          cron: input.cron,
+          instruction: input.instruction,
+          ...(input.title ? { title: input.title } : {}),
+          ...(input.timezone ? { timezone: input.timezone } : {}),
+        },
+      );
+      return { conversation, routine };
+    },
+    async listRoutines(conversation: string) {
+      return (
+        await call<{ routines: unknown[] }>(`${at(conversation)}/routines`)
+      ).routines;
+    },
+    async setRoutineEnabled(
+      conversation: string,
+      routine: string,
+      enabled: boolean,
+    ) {
+      return call(
+        `${at(conversation)}/routines${at(routine)}/enabled`,
+        { enabled },
+        "PUT",
+      );
+    },
+    async deleteRoutine(conversation: string, routine: string) {
+      await call(
+        `${at(conversation)}/routines${at(routine)}`,
+        undefined,
+        "DELETE",
+      );
+      return { deleted: routine };
+    },
   };
 }
 
@@ -260,6 +320,61 @@ function serve(chat: ReturnType<typeof createBotChat>) {
     },
     ({ conversation, bot, message }) =>
       answer(chat.messageStatus(conversation, bot, message)),
+  );
+  server.registerTool(
+    "create_routine",
+    {
+      description:
+        "Set up a routine: the Bot does `instruction` on a schedule, as the token's owner, and reports in a conversation. `cron` is five fields (minute hour day month weekday); the shortest interval OpenBot allows is 15 minutes. Leave out `conversation` to start a new one for it. The routine is real and runs on its own until switched off.",
+      inputSchema: z.object({
+        bot,
+        cron: z.string().describe('Five-field cron, e.g. "*/15 * * * *".'),
+        instruction: z
+          .string()
+          .min(1)
+          .describe("What the Bot does each time it runs."),
+        title: z.string().optional(),
+        timezone: z.string().optional().describe("IANA zone; UTC if omitted."),
+        conversation: conversation.optional(),
+      }),
+    },
+    (input) => answer(chat.createRoutine(input)),
+  );
+  server.registerTool(
+    "list_routines",
+    {
+      description:
+        "List the routines this token's Bots have in one conversation, with when each runs next and how its last run went.",
+      inputSchema: z.object({ conversation }),
+      annotations: { readOnlyHint: true },
+    },
+    ({ conversation }) => answer(chat.listRoutines(conversation)),
+  );
+  server.registerTool(
+    "set_routine_enabled",
+    {
+      description: "Switch a routine on or off.",
+      inputSchema: z.object({
+        conversation,
+        routine: z.string().describe("A routine id from list_routines."),
+        enabled: z.boolean(),
+      }),
+    },
+    ({ conversation, routine, enabled }) =>
+      answer(chat.setRoutineEnabled(conversation, routine, enabled)),
+  );
+  server.registerTool(
+    "delete_routine",
+    {
+      description: "Delete a routine and its run history.",
+      inputSchema: z.object({
+        conversation,
+        routine: z.string().describe("A routine id from list_routines."),
+      }),
+      annotations: { destructiveHint: true },
+    },
+    ({ conversation, routine }) =>
+      answer(chat.deleteRoutine(conversation, routine)),
   );
   return server;
 }

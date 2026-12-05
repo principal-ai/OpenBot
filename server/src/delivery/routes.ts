@@ -4,6 +4,11 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { AppVariables } from "../auth/guards";
 import {
+  RoutineNotFoundError,
+  RoutineRefusedError,
+  type RoutineStore,
+} from "../routines/store";
+import {
   API_TOKEN_DEFAULT_DAYS,
   API_TOKEN_MAX_DAYS,
   type ApiTokenStore,
@@ -90,6 +95,8 @@ export type ApiTokenDeps = {
   person: Parameters<typeof createTokenOrUser>[0]["person"];
   /** Whether this Bot is one the person can talk to, asked before a token is made for it. */
   reachesBot(owner: string, agentId: string): Promise<boolean>;
+  /** Where a Bot's routines are set, listed and stopped from a token. Absent: none can be. */
+  routines?: RoutineStore;
   /** A new conversation between the person and one Bot. */
   startConversation(
     owner: string,
@@ -175,6 +182,103 @@ export function createDeliveryRoutes(deps: {
         201,
       );
     });
+    /*
+     * Routines, for a token. A routine posts into a conversation, so these live under one. They
+     * go through the same store as the Routines page and `create_routine`: the same frequency
+     * floor, cap, instruction rules and audit trail, with the person as the owner. A token reaches
+     * only the routines of its own Bots.
+     */
+    const routineStore = tokens.routines;
+    if (routineStore) {
+      const asRefusal = async <T>(work: Promise<T>): Promise<T> => {
+        try {
+          return await work;
+        } catch (error) {
+          if (error instanceof RoutineNotFoundError)
+            throw new DeliveryNotFoundError(error.message);
+          if (error instanceof RoutineRefusedError)
+            throw new DeliveryRefusedError(error.message);
+          throw error;
+        }
+      };
+      const mine = async (
+        c: Context<{ Variables: ApiTokenVariables }>,
+        conversation: string,
+      ) =>
+        (await routineStore.listFor(c.var.actor.id)).filter(
+          (routine) =>
+            routine.channelId === conversation && reaches(c, routine.agentId),
+        );
+      const routineView = (
+        routine: Awaited<ReturnType<typeof mine>>[number],
+      ) => ({
+        id: routine.id,
+        bot: routine.agentId,
+        title: routine.title,
+        schedule: routine.schedule,
+        timezone: routine.timezone,
+        instruction: routine.instruction,
+        enabled: routine.enabled,
+        nextRunAt: routine.nextRunAt,
+        lastRun: routine.lastRun,
+      });
+      routes.get("/conversations/:id/routines", async (c) =>
+        c.json({
+          routines: (await mine(c, c.req.param("id"))).map(routineView),
+        }),
+      );
+      routes.post("/conversations/:id/routines", async (c) => {
+        const input = z
+          .strictObject({
+            agentId: z.string().min(1),
+            cron: z.string().trim().min(1).max(100),
+            instruction: z.string().min(1),
+            title: z.string().optional(),
+            timezone: z.string().max(100).optional(),
+          })
+          .parse(await c.req.json());
+        if (!reaches(c, input.agentId))
+          return c.json({ error: OTHER_BOT }, 403);
+        const routine = await asRefusal(
+          routineStore.create({
+            ownerUserId: c.var.actor.id,
+            agentId: input.agentId,
+            channelId: c.req.param("id"),
+            instruction: input.instruction,
+            cron: input.cron,
+            title: input.title,
+            timezone: input.timezone,
+          }),
+        );
+        const found = (await mine(c, c.req.param("id"))).find(
+          (row) => row.id === routine.id,
+        );
+        return c.json(
+          { routine: found ? routineView(found) : { id: routine.id } },
+          201,
+        );
+      });
+      routes.put(
+        "/conversations/:id/routines/:routineId/enabled",
+        async (c) => {
+          const { enabled } = z
+            .strictObject({ enabled: z.boolean() })
+            .parse(await c.req.json());
+          const id = c.req.param("routineId");
+          if (!(await mine(c, c.req.param("id"))).some((row) => row.id === id))
+            throw new DeliveryNotFoundError("No such routine.");
+          await asRefusal(routineStore.setEnabled(c.var.actor.id, id, enabled));
+          return c.json({ enabled });
+        },
+      );
+      routes.delete("/conversations/:id/routines/:routineId", async (c) => {
+        const id = c.req.param("routineId");
+        if (!(await mine(c, c.req.param("id"))).some((row) => row.id === id))
+          throw new DeliveryNotFoundError("No such routine.");
+        await asRefusal(routineStore.remove(c.var.actor.id, id));
+        return c.body(null, 204);
+      });
+    }
   }
   routes.get("/", async (c) =>
     c.json({

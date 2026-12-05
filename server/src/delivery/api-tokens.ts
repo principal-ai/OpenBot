@@ -6,6 +6,10 @@
  * credential: the person makes one while signed in, names the Bots it is for, and hands it to
  * whatever will speak for them.
  *
+ * WHAT A TOKEN CAN DO. Talk to its Bots, and set, list, pause and delete their routines, which live
+ * under a conversation (`/conversations/:id/routines`) and go through the same store, limits and
+ * audit trail as the Routines page.
+ *
  * WHAT A TOKEN CANNOT DO. It is read on the conversation routes and nowhere else, so it cannot
  * make another token, change a Bot, read the vault or decide an approval. It reaches only the Bots
  * it names. It ends on its expiry date, or when the person revokes it. Everything a turn started
