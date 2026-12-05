@@ -10,6 +10,10 @@ import {
   createApiTokenStore,
   LIVE_TOKENS_PER_PERSON,
 } from "../src/delivery/api-tokens";
+import {
+  createProposalStore,
+  PENDING_PER_PERSON,
+} from "../src/delivery/proposals";
 import { createDeliveryRoutes } from "../src/delivery/routes";
 import {
   RoutineNotFoundError,
@@ -127,6 +131,7 @@ function fixture(options: { revoked?: boolean; signedIn?: string } = {}) {
       apiTokens: {
         store,
         routines: routines as never,
+        proposals: createProposalStore(database),
         person: async (userId) => ({
           id: userId,
           email: `${userId}@example.test`,
@@ -160,8 +165,13 @@ function fixture(options: { revoked?: boolean; signedIn?: string } = {}) {
 
 const mounted = fixture;
 
-async function mint(agentIds = ["bot-a"], days = 90) {
-  const made = await store.mint(owner, { label: "script", agentIds, days });
+async function mint(agentIds = ["bot-a"], days = 90, canPropose = false) {
+  const made = await store.mint(owner, {
+    label: "script",
+    agentIds,
+    days,
+    canPropose,
+  });
   if (!made) throw new Error("the store refused a token");
   return made;
 }
@@ -179,6 +189,7 @@ test("a token is kept only as its digest, and resolves to its person and Bots", 
     id: view.id,
     userId: owner,
     agentIds: ["bot-a"],
+    canPropose: false,
   });
   expect(await store.resolve(`${token.slice(0, -1)}x`)).toBeNull();
 });
@@ -383,7 +394,7 @@ test("a token sets, lists, stops and deletes routines for its own Bots only", as
   expect(paused.status).toBe(200);
   expect(
     (
-      await call("/conversations/other/routines/" + routine.id, {
+      await call(`/conversations/other/routines/${routine.id}`, {
         token,
         method: "DELETE",
       })
@@ -403,4 +414,142 @@ test("routines cannot be reached with a token on any other path", async () => {
   const { token } = await mint(["bot-a"]);
   const { call } = mounted();
   expect((await call("/tokens", { token })).status).toBe(401);
+});
+
+const goodBot = {
+  kind: "bot",
+  payload: { name: "Ask about trails", roleDescription: "Answer from trails." },
+};
+
+test("a token proposes only when it was made to, and asks for exactly what the card shows", async () => {
+  const plain = await mint(["bot-a"]);
+  const proposer = await mint(["bot-a"], 90, true);
+  const { call } = fixture({ signedIn: owner });
+
+  expect(
+    (await call("/proposals", { token: plain.token, body: goodBot })).status,
+  ).toBe(403);
+  const made = await call("/proposals", {
+    token: proposer.token,
+    body: goodBot,
+  });
+  expect(made.status).toBe(201);
+
+  // Nothing here is a credential, an address for a Bot, or a computer.
+  for (const payload of [
+    { ...goodBot.payload, name: "x".repeat(81) },
+    { ...goodBot.payload, roleDescription: "x".repeat(1001) },
+    { ...goodBot.payload, isolated: true },
+    { ...goodBot.payload, endpoint: "https://evil.test" },
+  ])
+    expect(
+      (
+        await call("/proposals", {
+          token: proposer.token,
+          body: { kind: "bot", payload },
+        })
+      ).status,
+    ).toBe(400);
+  for (const payload of [
+    { title: "Trails", url: "http://insecure.test/mcp" },
+    { title: "Trails", url: "not a url" },
+    { title: "Trails", url: "https://ok.test/mcp", token: "secret" },
+  ])
+    expect(
+      (
+        await call("/proposals", {
+          token: proposer.token,
+          body: { kind: "mcp_server", payload },
+        })
+      ).status,
+    ).toBe(400);
+  expect(
+    (
+      await call("/proposals", {
+        token: proposer.token,
+        body: {
+          kind: "mcp_server",
+          payload: { title: "Trails", url: "https://ok.test/mcp" },
+        },
+      })
+    ).status,
+  ).toBe(201);
+});
+
+test("the person sees and answers proposals, a token only reads its own, and an answer stands", async () => {
+  const proposer = await mint(["bot-a"], 90, true);
+  const another = await mint(["bot-a"], 90, true);
+  const { call } = fixture({ signedIn: owner });
+  const made = (await (
+    await call("/proposals", { token: proposer.token, body: goodBot })
+  ).json()) as { proposal: { id: string } };
+  const id = made.proposal.id;
+
+  const waiting = (await (await call("/proposals")).json()) as {
+    proposals: { id: string; kind: string }[];
+  };
+  expect(waiting.proposals.map((p) => p.id)).toContain(id);
+  // A token cannot list, answer, or read what another token asked.
+  expect((await call("/proposals", { token: proposer.token })).status).toBe(
+    403,
+  );
+  expect(
+    (
+      await call(`/proposals/${id}/resolve`, {
+        token: proposer.token,
+        body: { status: "approved", result: {} },
+      })
+    ).status,
+  ).toBe(403);
+  expect(
+    (await call(`/proposals/${id}`, { token: another.token })).status,
+  ).toBe(404);
+  const pending = (await (
+    await call(`/proposals/${id}`, { token: proposer.token })
+  ).json()) as { proposal: { status: string } };
+  expect(pending.proposal.status).toBe("pending");
+
+  const answered = await call(`/proposals/${id}/resolve`, {
+    body: {
+      status: "approved",
+      result: { message: "Created.", agentId: "bot-x" },
+    },
+  });
+  expect(answered.status).toBe(204);
+  const done = (await (
+    await call(`/proposals/${id}`, { token: proposer.token })
+  ).json()) as {
+    proposal: { status: string; result: { agentId: string } };
+  };
+  expect(done.proposal.status).toBe("approved");
+  expect(done.proposal.result.agentId).toBe("bot-x");
+  // Answering again changes nothing, and it is gone from the waiting list.
+  expect(
+    (
+      await call(`/proposals/${id}/resolve`, {
+        body: { status: "declined", result: {} },
+      })
+    ).status,
+  ).toBe(404);
+  const after = (await (await call("/proposals")).json()) as {
+    proposals: { id: string }[];
+  };
+  expect(after.proposals.map((p) => p.id)).not.toContain(id);
+});
+
+test("only so many proposals wait at once, so a leaked token cannot fill the inbox", async () => {
+  const proposer = await mint(["bot-a"], 90, true);
+  const { call } = fixture({ signedIn: owner });
+  const waiting = (await (await call("/proposals")).json()) as {
+    proposals: unknown[];
+  };
+  let refused = 0;
+  for (let i = waiting.proposals.length; i < PENDING_PER_PERSON + 2; i++) {
+    const response = await call("/proposals", {
+      token: proposer.token,
+      body: goodBot,
+    });
+    if (response.status !== 201) refused += 1;
+  }
+  expect(refused).toBeGreaterThan(0);
 });

@@ -171,6 +171,7 @@ import {
   users,
 } from "./db/schema";
 import { createApiTokenStore } from "./delivery/api-tokens";
+import { createProposalStore } from "./delivery/proposals";
 import { createDeliveryRouter, DELIVERY_WORK_KINDS } from "./delivery/router";
 import { configuredDeliveryProviders } from "./delivery/routes";
 import { createDeliveryScopes } from "./delivery/scope";
@@ -3388,6 +3389,7 @@ const app = createApp(
               apiTokens: {
                 store: createApiTokenStore(database),
                 routines: routineStore,
+                proposals: createProposalStore(database),
                 person: (userId: string) => peopleStore.find(userId),
                 reachesBot: async (owner: string, agentId: string) =>
                   (await agentProfileStore.get(

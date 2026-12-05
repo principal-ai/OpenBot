@@ -22,6 +22,7 @@ import {
   type OpenTagAgentDeps,
   type PairedApprovals,
 } from "./opentag-agent";
+import type { ProposalStore } from "./proposals";
 import { createExpoPushTransport } from "./push";
 import type { DeliveryRouter } from "./router";
 import type { DeliveryStore } from "./store";
@@ -97,6 +98,8 @@ export type ApiTokenDeps = {
   reachesBot(owner: string, agentId: string): Promise<boolean>;
   /** Where a Bot's routines are set, listed and stopped from a token. Absent: none can be. */
   routines?: RoutineStore;
+  /** What tokens have asked their person to create. Absent: no token can propose. */
+  proposals?: ProposalStore;
   /** A new conversation between the person and one Bot. */
   startConversation(
     owner: string,
@@ -145,6 +148,7 @@ export function createDeliveryRoutes(deps: {
         .strictObject({
           label: z.string().trim().min(1).max(80),
           agentIds: z.array(z.string().min(1).max(200)).min(1).max(20),
+          canPropose: z.boolean().default(false),
           days: z
             .number()
             .int()
@@ -182,6 +186,97 @@ export function createDeliveryRoutes(deps: {
         201,
       );
     });
+    /*
+     * Proposals. A token that may propose asks its person to create a Bot or add a server. It creates
+     * neither: the person answers in the app, which calls the same endpoints a click would. These
+     * routes only keep the question and the answer.
+     */
+    const proposals = tokens.proposals;
+    if (proposals) {
+      const botPayload = z.strictObject({
+        name: z.string().trim().min(1).max(80),
+        title: z.string().trim().max(120).optional(),
+        roleDescription: z.string().trim().min(1).max(1000),
+        skills: z.array(z.string().min(1).max(100)).max(10).optional(),
+      });
+      const serverPayload = z.strictObject({
+        title: z.string().trim().min(1).max(80),
+        url: z
+          .string()
+          .trim()
+          .max(2000)
+          .refine((value) => {
+            try {
+              return new URL(value).protocol === "https:";
+            } catch {
+              return false;
+            }
+          }, "The address must start with https://."),
+      });
+      const proposalInput = z.discriminatedUnion("kind", [
+        z.strictObject({ kind: z.literal("bot"), payload: botPayload }),
+        z.strictObject({
+          kind: z.literal("mcp_server"),
+          payload: serverPayload,
+        }),
+      ]);
+      const fromToken = (c: Context<{ Variables: ApiTokenVariables }>) =>
+        c.var.apiToken;
+      routes.post("/proposals", async (c) => {
+        const grant = fromToken(c);
+        if (!grant?.canPropose)
+          return c.json(
+            {
+              error:
+                "This token may not propose. Make one with that turned on.",
+            },
+            403,
+          );
+        const input = proposalInput.parse(await c.req.json());
+        const made = await proposals.create(c.var.actor.id, grant.id, input);
+        if (!made.ok)
+          throw new DeliveryRefusedError(
+            made.reason === "too_many_waiting"
+              ? "Too many proposals are waiting for an answer. Ask the person to answer some first."
+              : "This token has proposed as much as it may today.",
+          );
+        return c.json({ proposal: made.proposal }, 201);
+      });
+      // Where the token reads what came of its own ask. Never another token's.
+      routes.get("/proposals/:id", async (c) => {
+        const grant = fromToken(c);
+        const found = await proposals.find(
+          c.var.actor.id,
+          c.req.param("id"),
+          grant?.id,
+        );
+        if (!found) throw new DeliveryNotFoundError("No such proposal.");
+        return c.json({ proposal: found });
+      });
+      // The person's side: a session only, so a token cannot list or answer anything.
+      routes.get("/proposals", async (c) => {
+        if (fromToken(c))
+          return c.json({ error: "Answer proposals in the app." }, 403);
+        return c.json({ proposals: await proposals.pending(c.var.actor.id) });
+      });
+      routes.post("/proposals/:id/resolve", async (c) => {
+        if (fromToken(c))
+          return c.json({ error: "Answer proposals in the app." }, 403);
+        const input = z
+          .strictObject({
+            status: z.enum(["approved", "declined"]),
+            result: z.record(z.string(), z.unknown()),
+          })
+          .parse(await c.req.json());
+        if (
+          !(await proposals.resolve(c.var.actor.id, c.req.param("id"), input))
+        )
+          throw new DeliveryNotFoundError(
+            "That proposal is no longer waiting.",
+          );
+        return c.body(null, 204);
+      });
+    }
     /*
      * Routines, for a token. A routine posts into a conversation, so these live under one. They
      * go through the same store as the Routines page and `create_routine`: the same frequency

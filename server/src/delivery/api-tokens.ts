@@ -10,6 +10,10 @@
  * under a conversation (`/conversations/:id/routines`) and go through the same store, limits and
  * audit trail as the Routines page.
  *
+ * A token made with "can propose" may also ask its person to create a Bot or add a server
+ * (`/proposals`). It creates neither. The person answers each in the app, so it is their action and
+ * runs under their rules.
+ *
  * WHAT A TOKEN CANNOT DO. It is read on the conversation routes and nowhere else, so it cannot
  * make another token, change a Bot, read the vault or decide an approval. It reaches only the Bots
  * it names. It ends on its expiry date, or when the person revokes it. Everything a turn started
@@ -30,7 +34,7 @@ export const API_TOKEN_PREFIX = "obt_";
 const API_TOKEN_BEARER_PREFIX = `Bearer ${API_TOKEN_PREFIX}`;
 const API_TOKEN_BEARER = /^Bearer (obt_[A-Za-z0-9_-]{43})$/;
 /** The only routes a token is read on, in either spelling of the path. */
-const CONVERSATION_PATH = /^\/api\/delivery\/conversations(\/.*)?$/;
+const CONVERSATION_PATH = /^\/api\/delivery\/(conversations|proposals)(\/.*)?$/;
 /** A token's last use is written at most this often. */
 const LAST_USED_INTERVAL_MS = 60_000;
 /** Live tokens one person may hold at once. */
@@ -43,13 +47,18 @@ export type ApiTokenView = {
   id: string;
   label: string;
   agentIds: string[];
+  canPropose: boolean;
   createdAt: string;
   expiresAt: string;
   lastUsedAt: string | null;
 };
 
 /** What a request carrying a token may reach, set beside `actor` by the guard. */
-export type ApiTokenGrant = { id: string; agentIds: string[] };
+export type ApiTokenGrant = {
+  id: string;
+  agentIds: string[];
+  canPropose: boolean;
+};
 
 export type ApiTokenStore = ReturnType<typeof createApiTokenStore>;
 
@@ -61,6 +70,7 @@ const view = (row: Row): ApiTokenView => ({
   id: row.id,
   label: row.label,
   agentIds: row.agentIds,
+  canPropose: row.canPropose,
   createdAt: row.createdAt.toISOString(),
   expiresAt: row.expiresAt.toISOString(),
   lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
@@ -81,7 +91,12 @@ export function createApiTokenStore(
     /** A new token, or null when the person already holds as many as one person may. */
     async mint(
       userId: string,
-      input: { label: string; agentIds: string[]; days: number },
+      input: {
+        label: string;
+        agentIds: string[];
+        days: number;
+        canPropose?: boolean;
+      },
     ): Promise<{ token: string; view: ApiTokenView } | null> {
       const held = await database
         .select({ id: apiTokens.id })
@@ -98,6 +113,7 @@ export function createApiTokenStore(
           tokenHash: digest(token),
           label: input.label,
           agentIds: [...new Set(input.agentIds)],
+          canPropose: input.canPropose === true,
           createdAt: at,
           expiresAt: new Date(at.getTime() + input.days * DAY_MS),
         })
@@ -149,7 +165,12 @@ export function createApiTokenStore(
             or(isNull(apiTokens.lastUsedAt), lt(apiTokens.lastUsedAt, stale)),
           ),
         );
-      return { id: row.id, userId: row.userId, agentIds: row.agentIds };
+      return {
+        id: row.id,
+        userId: row.userId,
+        agentIds: row.agentIds,
+        canPropose: row.canPropose,
+      };
     },
   };
 }
@@ -203,7 +224,11 @@ export function createTokenOrUser(deps: {
       image: person.image,
       role: person.role,
     });
-    context.set("apiToken", { id: grant.id, agentIds: grant.agentIds });
+    context.set("apiToken", {
+      id: grant.id,
+      agentIds: grant.agentIds,
+      canPropose: grant.canPropose,
+    });
     await next();
   };
 }
