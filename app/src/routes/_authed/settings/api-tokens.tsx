@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell } from "@/components/layout/page-shell";
 import { ApiTokens } from "@/components/settings/api-tokens";
+import { TokenProposals } from "@/components/settings/token-proposals";
 
 export const Route = createFileRoute("/_authed/settings/api-tokens")({
   component: ApiTokensPage,
@@ -13,6 +14,7 @@ function ApiTokensPage() {
       description="Let a script or another agent talk to your Bots as you. A token reaches only the Bots you choose, and only their conversations."
       title="API tokens"
     >
+      <TokenProposals />
       <ApiTokens />
     </PageShell>
   );

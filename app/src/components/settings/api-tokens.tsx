@@ -68,6 +68,7 @@ export function apiTokenDescription(
     botNames(token.agentIds, bots),
     `expires ${day.format(new Date(token.expiresAt))}`,
     token.lastUsedAt ? `last used ${lastUsed(token.lastUsedAt)}` : "never used",
+    ...(token.canPropose ? ["can ask you to create things"] : []),
   ].join(" · ");
 }
 
@@ -210,6 +211,7 @@ function NewTokenDialog({
   const [label, setLabel] = useState("");
   const [agentIds, setAgentIds] = useState<string[]>([]);
   const [days, setDays] = useState<number>(90);
+  const [canPropose, setCanPropose] = useState(false);
   const create = useMutation(createApiTokenMutationOptions(queryClient));
   const ready = label.trim() !== "" && agentIds.length > 0;
   return (
@@ -229,11 +231,12 @@ function NewTokenDialog({
             event.preventDefault();
             if (!ready || create.isPending) return;
             create.mutate(
-              { label: label.trim(), agentIds, days },
+              { label: label.trim(), agentIds, days, canPropose },
               {
                 onSuccess: (token) => {
                   setLabel("");
                   setAgentIds([]);
+                  setCanPropose(false);
                   onMade(token);
                 },
               },
@@ -277,6 +280,20 @@ function NewTokenDialog({
                 </div>
               )}
             </fieldset>
+            {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is the label's control. */}
+            <label className="flex items-start gap-2">
+              <Checkbox
+                checked={canPropose}
+                onCheckedChange={(checked) => setCanPropose(checked === true)}
+              />
+              <span>
+                Can ask you to create Bots and add servers
+                <span className="block text-muted-foreground">
+                  It can't create anything itself. You approve each one in
+                  Settings first.
+                </span>
+              </span>
+            </label>
             <div className="flex flex-col gap-1.5">
               <label htmlFor={`${id}-days`}>Expires after</label>
               <select

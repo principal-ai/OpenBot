@@ -1,18 +1,12 @@
 import { useFrontendTool, useHumanInTheLoop } from "@copilotkit/react-core/v2";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import {
-  type CreatedBot,
-  ProposedBotCard,
-} from "@/components/agents/proposed-bot";
+import { ProposedBotCard } from "@/components/agents/proposed-bot";
 import {
   answerListBotSkills,
   answerListBots,
   answerReadBot,
 } from "@/lib/agents/answers";
-import type { AgentFormValues } from "@/lib/agents/form";
-import { agentInputFrom } from "@/lib/agents/form";
-import { createAgentMutationOptions } from "@/lib/agents/mutations";
 import {
   BOT_CREATOR_SLUG,
   ownershipOf,
@@ -20,8 +14,8 @@ import {
   proposedBotSchema,
 } from "@/lib/agents/proposal";
 import { agentListQueryOptions } from "@/lib/agents/queries";
+import { useCreateBot } from "@/lib/agents/use-create-bot";
 import { type OfferRule, useOfferedTo } from "@/lib/copilot/bot-offer";
-import { grantPlugin, invalidatePlugins } from "@/lib/plugins/mutations";
 import { queryClient } from "@/query-client";
 
 /**
@@ -122,7 +116,7 @@ function ProposedBotRender(props: {
   result?: string;
 }) {
   const { data: roster } = useQuery(agentListQueryOptions());
-  const createAgent = useMutation(createAgentMutationOptions(queryClient));
+  const createBot = useCreateBot();
   const proposed = props.args.name?.trim().toLowerCase();
   const existing = proposed
     ? roster?.find((candidate) => candidate.name.toLowerCase() === proposed)
@@ -138,52 +132,7 @@ function ProposedBotRender(props: {
             }
           : undefined
       }
-      create={async (values: AgentFormValues, chosen: string[]) => {
-        /*
-         * TWO CALLS, AND THE SECOND ONE IS PER SKILL. `POST /api/agents` makes the coworker
-         * and `POST /api/plugins/grants` puts a skill on it, which is how the profile screen
-         * does both — so ownership, refusal and the audit rows are the existing ones rather
-         * than a third path that has to be kept in step with them.
-         *
-         * The cost is that the pair is not atomic: a grant that fails after the coworker
-         * exists leaves it with fewer skills than were agreed. Rather than roll the coworker
-         * back — which would delete something the person just watched being made, over a
-         * skill they can add in two clicks — each failure is collected and reported, and the
-         * card says which ones did not land.
-         */
-        const agent = await createAgent.mutateAsync(agentInputFrom(values));
-        const outcome: CreatedBot = {
-          agentId: agent.id,
-          failed: [],
-          granted: [],
-          name: agent.name,
-        };
-        for (const slug of chosen) {
-          try {
-            await grantPlugin({
-              agentId: agent.id,
-              kind: "skill",
-              ref: slug,
-            });
-            outcome.granted.push(slug);
-          } catch {
-            outcome.failed.push(slug);
-          }
-        }
-        /*
-         * Once at the end rather than between every pair, matching `grantPlugin`'s own note.
-         *
-         * AND UNCONDITIONALLY, BECAUSE A GRANT THAT THREW IS NOT A GRANT THAT DID NOT HAPPEN.
-         * `POST /api/plugins/grants` upserts the row and THEN files the trail entry, with no
-         * catch over either, so an audit insert that fails answers 500 for a grant that is
-         * recorded — see `invalidatePlugins`, which spells this out for the whole surface.
-         * Gating the refetch on `granted.length` meant the one run where every grant "failed"
-         * was the one run that refetched nothing, leaving the screens asserting a Bot has no
-         * skills while the deployment holds rows saying it has them.
-         */
-        invalidatePlugins(queryClient);
-        return outcome;
-      }}
+      create={createBot}
       respond={props.respond}
       result={props.result}
     />

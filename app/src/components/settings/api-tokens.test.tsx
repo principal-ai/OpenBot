@@ -12,6 +12,7 @@ const token = {
   agentIds: ["a", "gone"],
   createdAt: "2026-12-01T12:00:00.000Z",
   expiresAt: "2027-03-01T12:00:00.000Z",
+  canPropose: false,
   lastUsedAt: null,
 };
 
@@ -31,6 +32,13 @@ test("a token's line says its Bots, its end and its last use", () => {
       () => "a day ago",
     ),
   ).toEndWith(" · last used a day ago");
+});
+
+test("a token that may ask you to create things says so, and one that may not stays quiet", () => {
+  expect(apiTokenDescription(token, bots)).not.toContain("create");
+  expect(apiTokenDescription({ ...token, canPropose: true }, bots)).toEndWith(
+    " · can ask you to create things",
+  );
 });
 
 test("an OpenBot that offers no tokens says so, and any other failure keeps its sentence", () => {

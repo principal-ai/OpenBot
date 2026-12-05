@@ -1,0 +1,192 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { ProposedBotCard } from "@/components/agents/proposed-bot";
+import { Badge, GalleryFrame } from "@/components/gallery/frame";
+import { PageSection } from "@/components/layout/page-shell";
+import { Button } from "@/components/ui/button";
+import { createdBotIdIn, wasCreated } from "@/lib/agents/proposal";
+import { useCreateBot } from "@/lib/agents/use-create-bot";
+import {
+  proposalsQueryOptions,
+  resolveProposalMutationOptions,
+  type TokenProposal,
+} from "@/lib/api-tokens/proposals";
+import { addServerByUrlMutationOptions } from "@/lib/plugins/mutations";
+import { queryClient } from "@/query-client";
+
+/**
+ * What a token has asked you to create, waiting for your answer.
+ *
+ * A token can only ask. Pressing Create here makes your browser call the same endpoint the New Bot
+ * form calls, so it is your action, under your rules, and in the audit trail as yours. A card stays
+ * on the page after you answer it, showing what came of it, until you leave.
+ */
+export function TokenProposals() {
+  const waiting = useQuery(proposalsQueryOptions());
+  // Kept for the life of the page, so an answered card still shows its result and its link.
+  const [seen, setSeen] = useState<TokenProposal[]>([]);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const incoming = waiting.data;
+    if (!incoming) return;
+    setSeen((held) => [
+      ...held,
+      ...incoming.filter((p) => !held.some((h) => h.id === p.id)),
+    ]);
+  }, [waiting.data]);
+  if (seen.length === 0) return null;
+  const answer = (id: string, text: string) =>
+    setAnswers((held) => ({ ...held, [id]: text }));
+  return (
+    <PageSection title="Waiting for you">
+      <div className="flex flex-col gap-3">
+        {seen.map((proposal) =>
+          proposal.kind === "bot" ? (
+            <BotProposal
+              answer={answers[proposal.id]}
+              key={proposal.id}
+              onAnswered={(text) => answer(proposal.id, text)}
+              proposal={proposal}
+            />
+          ) : (
+            <ServerProposal
+              answer={answers[proposal.id]}
+              key={proposal.id}
+              onAnswered={(text) => answer(proposal.id, text)}
+              proposal={proposal}
+            />
+          ),
+        )}
+      </div>
+    </PageSection>
+  );
+}
+
+function BotProposal({
+  proposal,
+  answer,
+  onAnswered,
+}: {
+  proposal: Extract<TokenProposal, { kind: "bot" }>;
+  answer: string | undefined;
+  onAnswered(text: string): void;
+}) {
+  const create = useCreateBot();
+  const resolve = useMutation(resolveProposalMutationOptions(queryClient));
+  return (
+    <ProposedBotCard
+      args={{
+        name: proposal.payload.name,
+        title: proposal.payload.title,
+        roleDescription: proposal.payload.roleDescription,
+        skills: proposal.payload.skills,
+      }}
+      create={create}
+      respond={async (value) => {
+        const text = String(value);
+        await resolve.mutateAsync({
+          id: proposal.id,
+          status: wasCreated(text) ? "approved" : "declined",
+          result: { message: text, agentId: createdBotIdIn(text) },
+        });
+        onAnswered(text);
+      }}
+      result={answer}
+    />
+  );
+}
+
+function ServerProposal({
+  proposal,
+  answer,
+  onAnswered,
+}: {
+  proposal: Extract<TokenProposal, { kind: "mcp_server" }>;
+  answer: string | undefined;
+  onAnswered(text: string): void;
+}) {
+  const add = useMutation(addServerByUrlMutationOptions(queryClient));
+  const resolve = useMutation(resolveProposalMutationOptions(queryClient));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const finish = async (
+    status: "approved" | "declined",
+    message: string,
+    extra: Record<string, unknown> = {},
+  ) => {
+    await resolve.mutateAsync({
+      id: proposal.id,
+      status,
+      result: { message, ...extra },
+    });
+    onAnswered(message);
+  };
+  const press = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const outcome = await add.mutateAsync({
+        title: proposal.payload.title,
+        url: proposal.payload.url,
+      });
+      if (!outcome.added) {
+        setProblem(outcome.error);
+        return;
+      }
+      await finish(
+        "approved",
+        outcome.signIn
+          ? "Added. It needs you to sign in before Bots can use it."
+          : "Added.",
+        { serverId: outcome.server.id },
+      );
+    } catch (cause) {
+      setProblem(cause instanceof Error ? cause.message : "Couldn't add it.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (answer !== undefined)
+    return (
+      <GalleryFrame
+        action={<Badge tone="neutral">Done</Badge>}
+        title={proposal.payload.title}
+      >
+        <p className="text-sm">{answer}</p>
+        <Link className="mt-2 inline-block text-sm underline" to="/connections">
+          Open Connections
+        </Link>
+      </GalleryFrame>
+    );
+  return (
+    <GalleryFrame
+      caption="Something asked to add this server for you."
+      title={`Add ${proposal.payload.title}`}
+    >
+      <p className="break-all font-mono text-sm">{proposal.payload.url}</p>
+      <p className="mt-2 text-muted-foreground text-sm">
+        Bots can use its tools once it is added. It is sent no key from here. If
+        it needs one, add it from Connections.
+      </p>
+      {problem ? (
+        <p className="mt-2 text-destructive text-sm" role="alert">
+          {problem}
+        </p>
+      ) : null}
+      <div className="mt-3 flex gap-2">
+        <Button disabled={busy} size="sm" onClick={press}>
+          {busy ? "Adding…" : "Add server"}
+        </Button>
+        <Button
+          disabled={busy}
+          size="sm"
+          variant="ghost"
+          onClick={() => void finish("declined", "You didn't add this server.")}
+        >
+          Decline
+        </Button>
+      </div>
+    </GalleryFrame>
+  );
+}

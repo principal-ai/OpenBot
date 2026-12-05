@@ -185,7 +185,7 @@ test("what the person edits is what gets created", async () => {
   await user.clear(box);
   await user.type(box, "  Only ever say hello.  ");
   expect(
-    view.getByText("Only ever say hello.".length + " of 1000"),
+    view.getByText(`${"Only ever say hello.".length} of 1000`),
   ).toBeTruthy();
 
   await user.click(view.getByText("Create it"));
