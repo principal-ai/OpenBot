@@ -40,7 +40,8 @@ export function TokenProposals() {
     setAnswers((held) => ({ ...held, [id]: text }));
   return (
     <PageSection title="Waiting for you">
-      <div className="flex flex-col gap-3">
+      {/* The cards are drawn for a chat column; on this page they fill the width like the rest. */}
+      <div className="flex flex-col gap-3 [&_[data-slot=gallery-frame]]:my-0 [&_[data-slot=gallery-frame]]:max-w-none">
         {seen.map((proposal) =>
           proposal.kind === "bot" ? (
             <BotProposal
