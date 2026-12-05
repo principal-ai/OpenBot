@@ -1,4 +1,11 @@
-import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 import { users } from "./core";
 import { jsonb } from "./json";
 
@@ -80,6 +87,15 @@ export const oauthGrants = pgTable(
       withTimezone: true,
     }).notNull(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    /**
+     * Set on the one grant a deployment's review account signs in with, and only there. It is a
+     * fingerprint of the settings that allowed it, so changing them ends the grant. Such a grant is
+     * never listed in the app and is ended only by configuration. See oauth/review.ts.
+     */
+    reviewKey: text("review_key"),
+    /** The day, as YYYY-MM-DD in UTC, that `reviewCount` counts messages for. */
+    reviewDay: text("review_day"),
+    reviewCount: integer("review_count").notNull().default(0),
   },
   (table) => [index("oauth_grants_user_idx").on(table.userId, table.createdAt)],
 );

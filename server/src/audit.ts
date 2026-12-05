@@ -646,6 +646,13 @@ export const auditEventTypes = [
   "routines.dispatch_refused",
   /** A person pressed Run now on a routine: real work, outside its schedule. */
   "routines.run_requested",
+  /*
+   * The review account's password sign-in (oauth/review.ts), which is configuration and shown nowhere
+   * in the app, so the trail is the only place anyone can see it was used or tried. The payload names
+   * the app, the Bots and the network, never the password or the address that was offered.
+   */
+  "review.signed_in",
+  "review.refused",
   /** An authenticated trigger (webhook, provider, email, Slack) queued a responsibility run. */
   "responsibility.triggered",
   /*

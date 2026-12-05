@@ -21,6 +21,17 @@ test("Claude's own apps ask whether you started it, and any other app says where
       local: true,
     }).warning,
   ).toContain("on your computer");
+  expect(
+    describeApp({
+      ...app,
+      name: "Principal AI",
+      host: "com.example.app",
+      verified: false,
+      installed: true,
+    }).warning,
+  ).toBe(
+    "This is an app installed on this device (com.example.app). Only continue if you just started signing in from it.",
+  );
 });
 
 test("a connected app's line says its Bots, what it may ask, and when it last worked", () => {

@@ -181,6 +181,8 @@ export const AUDIT_EVENT_WORDS: Readonly<Record<string, string>> = {
   "identity.link_retired": "Retire a linked account",
   "routines.dispatch_refused": "Run a routine",
   "routines.run_requested": "Run a routine",
+  "review.signed_in": "Sign in the review account",
+  "review.refused": "Refuse a review sign-in",
   "routine.created": "Create a routine",
   "routine.updated": "Change a routine",
   "routine.deleted": "Delete a routine",

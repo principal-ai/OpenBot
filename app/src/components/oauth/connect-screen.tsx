@@ -28,6 +28,12 @@ export function describeApp(app: ConnectRequest["client"]): {
       warning:
         "This is an app running on your computer. Only continue if you just started it.",
     };
+  // An installed app is sent back through its own scheme, which is all that is known about it.
+  if (app.installed)
+    return {
+      title: `Connect ${app.name} to OpenBot`,
+      warning: `This is an app installed on this device (${app.host}). Only continue if you just started signing in from it.`,
+    };
   return {
     title: `Connect ${app.name} to OpenBot`,
     warning: `This isn't one of Claude's apps. It will send you to ${app.host}. Only continue if you started this yourself.`,

@@ -10,6 +10,9 @@
  * under a conversation (`/conversations/:id/routines`) and go through the same store, limits and
  * audit trail as the Routines page.
  *
+ * It may also read which Bots it is for (`/bots`): their names and titles and nothing more, so
+ * an app that signed in can show the person who it can talk to before any conversation exists.
+ *
  * A token made with "can propose" may also ask its person to create a Bot or add a server
  * (`/proposals`). It creates neither. The person answers each in the app, so it is their action and
  * runs under their rules.
@@ -35,7 +38,8 @@ export const API_TOKEN_PREFIX = "obt_";
 const API_TOKEN_BEARER_PREFIX = `Bearer ${API_TOKEN_PREFIX}`;
 const API_TOKEN_BEARER = /^Bearer (obt_[A-Za-z0-9_-]{43})$/;
 /** The only routes a token is read on, in either spelling of the path. */
-const CONVERSATION_PATH = /^\/api\/delivery\/(conversations|proposals)(\/.*)?$/;
+const CONVERSATION_PATH =
+  /^\/api\/delivery\/(conversations|proposals|bots)(\/.*)?$/;
 /** A token's last use is written at most this often. */
 const LAST_USED_INTERVAL_MS = 60_000;
 /** Live tokens one person may hold at once. */
@@ -61,6 +65,11 @@ export type ApiTokenGrant = {
   canPropose: boolean;
   /** The OAuth grant it was issued under. What an app is counted by, since its token changes every hour. */
   grantId: string | null;
+  /**
+   * Set for the review account's token. It may chat, a few messages a day, and nothing else: no
+   * routines, no proposals. See oauth/review.ts.
+   */
+  review?: boolean;
 };
 
 export type ApiTokenStore = ReturnType<typeof createApiTokenStore>;
@@ -216,14 +225,16 @@ export function createApiTokenStore(
         );
       if (!row) return null;
       // A token an app was issued ends with its grant, whatever its own expiry says.
+      let review = false;
       if (row.grantId) {
         const [grant] = await database
-          .select({ id: oauthGrants.id })
+          .select({ id: oauthGrants.id, reviewKey: oauthGrants.reviewKey })
           .from(oauthGrants)
           .where(
             and(eq(oauthGrants.id, row.grantId), isNull(oauthGrants.revokedAt)),
           );
         if (!grant) return null;
+        review = grant.reviewKey !== null;
       }
       const stale = new Date(at.getTime() - LAST_USED_INTERVAL_MS);
       await database
@@ -241,6 +252,7 @@ export function createApiTokenStore(
         agentIds: row.agentIds,
         canPropose: row.canPropose,
         grantId: row.grantId,
+        ...(review ? { review } : {}),
       };
     },
   };
@@ -300,6 +312,7 @@ export function createTokenOrUser(deps: {
       agentIds: grant.agentIds,
       canPropose: grant.canPropose,
       grantId: grant.grantId,
+      ...(grant.review ? { review: true } : {}),
     });
     await next();
   };

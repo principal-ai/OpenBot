@@ -402,6 +402,47 @@ test("an app on this computer may use any port, and a person can say no", async 
   expect((await send(`/api/oauth/requests/${id}`)).status).toBe(404);
 });
 
+test("an installed app is sent back through its own scheme, matched exactly, and the person is told so", async () => {
+  const mobile = "com.example.app:/oauth/callback";
+  const s = await signIn({ redirect: mobile });
+  expect(s.back.protocol).toBe("com.example.app:");
+  expect(s.back.pathname).toBe("/oauth/callback");
+  expect(s.back.searchParams.get("state")).toBe("xyz");
+  expect(s.back.searchParams.get("iss")).toBe(base);
+  const tokens = await exchange(s);
+  expect(tokens.status).toBe(200);
+  expect(
+    ((await tokens.json()) as { access_token: string }).access_token,
+  ).toStartWith("obt_");
+
+  // Another path under the same scheme is a different address.
+  const { challenge } = verifierPair();
+  const ask = (redirect: string, over: Record<string, string> = {}) =>
+    send(
+      `/oauth/authorize?${new URLSearchParams({ response_type: "code", client_id: s.clientId, redirect_uri: redirect, code_challenge: challenge, code_challenge_method: "S256", ...over })}`,
+    );
+  expect((await ask("com.example.app:/other")).status).toBe(400);
+
+  const asked = await ask(mobile);
+  const id = new URL(
+    asked.headers.get("location") ?? "",
+    base,
+  ).searchParams.get("request");
+  const facts = (await (await send(`/api/oauth/requests/${id}`)).json()) as {
+    client: Record<string, unknown>;
+  };
+  expect(facts.client).toMatchObject({
+    host: "com.example.app",
+    installed: true,
+    local: false,
+    verified: false,
+  });
+  // Anyone can register a scheme, so a refused request is shown to the person and sent nowhere.
+  const refused = await ask(mobile, { response_type: "token" });
+  expect(refused.status).toBe(400);
+  expect(refused.headers.get("location")).toBeNull();
+});
+
 test("registration refuses addresses that could leak a code, and consent refuses Bots the person cannot use", async () => {
   for (const bad of [
     "http://evil.test/cb",
@@ -410,6 +451,12 @@ test("registration refuses addresses that could leak a code, and consent refuses
     "https://x.test/cb#frag",
     "not a url",
     "https://user:pw@x.test/cb",
+    // A scheme of an app's own is a reversed domain name with a path and no host.
+    "myapp:/cb",
+    "myapp://cb",
+    "com.example.app://host/cb",
+    "com.example.app:cb",
+    "com.example.app:/cb#frag",
   ])
     expect(
       (
@@ -496,6 +543,137 @@ test("registration is limited per caller, so one address cannot fill the list", 
     clientIds.push(((await r.json()) as { client_id: string }).client_id);
   }
   expect(statuses[2]?.status).toBe(429);
+});
+
+test("a deployment's review account signs in with its password, for its listed Bots, and nobody else does", async () => {
+  const password = "a-long-password-for-review";
+  let exists = true;
+  const recorded: { type: string; payload: Record<string, unknown> }[] = [];
+  const reviewed = createOAuthRoutes({
+    record: async (event) => {
+      recorded.push({ type: event.type, payload: event.payload });
+    },
+    store,
+    baseUrl: base,
+    requireUser,
+    reachesBot: async (_owner, agentId) => agentId.startsWith("bot-"),
+    review: {
+      email: "review@example.test",
+      password,
+      agentIds: ["bot-a", "elsewhere"],
+      messagesPerDay: 20,
+      key: "review-key",
+      userId: async () => (exists ? owner : null),
+    },
+    limits: { token: 1000, password: 4 },
+  });
+  const clientId = await register(["com.example.app:/oauth/callback"], "App");
+  const ask = (body: Record<string, string>, caller = "203.0.113.1") =>
+    reviewed.open.request(`${base}/oauth/token`, {
+      ...form({ grant_type: "password", client_id: clientId, ...body }),
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "cf-connecting-ip": caller,
+      },
+    });
+
+  // The address is matched whatever its case. The Bot the account cannot talk to is left out.
+  const signedIn = await ask({ username: " Review@Example.test ", password });
+  expect(signedIn.status).toBe(200);
+  const set = (await signedIn.json()) as {
+    access_token: string;
+    refresh_token: string;
+  };
+  expect(await tokens.resolve(set.access_token)).toMatchObject({
+    userId: owner,
+    agentIds: ["bot-a"],
+    canPropose: false,
+  });
+  // It refreshes like any grant, but it is configuration: the person's list of apps does not show it.
+  const again = await reviewed.open.request(
+    `${base}/oauth/token`,
+    form({
+      grant_type: "refresh_token",
+      client_id: clientId,
+      refresh_token: set.refresh_token,
+    }),
+  );
+  expect(again.status).toBe(200);
+  expect(
+    (await store.grants(owner)).some((grant) => grant.clientName === "App"),
+  ).toBe(false);
+
+  // A wrong password and a wrong address are refused in the same words.
+  const wrong = await ask({ username: "review@example.test", password: "no" });
+  const other = await ask({ username: "other@example.test", password });
+  expect(wrong.status).toBe(400);
+  expect(await wrong.json()).toEqual(await other.json());
+  // An app that never registered gets nothing, even with the password.
+  expect(
+    (
+      await ask({
+        username: "review@example.test",
+        password,
+        client_id: "oc_nope",
+      })
+    ).status,
+  ).toBe(401);
+  // Only wrong guesses are counted: four from one network stop that network, even with the right
+  // password, and leave every other network alone.
+  await ask({ username: "review@example.test", password: "no" });
+  await ask({ username: "review@example.test", password: "no" });
+  expect(
+    (await ask({ username: "review@example.test", password })).status,
+  ).toBe(429);
+
+  // What happened is in the trail, and the password and the address offered are nowhere in it.
+  expect(recorded.map((event) => event.type)).toEqual([
+    "review.signed_in",
+    "review.refused",
+    "review.refused",
+    "review.refused",
+    "review.refused",
+    "review.refused",
+  ]);
+  expect(recorded.map((event) => event.payload.reason)).toEqual([
+    undefined,
+    "wrong_password",
+    "wrong_address",
+    "wrong_password",
+    "wrong_password",
+    "too_many_attempts",
+  ]);
+  expect(JSON.stringify(recorded)).not.toContain(password);
+  expect(JSON.stringify(recorded)).not.toContain("other@example.test");
+
+  // A valid password is never held up by what other networks did, and it replaces the earlier
+  // sign-in rather than adding a second one.
+  expect(
+    (await ask({ username: "review@example.test", password }, "203.0.113.3"))
+      .status,
+  ).toBe(200);
+  expect(await tokens.resolve(set.access_token)).toBeNull();
+
+  // Until somebody has signed in with that address there is no person to sign in as.
+  exists = false;
+  expect(
+    (await ask({ username: "review@example.test", password }, "203.0.113.2"))
+      .status,
+  ).toBe(400);
+
+  // Where no review account is named, a password is an unknown kind of request.
+  const plain = await send(
+    "/oauth/token",
+    form({
+      grant_type: "password",
+      client_id: clientId,
+      username: "review@example.test",
+      password,
+    }),
+  );
+  expect(((await plain.json()) as { error: string }).error).toBe(
+    "unsupported_grant_type",
+  );
 });
 
 test("the consent screen cannot be framed, so a click on another page is never a click on Connect", async () => {

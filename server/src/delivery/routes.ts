@@ -100,11 +100,24 @@ export type ApiTokenDeps = {
   routines?: RoutineStore;
   /** What tokens have asked their person to create. Absent: no token can propose. */
   proposals?: ProposalStore;
+  /**
+   * What an app may show of a Bot the person can talk to, or null for one they cannot. Absent: a
+   * token cannot list its Bots.
+   */
+  bot?(
+    owner: string,
+    agentId: string,
+  ): Promise<{ id: string; name: string; title: string } | null>;
   /** A new conversation between the person and one Bot. */
   startConversation(
     owner: string,
     agentId: string,
   ): Promise<{ id: string; agentIds: string[] }>;
+  /**
+   * Counts one message sent by the review account's token against its day, false when none is left.
+   * Absent: such a token sends nothing.
+   */
+  reviewMessage?(grantId: string): Promise<boolean>;
 };
 const OTHER_BOT = "This token is not for that Bot.";
 export function createDeliveryRoutes(deps: {
@@ -134,6 +147,32 @@ export function createDeliveryRoutes(deps: {
     bodyLimit({ maxSize: 64 * 1024 }),
   );
   errorRoutes(routes);
+  /*
+   * THE REVIEW ACCOUNT'S TOKEN CHATS AND NOTHING ELSE. No routine, which would keep running after the
+   * review, and no proposal. Messages are counted against its day, which is the whole limit on what
+   * a password can make a Bot do. Checked here, before any route, so a route added later is covered.
+   */
+  routes.use("*", async (c, next) => {
+    const grant = c.var.apiToken;
+    if (!grant?.review) return next();
+    const path = c.req.path;
+    if (/\/routines(\/|$)/.test(path) || /\/proposals(\/|$)/.test(path))
+      return c.json({ error: "This account can only chat." }, 403);
+    if (
+      c.req.method === "POST" &&
+      /\/conversations\/[^/]+\/messages$/.test(path)
+    ) {
+      const counted =
+        grant.grantId !== null &&
+        (await deps.apiTokens?.reviewMessage?.(grant.grantId));
+      if (!counted)
+        return c.json(
+          { error: "This account has sent all its messages for today." },
+          429,
+        );
+    }
+    return next();
+  });
   /** Whether the request may address this Bot: always with a session, by its list with a token. */
   const reaches = (c: Context<{ Variables: ApiTokenVariables }>, id: string) =>
     !c.var.apiToken || c.var.apiToken.agentIds.includes(id);
@@ -172,6 +211,20 @@ export function createDeliveryRoutes(deps: {
       if (!(await tokens.store.revoke(c.var.actor.id, c.req.param("id"))))
         throw new DeliveryNotFoundError("No such token.");
       return c.body(null, 204);
+    });
+    /*
+     * The Bots a token is for. A token already names them by id; this adds only what a person would
+     * see of each. A Bot the person can no longer talk to is left out, so the list never offers one
+     * a message would be refused for. A signed-in session has the app's own list and is sent there.
+     */
+    routes.get("/bots", async (c) => {
+      const grant = c.var.apiToken;
+      if (!grant || !tokens.bot) throw new DeliveryNotFoundError("Not found.");
+      const lookup = tokens.bot;
+      const found = await Promise.all(
+        grant.agentIds.map((agentId) => lookup(c.var.actor.id, agentId)),
+      );
+      return c.json({ bots: found.filter((bot) => bot !== null) });
     });
     routes.post("/conversations", async (c) => {
       const { agentId } = z

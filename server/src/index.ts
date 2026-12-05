@@ -243,6 +243,7 @@ import { createMemoryStore } from "./memory/store";
 import { offeredMemoryTools } from "./memory/tools";
 import { reportModelAvailability } from "./model-availability-check";
 import { createModelCatalogue } from "./model-catalogue";
+import { reviewAccountFrom } from "./oauth/review";
 import { createOAuthStore } from "./oauth/store";
 import { createSignInNotifier, createSignInResumer } from "./passwords/resume";
 import { createSignInService } from "./passwords/service";
@@ -1321,6 +1322,29 @@ if (composio) {
 const routineStore = createRoutineStore(database);
 const apiTokenStore = createApiTokenStore(database);
 const oauthStore = createOAuthStore(database, apiTokenStore);
+// A mistake in these settings turns the review account off and says so. It must not stop the whole
+// server: everyone else's sign-in does not depend on it.
+const reviewAccount = (() => {
+  try {
+    return reviewAccountFrom(process.env);
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        type: "review-account-disabled",
+        reason: error instanceof Error ? error.message : String(error),
+      }),
+    );
+    return null;
+  }
+})();
+// The review account's access lasts as long as the settings that allowed it, and no longer.
+await oauthStore
+  .endReviewGrants(reviewAccount?.key ?? null)
+  .catch((error) =>
+    console.error(
+      JSON.stringify({ type: "review-grants-not-ended", error: String(error) }),
+    ),
+  );
 useRoutineTools(routineStore);
 // Routines is on from the start in every edition, for every Bot. See personal-defaults.ts.
 await ensureAlwaysOnApp(pluginStore, personalDefaultsDeps(database));
@@ -3399,6 +3423,26 @@ const app = createApp(
                     await actorFor(owner),
                     agentId,
                   )) !== null,
+                bot: async (owner: string, agentId: string) => {
+                  const profile = await agentProfileStore.get(
+                    await actorFor(owner),
+                    agentId,
+                  );
+                  return profile
+                    ? {
+                        id: profile.id,
+                        name: profile.name,
+                        title: profile.title,
+                      }
+                    : null;
+                },
+                reviewMessage: async (grantId: string) =>
+                  reviewAccount
+                    ? oauthStore.countReviewMessage(
+                        grantId,
+                        reviewAccount.messagesPerDay,
+                      )
+                    : false,
                 startConversation: async (owner: string, agentId: string) =>
                   channelStore.create(await actorFor(owner), [agentId]),
               },
@@ -3417,6 +3461,20 @@ const app = createApp(
         trailsUrl: process.env.TRAILS_MCP_URL?.trim() || undefined,
         publicUrl: config.publicUrl ?? undefined,
         oauth: oauthStore,
+        ...(reviewAccount
+          ? {
+              review: {
+                ...reviewAccount,
+                userId: async () => {
+                  const [person] = await database
+                    .select({ id: users.id })
+                    .from(users)
+                    .where(sql`lower(${users.email}) = ${reviewAccount.email}`);
+                  return person?.id ?? null;
+                },
+              },
+            }
+          : {}),
       },
       webhooks: {
         store: deliveryStore,

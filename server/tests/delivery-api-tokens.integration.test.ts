@@ -6,6 +6,7 @@ import type { AppVariables } from "../src/auth/guards";
 import { createDatabase } from "../src/db/client";
 import { apiTokens } from "../src/db/schema/api-tokens";
 import { users } from "../src/db/schema/core";
+import { oauthClients } from "../src/db/schema/oauth";
 import {
   createApiTokenStore,
   LIVE_TOKENS_PER_PERSON,
@@ -16,6 +17,7 @@ import {
 } from "../src/delivery/proposals";
 import { createDeliveryRoutes } from "../src/delivery/routes";
 import { createMcpHandler } from "../src/mcp/handler";
+import { createOAuthStore } from "../src/oauth/store";
 import {
   RoutineNotFoundError,
   RoutineRefusedError,
@@ -35,7 +37,15 @@ beforeAll(async () => {
     { id: other, email: `${other}@example.test` },
   ]);
 });
+const reviewOauth = createOAuthStore(database, store);
+const REVIEW_MESSAGES = 2;
+const reviewClients: string[] = [];
+
 afterAll(async () => {
+  if (reviewClients.length)
+    await database
+      .delete(oauthClients)
+      .where(inArray(oauthClients.id, reviewClients));
   await database.delete(users).where(inArray(users.id, [owner, other]));
   await database.$client.close();
 });
@@ -142,6 +152,13 @@ function fixture(options: { revoked?: boolean; signedIn?: string } = {}) {
           revoked: options.revoked ?? false,
         }),
         reachesBot: async (_owner, agentId) => agentId.startsWith("bot-"),
+        // "bot-gone" is one the person could talk to when the token was made and no longer can.
+        bot: async (_owner, agentId) =>
+          agentId.startsWith("bot-") && agentId !== "bot-gone"
+            ? { id: agentId, name: `Name of ${agentId}`, title: "Helper" }
+            : null,
+        reviewMessage: (grantId) =>
+          reviewOauth.countReviewMessage(grantId, REVIEW_MESSAGES),
         startConversation: async (_owner, agentId) => ({
           id: "new",
           agentIds: [agentId],
@@ -273,6 +290,24 @@ test("a token sends to, reads and lists only its own Bots' conversations", async
     body: { agentId: "bot-a" },
   });
   expect(started.status).toBe(201);
+});
+
+test("a token lists the Bots it is for, by name, and never one the person can no longer reach", async () => {
+  const { token } = await mint(["bot-a", "bot-gone"]);
+  const { call } = mounted({ signedIn: owner });
+  const listed = await call("/bots", { token });
+  expect(listed.status).toBe(200);
+  expect(await listed.json()).toEqual({
+    bots: [{ id: "bot-a", name: "Name of bot-a", title: "Helper" }],
+  });
+  // Another token sees its own Bots, not these.
+  const other = await mint(["bot-b"]);
+  expect(await (await call("/bots", { token: other.token })).json()).toEqual({
+    bots: [{ id: "bot-b", name: "Name of bot-b", title: "Helper" }],
+  });
+  // A signed-in session has the app's own list of Bots, so this one is not for it.
+  expect((await call("/bots")).status).toBe(404);
+  expect((await call("/bots", { token: "obt_nope" })).status).toBe(401);
 });
 
 test("a token is read on the conversation routes and nowhere else", async () => {
@@ -644,4 +679,68 @@ test("the hosted MCP reaches exactly what the token reaches, through the real ro
   expect(proposed.content[0]?.text).toContain("may not propose");
   // A token is refused at the door once revoked.
   await store.revoke(owner, (await store.list(owner))[0]?.id ?? "");
+});
+
+test("the review account's token chats, a few messages a day, and does nothing else", async () => {
+  const client = await reviewOauth.registerClient({
+    name: "Review app",
+    redirectUris: ["com.example.review:/cb"],
+  });
+  reviewClients.push(client.id);
+  const set = await reviewOauth.grantDirectly({
+    userId: owner,
+    clientId: client.id,
+    agentIds: ["bot-a"],
+    reviewKey: "key-one",
+  });
+  const token = set.access_token;
+  const { call, sent } = fixture({ signedIn: owner });
+  const say = () =>
+    call("/conversations/ch/messages", {
+      token,
+      body: { agentId: "bot-a", text: "hello" },
+    });
+
+  // Chat works up to the day's limit, and the next message is refused and not sent.
+  expect((await call("/bots", { token })).status).toBe(200);
+  expect((await say()).status).toBe(202);
+  expect((await say()).status).toBe(202);
+  const over = await say();
+  expect(over.status).toBe(429);
+  expect(sent.length).toBe(2);
+  // Reading and starting a conversation are not counted.
+  expect(
+    (await call("/conversations/ch/messages/m1", { token })).status,
+  ).not.toBe(429);
+
+  // No routine and no proposal, in any form.
+  for (const [path, method, body] of [
+    ["/conversations/ch/routines", "GET"],
+    [
+      "/conversations/ch/routines",
+      "POST",
+      { agentId: "bot-a", cron: "* * * * *", instruction: "x" },
+    ],
+    ["/proposals", "GET"],
+    [
+      "/proposals",
+      "POST",
+      { kind: "bot", payload: { name: "x", roleDescription: "y" } },
+    ],
+  ] as const)
+    expect(
+      (await call(path, { token, method, ...(body ? { body } : {}) })).status,
+    ).toBe(403);
+
+  // It is not listed as an app, and ending it is configuration's job: a new sign-in replaces it,
+  // and a different key ends it.
+  expect((await reviewOauth.grants(owner)).length).toBe(0);
+  await reviewOauth.endReviewGrants("key-one");
+  expect((await call("/bots", { token })).status).toBe(200);
+  await reviewOauth.endReviewGrants("key-two");
+  expect((await call("/bots", { token })).status).toBe(401);
+  // Nothing is left to count against once it has ended.
+  expect(
+    await reviewOauth.countReviewMessage("grant_unknown", REVIEW_MESSAGES),
+  ).toBe(false);
 });

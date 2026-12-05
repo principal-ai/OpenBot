@@ -10,6 +10,7 @@
  * unless they turn it on. The consent screen says where the app will go next and whether that is one
  * of Claude's own apps, because anyone can register an app and a name proves nothing.
  */
+import { createHash, timingSafeEqual } from "node:crypto";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
@@ -19,6 +20,7 @@ import {
   canonicalResource,
   describeRedirect,
 } from "./redirects";
+import type { ReviewAccount } from "./review";
 import { OAuthError, type OAuthStore } from "./store";
 
 export type OAuthRouteDeps = {
@@ -28,9 +30,37 @@ export type OAuthRouteDeps = {
   requireUser: MiddlewareHandler<{ Variables: AppVariables }>;
   /** Whether the person may use this Bot, asked before they can pick it for an app. */
   reachesBot(owner: string, agentId: string): Promise<boolean>;
+  /**
+   * The one account that may sign in with a password, for an app store's reviewer (see review.ts).
+   * Absent: no password is accepted from anyone.
+   */
+  review?: ReviewAccount & {
+    /** The person that account is, or null while nobody has signed in with its address. */
+    userId(): Promise<string | null>;
+  };
+  /**
+   * Records what happened to the review account's password sign-in, since nothing in the app shows
+   * it. Never throws: a trail that is down does not turn a sign-in into an error.
+   */
+  record?(event: {
+    type: "review.signed_in" | "review.refused";
+    userId?: string;
+    payload: Record<string, unknown>;
+  }): Promise<void>;
   /** Requests one caller may make, for the tests to raise. */
-  limits?: { register?: number; token?: number; authorize?: number };
+  limits?: {
+    register?: number;
+    token?: number;
+    authorize?: number;
+    password?: number;
+  };
 };
+
+/** Compared as digests, so neither the length nor the place two values differ shows in the time taken. */
+function sameSecret(a: string, b: string): boolean {
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(a), digest(b));
+}
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -62,6 +92,35 @@ function limiter(limit: number, windowMs: number) {
     }
     entry.count += 1;
     return entry.count <= limit;
+  };
+}
+
+/**
+ * Failures per caller and window. Only a refusal is counted, so a right password is never held up by
+ * how many others tried, and nobody can use up a shared allowance to lock the reviewer out: a
+ * network that guesses wrong is stopped, and no one else is affected.
+ */
+function failureLimiter(limit: number, windowMs: number) {
+  const seen = new Map<string, { count: number; resetsAt: number }>();
+  return {
+    blocked(key: string, at = Date.now()): boolean {
+      const entry = seen.get(key);
+      return Boolean(entry && entry.resetsAt > at && entry.count >= limit);
+    },
+    fail(key: string, at = Date.now()) {
+      if (seen.size > 5000) {
+        for (const [other, entry] of seen)
+          if (entry.resetsAt <= at) seen.delete(other);
+        for (const other of seen.keys()) {
+          if (seen.size <= 4000) break;
+          seen.delete(other);
+        }
+      }
+      const entry = seen.get(key);
+      if (!entry || entry.resetsAt <= at)
+        seen.set(key, { count: 1, resetsAt: at + windowMs });
+      else entry.count += 1;
+    },
   };
 }
 
@@ -139,6 +198,13 @@ export function createOAuthRoutes(deps: OAuthRouteDeps) {
   const registerLimit = limiter(deps.limits?.register ?? 20, 60 * 60_000);
   const tokenLimit = limiter(deps.limits?.token ?? 120, 60_000);
   const authorizeLimit = limiter(deps.limits?.authorize ?? 60, 60_000);
+  // Wrong passwords are what this counts, so it is far tighter than the token endpoint's own limit.
+  // The password is long and the allowance is per network, so a search from one place goes nowhere
+  // and a search from many is nowhere near the size of the password.
+  const passwordFailures = failureLimiter(
+    deps.limits?.password ?? 10,
+    10 * 60_000,
+  );
 
   const oauthError = (error: OAuthError) =>
     new Response(
@@ -205,7 +271,7 @@ export function createOAuthRoutes(deps: OAuthRouteDeps) {
           JSON.stringify({
             error: "invalid_redirect_uri",
             error_description:
-              "Use https addresses, or http on this computer, with no fragment.",
+              "Use https addresses, http on this computer, or an installed app's own scheme such as com.example.app:/callback, with no fragment.",
           }),
           {
             status: 400,
@@ -380,6 +446,96 @@ export function createOAuthRoutes(deps: OAuthRouteDeps) {
               clientId,
             }),
           );
+        }
+        // Offered only where the deployment named a review account. Elsewhere it is an unknown grant
+        // type like any other, so nothing tells a caller whether one exists.
+        if (text("grant_type") === "password" && deps.review) {
+          const review = deps.review;
+          const caller = callerOf(context);
+          const record = async (
+            type: "review.signed_in" | "review.refused",
+            payload: Record<string, unknown>,
+            userId?: string,
+          ) => {
+            try {
+              await deps.record?.({
+                type,
+                ...(userId ? { userId } : {}),
+                payload,
+              });
+            } catch (error) {
+              console.error(
+                JSON.stringify({
+                  type: "review-audit-failed",
+                  error: String(error),
+                }),
+              );
+            }
+          };
+          const refuse = async (
+            reason: string,
+            error: OAuthError,
+          ): Promise<never> => {
+            await record("review.refused", { reason, network: caller });
+            throw error;
+          };
+          if (passwordFailures.blocked(caller))
+            return await refuse(
+              "too_many_attempts",
+              new OAuthError(
+                "temporarily_unavailable",
+                "Too many attempts. Try again later.",
+                429,
+              ),
+            );
+          // Both are always compared, so a wrong address takes as long as a wrong password.
+          const address = sameSecret(
+            text("username").trim().toLowerCase(),
+            review.email,
+          );
+          const password = sameSecret(text("password"), review.password);
+          if (!address || !password) {
+            passwordFailures.fail(caller);
+            return await refuse(
+              address ? "wrong_password" : "wrong_address",
+              new OAuthError(
+                "invalid_grant",
+                "That email or password is not right.",
+              ),
+            );
+          }
+          const userId = await review.userId();
+          if (!userId)
+            return await refuse(
+              "no_such_person",
+              new OAuthError(
+                "invalid_grant",
+                "That email or password is not right.",
+              ),
+            );
+          const agentIds: string[] = [];
+          for (const agentId of review.agentIds)
+            if (await deps.reachesBot(userId, agentId)) agentIds.push(agentId);
+          if (agentIds.length === 0)
+            return await refuse(
+              "no_bots",
+              new OAuthError(
+                "invalid_grant",
+                "This account has no Bots to talk to.",
+              ),
+            );
+          const tokens = await deps.store.grantDirectly({
+            userId,
+            clientId,
+            agentIds,
+            reviewKey: review.key,
+          });
+          await record(
+            "review.signed_in",
+            { clientId, bots: agentIds, network: caller },
+            userId,
+          );
+          return json(tokens);
         }
         throw new OAuthError(
           "unsupported_grant_type",

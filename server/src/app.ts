@@ -496,6 +496,8 @@ export function createApp(
         /** This deployment's public address. With it, apps can sign in to `/mcp` with OAuth. */
         publicUrl?: string;
         oauth?: OAuthStore;
+        /** The one account that may sign in with a password, for an app store's reviewer. */
+        review?: Parameters<typeof createOAuthRoutes>[0]["review"];
       };
     };
     memory?: { store: MemoryStore; ingestion: MemoryIngestion };
@@ -1916,6 +1918,18 @@ export function createApp(
           baseUrl: publicUrl,
           requireUser,
           reachesBot: tokens.reachesBot,
+          review: coworker.delivery.mcp?.review,
+          record: auditStore
+            ? async (event) => {
+                await recordAuditEvent(auditStore, {
+                  eventType: event.type,
+                  targetType: "review_account",
+                  ...(event.userId ? { actorUserId: event.userId } : {}),
+                  initiator: DEPLOYMENT_INITIATOR,
+                  payload: event.payload,
+                });
+              }
+            : undefined,
         });
         app.route("/", routes.open);
         app.route("/api/oauth", routes.session);

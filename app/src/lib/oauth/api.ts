@@ -15,6 +15,8 @@ export type ConnectRequest = {
     verified: boolean;
     /** An app running on this computer. */
     local: boolean;
+    /** An installed app, sent back through a scheme of its own. `host` is then that scheme. */
+    installed?: boolean;
   };
   expiresAt: string;
 };

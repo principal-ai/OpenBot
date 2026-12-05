@@ -21,10 +21,13 @@ import {
   eq,
   gt,
   inArray,
+  isNotNull,
   isNull,
   lt,
+  ne,
   notExists,
   or,
+  sql,
 } from "drizzle-orm";
 import type { Database } from "../db/client";
 import {
@@ -110,6 +113,47 @@ export function createOAuthStore(
       access_token: access.token,
       token_type: "Bearer" as const,
       expires_in: Math.floor(ACCESS_TTL_MS / 1000),
+    };
+  }
+
+  /** Opens a grant for an app and returns its first tokens. The caller has decided it may have one. */
+  async function open(input: {
+    userId: string;
+    clientId: string;
+    clientName: string;
+    agentIds: string[];
+    canPropose: boolean;
+    /** Only the review account's grant has one. See review.ts. */
+    reviewKey?: string;
+  }) {
+    const refresh = secret("obr_");
+    const grantId = `grant_${randomUUID()}`;
+    const at = now();
+    await database.insert(oauthGrants).values({
+      id: grantId,
+      userId: input.userId,
+      clientId: input.clientId,
+      clientName: input.clientName,
+      agentIds: input.agentIds,
+      canPropose: input.canPropose,
+      reviewKey: input.reviewKey ?? null,
+      refreshHash: sha(refresh),
+      refreshExpiresAt: new Date(at.getTime() + REFRESH_TTL_MS),
+      lastUsedAt: at,
+    });
+    await database
+      .update(oauthClients)
+      .set({ lastUsedAt: at })
+      .where(eq(oauthClients.id, input.clientId));
+    return {
+      ...(await issue({
+        id: grantId,
+        userId: input.userId,
+        clientName: input.clientName,
+        agentIds: input.agentIds,
+        canPropose: input.canPropose,
+      })),
+      refresh_token: refresh,
     };
   }
 
@@ -308,34 +352,39 @@ export function createOAuthStore(
         throw invalid();
       const client = await this.client(row.clientId);
       if (!client) throw invalid();
-      const refresh = secret("obr_");
-      const grantId = `grant_${randomUUID()}`;
-      const at = now();
-      await database.insert(oauthGrants).values({
-        id: grantId,
+      return open({
         userId: row.userId,
         clientId: row.clientId,
         clientName: client.name,
         agentIds: row.agentIds,
         canPropose: row.canPropose,
-        refreshHash: sha(refresh),
-        refreshExpiresAt: new Date(at.getTime() + REFRESH_TTL_MS),
-        lastUsedAt: at,
       });
-      await database
-        .update(oauthClients)
-        .set({ lastUsedAt: at })
-        .where(eq(oauthClients.id, row.clientId));
-      return {
-        ...(await issue({
-          id: grantId,
-          userId: row.userId,
-          clientName: client.name,
-          agentIds: row.agentIds,
-          canPropose: row.canPropose,
-        })),
-        refresh_token: refresh,
-      };
+    },
+
+    /**
+     * A grant with no consent screen behind it, for the one account a deployment lets sign in with a
+     * password (see review.ts). The route has checked the password and chosen the Bots.
+     */
+    async grantDirectly(input: {
+      userId: string;
+      clientId: string;
+      agentIds: string[];
+      reviewKey: string;
+    }) {
+      await this.purge();
+      const client = await this.client(input.clientId);
+      if (!client)
+        throw new OAuthError("invalid_client", "This app is not known.", 401);
+      // One review session at a time: signing in again replaces the one before.
+      await this.endReviewGrants(null);
+      return open({
+        reviewKey: input.reviewKey,
+        userId: input.userId,
+        clientId: client.id,
+        clientName: client.name,
+        agentIds: [...new Set(input.agentIds)],
+        canPropose: false,
+      });
     },
 
     /** A new access token for a refresh token, which is replaced. A second use of the old one ends the grant. */
@@ -413,11 +462,57 @@ export function createOAuthStore(
         .where(
           and(
             eq(oauthGrants.userId, userId),
+            // The review account's grant is configuration, so it is not shown here.
+            isNull(oauthGrants.reviewKey),
             isNull(oauthGrants.revokedAt),
             gt(oauthGrants.refreshExpiresAt, now()),
           ),
         )
         .orderBy(desc(oauthGrants.createdAt));
+    },
+
+    /**
+     * Ends the review account's grants, all of them or every one but those opened under `keep`.
+     * Run when the server starts with the settings it has, so removing or changing them ends access.
+     */
+    async endReviewGrants(keep: string | null) {
+      const live = await database
+        .select({ id: oauthGrants.id, reviewKey: oauthGrants.reviewKey })
+        .from(oauthGrants)
+        .where(
+          and(isNotNull(oauthGrants.reviewKey), isNull(oauthGrants.revokedAt)),
+        );
+      for (const grant of live)
+        if (keep === null || grant.reviewKey !== keep)
+          await this.endGrant(grant.id);
+    },
+
+    /**
+     * Counts one message against a review grant's day. False when the day's messages are used up, in
+     * which case nothing is counted. One statement, so two sends at once cannot both take the last.
+     */
+    async countReviewMessage(grantId: string, perDay: number) {
+      const today = now().toISOString().slice(0, 10);
+      const counted = await database
+        .update(oauthGrants)
+        .set({
+          reviewDay: today,
+          reviewCount: sql`case when ${oauthGrants.reviewDay} = ${today} then ${oauthGrants.reviewCount} + 1 else 1 end`,
+        })
+        .where(
+          and(
+            eq(oauthGrants.id, grantId),
+            isNotNull(oauthGrants.reviewKey),
+            isNull(oauthGrants.revokedAt),
+            or(
+              isNull(oauthGrants.reviewDay),
+              ne(oauthGrants.reviewDay, today),
+              lt(oauthGrants.reviewCount, perDay),
+            ),
+          ),
+        )
+        .returning({ id: oauthGrants.id });
+      return counted.length > 0;
     },
 
     /** Ends a grant and every token it issued. False when the person has no such live grant. */
@@ -429,6 +524,8 @@ export function createOAuthStore(
           and(
             eq(oauthGrants.id, id),
             eq(oauthGrants.userId, userId),
+            // Configuration ends the review account's grant, not a request from the app.
+            isNull(oauthGrants.reviewKey),
             isNull(oauthGrants.revokedAt),
           ),
         );

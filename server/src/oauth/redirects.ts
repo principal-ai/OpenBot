@@ -4,6 +4,9 @@
  * A code is a credential, and where it is sent decides who gets it. So an address is matched exactly,
  * with the one exception RFC 8252 requires for an app on the person's own computer: a loopback address
  * may use any port, because such an app cannot know its port until it starts listening.
+ *
+ * An app on a phone has neither a web address nor a port to listen on. It is sent back through a
+ * scheme of its own (RFC 8252, section 7.1), which the phone hands to the app that claims it.
  */
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -24,11 +27,25 @@ function parse(value: string): URL | null {
 const isLoopback = (url: URL) =>
   url.protocol === "http:" && LOOPBACK.has(url.hostname);
 
+/**
+ * An installed app's own scheme, as `com.example.app:/callback`.
+ *
+ * The scheme must be a reversed domain name, so it has a dot in it. That is what RFC 8252 asks for,
+ * and it is also what keeps every scheme a browser acts on (`javascript:`, `data:`, `file:`) out,
+ * since none of those has one. There is no host: with one slash the address names a path inside the
+ * app and nothing on a network.
+ */
+const isAppScheme = (url: URL) =>
+  /^[a-z][a-z0-9+-]*(\.[a-z0-9+-]+)+:$/.test(url.protocol) &&
+  url.host === "" &&
+  url.pathname.startsWith("/") &&
+  !url.pathname.startsWith("//");
+
 /** Whether an app may register this address at all. */
 export function acceptableRedirect(value: string): boolean {
   const url = parse(value);
   if (!url || url.hash || url.username || url.password) return false;
-  return url.protocol === "https:" || isLoopback(url);
+  return url.protocol === "https:" || isLoopback(url) || isAppScheme(url);
 }
 
 /** The address with its port left out, for comparing loopback addresses. */
@@ -61,13 +78,18 @@ export function describeRedirect(value: string): {
   verified: boolean;
   /** An app running on the person's own computer. */
   local: boolean;
+  /** An installed app, sent back through a scheme of its own. `host` is then that scheme. */
+  installed: boolean;
 } {
   const url = parse(value);
-  if (!url) return { host: value, verified: false, local: false };
+  if (!url)
+    return { host: value, verified: false, local: false, installed: false };
+  const installed = isAppScheme(url);
   return {
-    host: url.host,
+    host: installed ? url.protocol.slice(0, -1) : url.host,
     verified: VERIFIED.get(url.hostname) === url.pathname,
     local: isLoopback(url),
+    installed,
   };
 }
 

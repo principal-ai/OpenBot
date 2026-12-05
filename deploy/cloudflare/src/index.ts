@@ -10,6 +10,7 @@ const SECRET_NAMES = [
   "OPENAI_API_KEY",
   "TRAILS_INGEST_TOKEN",
   "WORKER_SHARED_SECRET",
+  "OAUTH_REVIEW_PASSWORD",
 ] as const;
 
 // Plain settings from `vars` in wrangler.jsonc.
@@ -30,6 +31,9 @@ const VAR_NAMES = [
   "COMPUTER_SHELL_ENV",
   "SERVER_INTERNAL_URL",
   "TRAILS_MCP_URL",
+  "OAUTH_REVIEW_EMAIL",
+  "OAUTH_REVIEW_AGENT_IDS",
+  "OAUTH_REVIEW_MESSAGES_PER_DAY",
 ] as const;
 
 type Env = {
