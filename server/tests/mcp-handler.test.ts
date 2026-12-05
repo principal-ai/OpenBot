@@ -1,0 +1,249 @@
+import { expect, test } from "bun:test";
+import { createMcpHandler } from "../src/mcp/handler";
+import { createTrailsProxy } from "../src/mcp/trails-proxy";
+
+// biome-ignore lint/suspicious/noExplicitAny: the tests read JSON-RPC replies without describing every shape.
+type Json = any;
+
+const TOKEN = `obt_${"a".repeat(43)}`;
+
+const post = (body: unknown, token: string | null = TOKEN) =>
+  new Request("https://openbot.test/mcp", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+
+/** A trails server that answers the two calls a proxy makes, and counts how often it was asked. */
+function trailsServer(options: { down?: boolean } = {}) {
+  const asked: string[] = [];
+  const fetch = async (_url: string, init?: RequestInit) => {
+    if (options.down) throw new Error("connection refused");
+    const message = JSON.parse(String(init?.body));
+    asked.push(message.method);
+    if (message.method === "tools/list")
+      return Response.json({
+        jsonrpc: "2.0",
+        id: 1,
+        result: {
+          tools: [
+            {
+              name: "search_trails",
+              description: "Search trails.",
+              inputSchema: {
+                type: "object",
+                properties: { query: { type: "string" } },
+              },
+            },
+            // A trail tool may not shadow one of OpenBot's own.
+            { name: "send_message", inputSchema: { type: "object" } },
+          ],
+        },
+      });
+    return Response.json({
+      jsonrpc: "2.0",
+      id: 1,
+      result: {
+        content: [
+          { type: "text", text: `found ${message.params.arguments.query}` },
+        ],
+      },
+    });
+  };
+  return { fetch, asked };
+}
+
+function handler(
+  options: { dispatch?: (r: Request) => Response; down?: boolean } = {},
+) {
+  const seen: { url: string; auth: string | null; method: string }[] = [];
+  const trails = trailsServer({ down: options.down });
+  const mcp = createMcpHandler({
+    dispatch:
+      options.dispatch ??
+      ((request) => {
+        seen.push({
+          url: request.url,
+          auth: request.headers.get("authorization"),
+          method: request.method,
+        });
+        return Response.json({ conversations: [], nextCursor: null });
+      }),
+    verify: async (token) => token === TOKEN,
+    trails: createTrailsProxy({
+      url: "https://trails.test/mcp",
+      fetch: trails.fetch,
+    }),
+  });
+  return { mcp, seen, trails };
+}
+
+const rpc = async (mcp: (r: Request) => Promise<Response>, body: unknown) =>
+  (await (await mcp(post(body))).json()) as { result: Json; error?: Json };
+
+test("a request without a live token is refused at the door, and only POST is served", async () => {
+  const { mcp } = handler();
+  const none = await mcp(post({ jsonrpc: "2.0", id: 1, method: "ping" }, null));
+  expect(none.status).toBe(401);
+  expect(none.headers.get("www-authenticate")).toContain("Bearer");
+  expect(
+    (
+      await mcp(
+        post(
+          { jsonrpc: "2.0", id: 1, method: "ping" },
+          `obt_${"b".repeat(43)}`,
+        ),
+      )
+    ).status,
+  ).toBe(401);
+  expect(
+    (await mcp(post({ jsonrpc: "2.0", id: 1, method: "ping" }, "nope"))).status,
+  ).toBe(401);
+  expect(
+    (await mcp(new Request("https://openbot.test/mcp", { method: "GET" })))
+      .status,
+  ).toBe(405);
+});
+
+test("it initializes, lists its own tools with schemas, and adds the trails tools without letting them shadow its own", async () => {
+  const { mcp } = handler();
+  const init = await rpc(mcp, {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: { protocolVersion: "2025-06-18" },
+  });
+  expect(init.result.protocolVersion).toBe("2025-06-18");
+  expect(init.result.serverInfo.name).toBe("openbot");
+  expect(
+    (await mcp(post({ jsonrpc: "2.0", method: "notifications/initialized" })))
+      .status,
+  ).toBe(202);
+
+  const listed = (
+    await rpc(mcp, { jsonrpc: "2.0", id: 2, method: "tools/list" })
+  ).result.tools as { name: string; inputSchema: Json; annotations?: Json }[];
+  const names = listed.map((t) => t.name);
+  expect(names).toEqual(
+    expect.arrayContaining([
+      "list_conversations",
+      "send_message",
+      "create_routine",
+      "propose_bot",
+      "proposal_status",
+      "search_trails",
+    ]),
+  );
+  // One send_message, and it is OpenBot's.
+  expect(names.filter((n) => n === "send_message")).toHaveLength(1);
+  const send = listed.find((t) => t.name === "send_message");
+  expect(send?.inputSchema.required).toEqual(
+    expect.arrayContaining(["bot", "text"]),
+  );
+  expect(send?.inputSchema.properties.wait_seconds.maximum).toBe(85);
+  expect(
+    listed.find((t) => t.name === "delete_routine")?.annotations
+      .destructiveHint,
+  ).toBe(true);
+});
+
+test("a tool call goes into the server as the token's own request, and its refusals come back as the tool's error", async () => {
+  const { mcp, seen } = handler();
+  const ok = await rpc(mcp, {
+    jsonrpc: "2.0",
+    id: 3,
+    method: "tools/call",
+    params: { name: "list_conversations", arguments: {} },
+  });
+  expect(JSON.parse(ok.result.content[0].text)).toEqual([]);
+  expect(seen[0]).toMatchObject({
+    method: "GET",
+    auth: `Bearer ${TOKEN}`,
+  });
+  expect(new URL(seen[0]?.url ?? "").pathname).toBe(
+    "/api/delivery/conversations",
+  );
+
+  const refused = handler({
+    dispatch: () =>
+      Response.json(
+        { error: "This token is not for that Bot." },
+        { status: 403 },
+      ),
+  });
+  const result = (
+    await rpc(refused.mcp, {
+      jsonrpc: "2.0",
+      id: 4,
+      method: "tools/call",
+      params: { name: "list_routines", arguments: { conversation: "c" } },
+    })
+  ).result;
+  expect(result.isError).toBe(true);
+  expect(result.content[0].text).toContain("403");
+  expect(result.content[0].text).toContain("not for that Bot");
+
+  const bad = (
+    await rpc(mcp, {
+      jsonrpc: "2.0",
+      id: 5,
+      method: "tools/call",
+      params: { name: "send_message", arguments: { bot: "b" } },
+    })
+  ).result;
+  expect(bad.isError).toBe(true);
+  expect(bad.content[0].text).toContain("don't fit");
+  expect(
+    (
+      await rpc(mcp, {
+        jsonrpc: "2.0",
+        id: 6,
+        method: "tools/call",
+        params: { name: "nope" },
+      })
+    ).error.code,
+  ).toBe(-32602);
+});
+
+test("a trails call is forwarded unchanged and carries none of the token's authority", async () => {
+  const { mcp, trails, seen } = handler();
+  const result = (
+    await rpc(mcp, {
+      jsonrpc: "2.0",
+      id: 7,
+      method: "tools/call",
+      params: { name: "search_trails", arguments: { query: "retry" } },
+    })
+  ).result;
+  expect(result.content[0].text).toBe("found retry");
+  expect(trails.asked).toContain("tools/call");
+  // It never reached the delivery routes.
+  expect(seen).toEqual([]);
+});
+
+test("the trails list is cached, and a trails server that is down costs only its tools", async () => {
+  const live = handler();
+  await rpc(live.mcp, { jsonrpc: "2.0", id: 1, method: "tools/list" });
+  await rpc(live.mcp, { jsonrpc: "2.0", id: 2, method: "tools/list" });
+  expect(live.trails.asked.filter((m) => m === "tools/list")).toHaveLength(1);
+
+  const down = handler({ down: true });
+  const names = (
+    await rpc(down.mcp, { jsonrpc: "2.0", id: 1, method: "tools/list" })
+  ).result.tools.map((t: { name: string }) => t.name);
+  expect(names).toContain("send_message");
+  expect(names).not.toContain("search_trails");
+  const call = (
+    await rpc(down.mcp, {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "search_trails", arguments: { query: "x" } },
+    })
+  ).error;
+  // Not owned while it is down, so it is an unknown tool rather than a hang.
+  expect(call.code).toBe(-32602);
+});

@@ -1,0 +1,100 @@
+/**
+ * The trails search tools, passed through from the trails MCP server.
+ *
+ * The trails server is the only place those tools and their descriptions are defined. This asks it
+ * for its list and forwards calls to it unchanged, so a new trail tool shows up here without a
+ * change. Its address comes from the deployment's own setting, never from a request, so a caller
+ * cannot make this fetch anything else. Trails are public and the server needs no credential, so
+ * none is sent: a token's own authority is not handed to it.
+ *
+ * A server that is down costs only its tools. The list falls back to the last good answer, then to
+ * nothing, and OpenBot's own tools carry on.
+ */
+
+export type ProxiedTool = {
+  name: string;
+  description?: string;
+  inputSchema: Record<string, unknown>;
+  annotations?: Record<string, unknown>;
+};
+
+type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+const LIST_TTL_MS = 5 * 60_000;
+/** After a failed list, how long before it is asked again. */
+const RETRY_MS = 30_000;
+const TIMEOUT_MS = 20_000;
+
+/** The reply to one JSON-RPC call, whether the server answered in JSON or as a one-event stream. */
+async function resultOf(response: Response): Promise<Record<string, unknown>> {
+  if (!response.ok)
+    throw new Error(`The trails server answered ${response.status}.`);
+  const text = await response.text();
+  const body = response.headers
+    .get("content-type")
+    ?.includes("text/event-stream")
+    ? text
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trim())
+        .at(-1)
+    : text;
+  const parsed = JSON.parse(body ?? "") as {
+    result?: Record<string, unknown>;
+    error?: { message?: string };
+  };
+  if (parsed.error)
+    throw new Error(parsed.error.message ?? "The trails server refused that.");
+  return parsed.result ?? {};
+}
+
+export function createTrailsProxy(options: {
+  url: string;
+  fetch?: Fetch;
+  now?: () => number;
+}) {
+  const wire = options.fetch ?? fetch;
+  const now = options.now ?? Date.now;
+  let cached: { tools: ProxiedTool[]; until: number } | null = null;
+
+  async function rpc(method: string, params: unknown) {
+    return resultOf(
+      await wire(options.url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      }),
+    );
+  }
+
+  return {
+    /** The server's tools, from the cache while it is fresh. Never throws. */
+    async tools(): Promise<ProxiedTool[]> {
+      if (cached && now() < cached.until) return cached.tools;
+      try {
+        const listed = (await rpc("tools/list", {})) as {
+          tools?: ProxiedTool[];
+        };
+        const tools = (listed.tools ?? []).filter(
+          (tool) => typeof tool.name === "string" && tool.inputSchema,
+        );
+        cached = { tools, until: now() + LIST_TTL_MS };
+      } catch {
+        cached = { tools: cached?.tools ?? [], until: now() + RETRY_MS };
+      }
+      return cached.tools;
+    },
+    async owns(name: string): Promise<boolean> {
+      return (await this.tools()).some((tool) => tool.name === name);
+    },
+    /** The server's own answer to a call, to hand back as it is. */
+    call(name: string, args: unknown) {
+      return rpc("tools/call", { name, arguments: args ?? {} });
+    },
+  };
+}
+
+export type TrailsProxy = ReturnType<typeof createTrailsProxy>;

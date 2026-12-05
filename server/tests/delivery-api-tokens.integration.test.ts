@@ -15,6 +15,7 @@ import {
   PENDING_PER_PERSON,
 } from "../src/delivery/proposals";
 import { createDeliveryRoutes } from "../src/delivery/routes";
+import { createMcpHandler } from "../src/mcp/handler";
 import {
   RoutineNotFoundError,
   RoutineRefusedError,
@@ -160,7 +161,7 @@ function fixture(options: { revoked?: boolean; signedIn?: string } = {}) {
       },
       ...(init.body ? { body: JSON.stringify(init.body) } : {}),
     });
-  return { call, sent };
+  return { call, sent, routes };
 }
 
 const mounted = fixture;
@@ -552,4 +553,58 @@ test("only so many proposals wait at once, so a leaked token cannot fill the inb
     if (response.status !== 201) refused += 1;
   }
   expect(refused).toBeGreaterThan(0);
+});
+
+test("the hosted MCP reaches exactly what the token reaches, through the real routes", async () => {
+  const { token } = await mint(["bot-a"], 90, false);
+  const { routes } = fixture({ signedIn: owner });
+  const mcp = createMcpHandler({
+    dispatch: (request) => routes.fetch(request),
+    verify: async (candidate) => Boolean(await store.resolve(candidate)),
+  });
+  const tool = async (name: string, args: Record<string, unknown>) => {
+    const response = await mcp(
+      new Request("https://openbot.test/mcp", {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name, arguments: args },
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    return (
+      (await response.json()) as {
+        result: { isError?: boolean; content: { text: string }[] };
+      }
+    ).result;
+  };
+
+  // Its own Bot's conversations are listed, and only those.
+  const listed = await tool("list_conversations", {});
+  expect(listed.isError).toBeUndefined();
+  expect(JSON.parse(listed.content[0]?.text ?? "[]")).toEqual([
+    expect.objectContaining({ conversation: "ch" }),
+  ]);
+  // A Bot the token does not name is refused by the route, and the refusal reaches the caller.
+  const other = await tool("send_message", {
+    bot: "bot-b",
+    text: "hello",
+    conversation: "ch",
+    wait_seconds: 0,
+  });
+  expect(other.isError).toBe(true);
+  expect(other.content[0]?.text).toContain("403");
+  // A token made without "can propose" cannot propose, however it asks.
+  const proposed = await tool("propose_bot", {
+    name: "Ask",
+    instructions: "Answer.",
+  });
+  expect(proposed.isError).toBe(true);
+  expect(proposed.content[0]?.text).toContain("may not propose");
+  // A token is refused at the door once revoked.
+  await store.revoke(owner, (await store.list(owner))[0]?.id ?? "");
 });

@@ -1,0 +1,189 @@
+/**
+ * The tools of the Bot chat MCP, defined once for both ways of serving it: the stdio script a person
+ * runs on their own machine, and the hosted `/mcp` that Claude connects to by address.
+ *
+ * Each tool is a zod input, a description written for the calling model, and a function over the Bot
+ * chat client. Nothing here decides what a token may do. That is the delivery routes' job, so a
+ * tool added here cannot widen a token.
+ */
+import { z } from "zod";
+import type { createBotChat } from "./bot-chat";
+
+export type BotChat = ReturnType<typeof createBotChat>;
+
+export type McpTool = {
+  name: string;
+  description: string;
+  input: z.ZodObject;
+  readOnly?: boolean;
+  destructive?: boolean;
+  run(chat: BotChat, args: never): Promise<unknown>;
+};
+
+const conversation = z
+  .string()
+  .describe("A conversation id, from list_conversations or send_message.");
+const bot = z.string().describe("The Bot's id.");
+
+/**
+ * `maxWait` is the longest a send may wait for a reply. The hosted server keeps it under the 100
+ * seconds a request may last behind Cloudflare, and says so, so a slow Bot is read later with
+ * message_status instead of being cut off.
+ */
+export function botChatTools(
+  limits: { defaultWait: number; maxWait: number } = {
+    defaultWait: 120,
+    maxWait: 600,
+  },
+): McpTool[] {
+  const tool = <S extends z.ZodObject>(
+    definition: Omit<McpTool, "input" | "run"> & {
+      input: S;
+      run(chat: BotChat, args: z.infer<S>): Promise<unknown>;
+    },
+  ): McpTool => definition as unknown as McpTool;
+  return [
+    tool({
+      name: "list_conversations",
+      description:
+        "List the conversations this token can reach, newest first, optionally only those with one Bot.",
+      input: z.object({ bot: bot.optional() }),
+      readOnly: true,
+      run: (chat, { bot }) => chat.listConversations(bot),
+    }),
+    tool({
+      name: "read_conversation",
+      description: "Read the latest messages of a conversation with a Bot.",
+      input: z.object({
+        conversation,
+        bot,
+        last: z.number().int().min(1).max(200).default(20),
+      }),
+      readOnly: true,
+      run: (chat, { conversation, bot, last }) =>
+        chat.readConversation(conversation, bot, last),
+    }),
+    tool({
+      name: "send_message",
+      description: `Send a message to a Bot and wait for its reply. Leave out \`conversation\` to start a new one. The Bot acts as the token's owner. It waits up to ${limits.maxWait} seconds. If the Bot is still working when the wait ends, the result says so and message_status gets the reply later.`,
+      input: z.object({
+        bot,
+        text: z.string().min(1).max(16_000),
+        conversation: conversation.optional(),
+        wait_seconds: z
+          .number()
+          .int()
+          .min(0)
+          .max(limits.maxWait)
+          .default(limits.defaultWait),
+      }),
+      run: (chat, { bot, text, conversation, wait_seconds }) =>
+        chat.sendMessage({
+          bot,
+          text,
+          conversation,
+          waitSeconds: wait_seconds,
+        }),
+    }),
+    tool({
+      name: "message_status",
+      description:
+        "Where a message sent with send_message has got to, with the Bot's reply once it has one.",
+      input: z.object({
+        conversation,
+        bot,
+        message: z.string().describe("The message id send_message returned."),
+      }),
+      readOnly: true,
+      run: (chat, { conversation, bot, message }) =>
+        chat.messageStatus(conversation, bot, message),
+    }),
+    tool({
+      name: "create_routine",
+      description:
+        "Set up a routine: the Bot does `instruction` on a schedule, as the token's owner, and reports in a conversation. `cron` is five fields (minute hour day month weekday); the shortest interval OpenBot allows is 15 minutes. Leave out `conversation` to start a new one for it. The routine is real and runs on its own until switched off.",
+      input: z.object({
+        bot,
+        cron: z.string().describe('Five-field cron, e.g. "*/15 * * * *".'),
+        instruction: z
+          .string()
+          .min(1)
+          .describe("What the Bot does each time it runs."),
+        title: z.string().optional(),
+        timezone: z.string().optional().describe("IANA zone; UTC if omitted."),
+        conversation: conversation.optional(),
+      }),
+      run: (chat, args) => chat.createRoutine(args),
+    }),
+    tool({
+      name: "list_routines",
+      description:
+        "List the routines this token's Bots have in one conversation, with when each runs next and how its last run went.",
+      input: z.object({ conversation }),
+      readOnly: true,
+      run: (chat, { conversation }) => chat.listRoutines(conversation),
+    }),
+    tool({
+      name: "set_routine_enabled",
+      description: "Switch a routine on or off.",
+      input: z.object({
+        conversation,
+        routine: z.string().describe("A routine id from list_routines."),
+        enabled: z.boolean(),
+      }),
+      run: (chat, { conversation, routine, enabled }) =>
+        chat.setRoutineEnabled(conversation, routine, enabled),
+    }),
+    tool({
+      name: "delete_routine",
+      description: "Delete a routine and its run history.",
+      input: z.object({
+        conversation,
+        routine: z.string().describe("A routine id from list_routines."),
+      }),
+      destructive: true,
+      run: (chat, { conversation, routine }) =>
+        chat.deleteRoutine(conversation, routine),
+    }),
+    tool({
+      name: "propose_bot",
+      description:
+        "Ask the token's person to create a Bot. Nothing is created until they approve it in OpenBot, where they can edit the instructions first. It arrives private, with no computer, app or address. Needs a token made with 'can propose'. Returns a proposal; check it with proposal_status.",
+      input: z.object({
+        name: z.string().min(1).max(80),
+        title: z.string().max(120).optional().describe("A short subtitle."),
+        instructions: z
+          .string()
+          .min(1)
+          .max(1000)
+          .describe("What the Bot does and how. At most 1000 characters."),
+      }),
+      run: (chat, { name, title, instructions }) =>
+        chat.propose({
+          kind: "bot",
+          payload: { name, title, roleDescription: instructions },
+        }),
+    }),
+    tool({
+      name: "propose_mcp_server",
+      description:
+        "Ask the token's person to add an MCP server by its address. Nothing is added until they approve it in OpenBot. https addresses only, and no credential can be sent. Needs a token made with 'can propose'.",
+      input: z.object({
+        title: z.string().min(1).max(80),
+        url: z.string().describe("The server's https address."),
+      }),
+      run: (chat, { title, url }) =>
+        chat.propose({ kind: "mcp_server", payload: { title, url } }),
+    }),
+    tool({
+      name: "proposal_status",
+      description:
+        "Where a proposal stands: pending, approved (with the result, and the Bot's id when one was made), declined, or expired.",
+      input: z.object({
+        proposal: z.string().describe("The id propose_bot returned."),
+      }),
+      readOnly: true,
+      run: (chat, { proposal }) => chat.proposalStatus(proposal),
+    }),
+  ];
+}

@@ -27,12 +27,11 @@ import {
 import type { BotAccessCheck } from "./agents/profile-policy";
 import type { AgentProfileStore } from "./agents/profile-store";
 import { createAgentRoutes } from "./agents/routes";
-import { createApprovalRoutes } from "./approvals/routes";
 import { createReviewerGuidanceRoutes } from "./approvals/reviewer-guidance";
+import { createApprovalRoutes } from "./approvals/routes";
 import { createApprovalRuleDraftRoutes } from "./approvals/rule-translate";
 import type { RuleVocabulary } from "./approvals/rule-vocabulary";
 import type { ApprovalService } from "./approvals/service";
-import { type AuditVocabulary, createAuditAskRoutes } from "./audit-ask";
 import {
   type AuditEvent,
   type AuditEventType,
@@ -46,6 +45,7 @@ import {
   readAuditExportRows,
   recordAuditEvent,
 } from "./audit";
+import { type AuditVocabulary, createAuditAskRoutes } from "./audit-ask";
 import { createDevRequireUser } from "./auth/dev-actor";
 import {
   type AppVariables,
@@ -113,17 +113,19 @@ import type { IdentityStore } from "./identity/store";
 import { createIntelligenceClient } from "./intelligence-client";
 import { createCapturePassOrigin } from "./intelligence-gateway-proxy";
 import {
-  createLearningRoutes,
-  type LearningAdminDependencies,
-} from "./learning/routes";
-import {
   type LearningModelEndpoint,
   mountLearningModelEndpoint,
 } from "./learning/model-endpoint";
 import {
+  createLearningRoutes,
+  type LearningAdminDependencies,
+} from "./learning/routes";
+import {
   createPersonalLearningRoutes,
   type PersonalLearningRouteDeps,
 } from "./learning/sharing-routes";
+import { createMcpHandler } from "./mcp/handler";
+import { createTrailsProxy } from "./mcp/trails-proxy";
 import type { MemoryIngestion } from "./memory/ingestion";
 import { createMemoryRoutes } from "./memory/routes";
 import type { MemoryStore } from "./memory/store";
@@ -486,6 +488,8 @@ export function createApp(
         "requireUser"
       >;
       webhooks: Parameters<typeof createDeliveryWebhookRoutes>[0];
+      /** The hosted Bot chat MCP at `/mcp`. `trailsUrl` is the trails server whose tools it passes through. */
+      mcp?: { trailsUrl?: string };
     };
     memory?: { store: MemoryStore; ingestion: MemoryIngestion };
     proactive?: { store: ProactiveStore; engine: ProactiveEngine };
@@ -1892,6 +1896,18 @@ export function createApp(
       "/api/delivery",
       createDeliveryRoutes({ ...coworker.delivery.authenticated, requireUser }),
     );
+    const tokens = coworker.delivery.authenticated.apiTokens;
+    if (tokens) {
+      const trailsUrl = coworker.delivery.mcp?.trailsUrl;
+      // Where Claude connects by address. The token guard and every limit are the delivery routes'
+      // own, reached in process, so this adds no rule of its own (see mcp/handler.ts).
+      const mcp = createMcpHandler({
+        dispatch: (request) => app.fetch(request),
+        verify: async (token) => Boolean(await tokens.store.resolve(token)),
+        trails: trailsUrl ? createTrailsProxy({ url: trailsUrl }) : undefined,
+      });
+      app.all("/mcp", (context) => mcp(context.req.raw));
+    }
   }
   if (coworker?.recorder) {
     app.route(

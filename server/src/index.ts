@@ -3410,6 +3410,7 @@ const app = createApp(
         twilio: deliveryProviders.sms,
         pushProjectId: deliveryProviders.pushProjectId,
       },
+      mcp: { trailsUrl: process.env.TRAILS_MCP_URL?.trim() || undefined },
       webhooks: {
         store: deliveryStore,
         router: deliveryRouter,

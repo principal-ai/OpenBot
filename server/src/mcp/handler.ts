@@ -1,0 +1,203 @@
+/**
+ * The Bot chat MCP, hosted: `POST /mcp`, so Claude can add OpenBot by its address.
+ *
+ * It speaks streamable HTTP without sessions: every request is a whole JSON-RPC message and every
+ * answer plain JSON. A caller presents an API token as a bearer, and a token's reach is decided where
+ * it always was, by the delivery routes. This handler holds no rule of its own. It turns each tool call
+ * into the same request a script would make and sends it into the running server in process, so the
+ * token guard, the Bot list, the limits and the audit trail all apply as they do for any caller, and
+ * nothing about a token can be widened here.
+ *
+ * The trails search tools are passed through from the trails server, so one address gives both.
+ */
+import { z } from "zod";
+import { createBotChat } from "./bot-chat";
+import { botChatTools } from "./tools";
+import type { TrailsProxy } from "./trails-proxy";
+
+const SERVER = { name: "openbot", version: "1.0.0" };
+const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+/** A request may last 100 seconds behind Cloudflare, so a send waits less than that. */
+const LIMITS = { defaultWait: 60, maxWait: 85 };
+const BEARER = /^Bearer (obt_[A-Za-z0-9_-]{43})$/;
+const INTERNAL = "http://openbot.internal";
+
+export type McpHandlerDeps = {
+  /** Sends a request into this server as any other caller would be served, with its full guards. */
+  dispatch(request: Request): Response | Promise<Response>;
+  /** Whether a token is a live one. Asked once per request, so a bad token is refused at the door. */
+  verify(token: string): Promise<boolean>;
+  trails?: TrailsProxy;
+};
+
+type Rpc = {
+  jsonrpc?: string;
+  id?: string | number | null;
+  method?: string;
+  params?: Record<string, unknown>;
+};
+
+const reply = (id: Rpc["id"], result: unknown) => ({
+  jsonrpc: "2.0",
+  id: id ?? null,
+  result,
+});
+const fail = (id: Rpc["id"], code: number, message: string) => ({
+  jsonrpc: "2.0",
+  id: id ?? null,
+  error: { code, message },
+});
+const toolText = (value: string, isError = false) => ({
+  content: [{ type: "text", text: value }],
+  ...(isError ? { isError } : {}),
+});
+
+export function createMcpHandler(deps: McpHandlerDeps) {
+  const tools = botChatTools(LIMITS);
+
+  const listOwn = () =>
+    tools.map((tool) => {
+      const { $schema: _omit, ...inputSchema } = z.toJSONSchema(
+        tool.input,
+      ) as Record<string, unknown>;
+      return {
+        name: tool.name,
+        description: tool.description,
+        inputSchema,
+        annotations: {
+          ...(tool.readOnly ? { readOnlyHint: true } : {}),
+          ...(tool.destructive ? { destructiveHint: true } : {}),
+        },
+      };
+    });
+
+  async function call(token: string, name: string, args: unknown) {
+    const own = tools.find((tool) => tool.name === name);
+    if (own) {
+      const parsed = own.input.safeParse(args ?? {});
+      if (!parsed.success)
+        return toolText(
+          `Those arguments don't fit: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"} ${i.message}`).join("; ")}.`,
+          true,
+        );
+      const chat = createBotChat({
+        url: INTERNAL,
+        token,
+        fetch: async (url, init) => deps.dispatch(new Request(url, init)),
+      });
+      try {
+        return toolText(
+          JSON.stringify(await own.run(chat, parsed.data as never), null, 2),
+        );
+      } catch (error) {
+        return toolText(
+          error instanceof Error ? error.message : String(error),
+          true,
+        );
+      }
+    }
+    if (deps.trails && (await deps.trails.owns(name))) {
+      try {
+        return await deps.trails.call(name, args);
+      } catch (error) {
+        return toolText(
+          error instanceof Error
+            ? error.message
+            : "The trails could not be read.",
+          true,
+        );
+      }
+    }
+    return null;
+  }
+
+  async function handle(token: string, message: Rpc) {
+    const { id, method } = message;
+    const params = message.params ?? {};
+    switch (method) {
+      case "initialize": {
+        const asked = String(params.protocolVersion ?? "");
+        return reply(id, {
+          protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0],
+          capabilities: { tools: {} },
+          serverInfo: SERVER,
+          instructions:
+            "Talk to the person's OpenBot Bots, set their routines, and ask them to create a Bot or add a server. Anything that creates something waits for the person's approval in OpenBot. Trail tools search and read code trails.",
+        });
+      }
+      case "ping":
+        return reply(id, {});
+      case "tools/list":
+        return reply(id, {
+          tools: [
+            ...listOwn(),
+            ...((await deps.trails?.tools()) ?? []).filter(
+              (extra) => !tools.some((own) => own.name === extra.name),
+            ),
+          ],
+        });
+      case "tools/call": {
+        const result = await call(
+          token,
+          String(params.name ?? ""),
+          params.arguments,
+        );
+        return result
+          ? reply(id, result)
+          : fail(id, -32602, `Unknown tool: ${String(params.name)}`);
+      }
+      default:
+        // A message with no id is a notification, and none is answered.
+        return id === undefined
+          ? null
+          : fail(id, -32601, `Method not found: ${String(method)}`);
+    }
+  }
+
+  return async function mcp(request: Request): Promise<Response> {
+    if (request.method !== "POST")
+      return new Response("Use POST.", {
+        status: 405,
+        headers: { allow: "POST" },
+      });
+    const token = BEARER.exec(request.headers.get("authorization") ?? "")?.[1];
+    if (!token || !(await deps.verify(token)))
+      return new Response(
+        JSON.stringify({ error: "This token is not accepted." }),
+        {
+          status: 401,
+          headers: {
+            "content-type": "application/json",
+            "www-authenticate": 'Bearer realm="openbot"',
+          },
+        },
+      );
+    const body = await request.json().catch(() => undefined);
+    if (body === undefined || body === null || typeof body !== "object")
+      return new Response(
+        JSON.stringify(fail(null, -32700, "That was not JSON.")),
+        {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        },
+      );
+    const answers = (
+      await Promise.all(
+        ((Array.isArray(body) ? body : [body]) as Rpc[]).map((m) =>
+          handle(token, m),
+        ),
+      )
+    ).filter((a) => a !== null);
+    if (answers.length === 0) return new Response(null, { status: 202 });
+    return new Response(
+      JSON.stringify(Array.isArray(body) ? answers : answers[0]),
+      {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+        },
+      },
+    );
+  };
+}
