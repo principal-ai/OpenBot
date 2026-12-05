@@ -61,14 +61,16 @@ export function createBotChat(options: {
   const sleep =
     options.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
   const now = options.now ?? Date.now;
-  const base = `${options.url.replace(/\/+$/, "")}/api/delivery/conversations`;
+  const delivery = `${options.url.replace(/\/+$/, "")}/api/delivery`;
+  const base = `${delivery}/conversations`;
 
   async function call<T>(
     path: string,
     body?: unknown,
     method: string = body === undefined ? "GET" : "POST",
+    root: string = base,
   ): Promise<T> {
-    const response = await wire(`${base}${path}`, {
+    const response = await wire(`${root}${path}`, {
       method,
       headers: {
         authorization: `Bearer ${options.token}`,
@@ -223,6 +225,44 @@ export function createBotChat(options: {
         "PUT",
       );
     },
+    /**
+     * Asks the token's person to create something. Nothing is made until they answer in OpenBot,
+     * which is why this returns a proposal to check on and not a Bot.
+     */
+    async propose(
+      input:
+        | {
+            kind: "bot";
+            payload: {
+              name: string;
+              title?: string;
+              roleDescription: string;
+              skills?: string[];
+            };
+          }
+        | { kind: "mcp_server"; payload: { title: string; url: string } },
+    ) {
+      const { proposal } = await call<{ proposal: Record<string, unknown> }>(
+        "",
+        input,
+        "POST",
+        `${delivery}/proposals`,
+      );
+      return {
+        ...proposal,
+        note: "Waiting for the person. They answer in OpenBot under Settings, API tokens. Check with proposal_status.",
+      };
+    },
+    async proposalStatus(id: string) {
+      return (
+        await call<{ proposal: Record<string, unknown> }>(
+          `/${encodeURIComponent(id)}`,
+          undefined,
+          "GET",
+          `${delivery}/proposals`,
+        )
+      ).proposal;
+    },
     async deleteRoutine(conversation: string, routine: string) {
       await call(
         `${at(conversation)}/routines${at(routine)}`,
@@ -375,6 +415,54 @@ function serve(chat: ReturnType<typeof createBotChat>) {
     },
     ({ conversation, routine }) =>
       answer(chat.deleteRoutine(conversation, routine)),
+  );
+  server.registerTool(
+    "propose_bot",
+    {
+      description:
+        "Ask the token's person to create a Bot. Nothing is created until they approve it in OpenBot, where they can edit the instructions first. It arrives private, with no computer, app or address. Needs a token made with 'can propose'. Returns a proposal; check it with proposal_status.",
+      inputSchema: z.object({
+        name: z.string().min(1).max(80),
+        title: z.string().max(120).optional().describe("A short subtitle."),
+        instructions: z
+          .string()
+          .min(1)
+          .max(1000)
+          .describe("What the Bot does and how. At most 1000 characters."),
+      }),
+    },
+    ({ name, title, instructions }) =>
+      answer(
+        chat.propose({
+          kind: "bot",
+          payload: { name, title, roleDescription: instructions },
+        }),
+      ),
+  );
+  server.registerTool(
+    "propose_mcp_server",
+    {
+      description:
+        "Ask the token's person to add an MCP server by its address. Nothing is added until they approve it in OpenBot. https addresses only, and no credential can be sent. Needs a token made with 'can propose'.",
+      inputSchema: z.object({
+        title: z.string().min(1).max(80),
+        url: z.string().describe("The server's https address."),
+      }),
+    },
+    ({ title, url }) =>
+      answer(chat.propose({ kind: "mcp_server", payload: { title, url } })),
+  );
+  server.registerTool(
+    "proposal_status",
+    {
+      description:
+        "Where a proposal stands: pending, approved (with the result, and the Bot's id when one was made), declined, or expired.",
+      inputSchema: z.object({
+        proposal: z.string().describe("The id propose_bot returned."),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    ({ proposal }) => answer(chat.proposalStatus(proposal)),
   );
   return server;
 }

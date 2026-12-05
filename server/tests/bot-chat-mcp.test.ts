@@ -187,3 +187,39 @@ test("a routine with no conversation starts one for the Bot, then is listed, pau
   });
   expect(await chat.deleteRoutine("new", "r1")).toEqual({ deleted: "r1" });
 });
+
+test("a proposal goes to the proposals route, says it is waiting, and is read back by id", async () => {
+  const calls: { method: string; path: string; body: unknown }[] = [];
+  const fetch = async (url: string, init?: RequestInit) => {
+    calls.push({
+      method: init?.method ?? "GET",
+      path: url.replace("https://bots.test/api/delivery", ""),
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    });
+    return new Response(
+      JSON.stringify({ proposal: { id: "p1", status: "pending" } }),
+      { status: 201 },
+    );
+  };
+  const chat = createBotChat({
+    url: "https://bots.test/",
+    token: "obt_x",
+    fetch,
+  });
+  const made = await chat.propose({
+    kind: "bot",
+    payload: { name: "Ask", roleDescription: "Answer." },
+  });
+  expect(made).toMatchObject({ id: "p1", status: "pending" });
+  expect(String(made.note)).toContain("proposal_status");
+  expect(calls[0]).toEqual({
+    method: "POST",
+    path: "/proposals",
+    body: { kind: "bot", payload: { name: "Ask", roleDescription: "Answer." } },
+  });
+  expect(await chat.proposalStatus("p1")).toEqual({
+    id: "p1",
+    status: "pending",
+  });
+  expect(calls[1]).toMatchObject({ method: "GET", path: "/proposals/p1" });
+});
