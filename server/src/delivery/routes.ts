@@ -233,7 +233,12 @@ export function createDeliveryRoutes(deps: {
             403,
           );
         const input = proposalInput.parse(await c.req.json());
-        const made = await proposals.create(c.var.actor.id, grant.id, input);
+        // An app token changes every hour, so what it asked is kept under its grant.
+        const made = await proposals.create(
+          c.var.actor.id,
+          grant.grantId ?? grant.id,
+          input,
+        );
         if (!made.ok)
           throw new DeliveryRefusedError(
             made.reason === "too_many_waiting"
@@ -248,7 +253,7 @@ export function createDeliveryRoutes(deps: {
         const found = await proposals.find(
           c.var.actor.id,
           c.req.param("id"),
-          grant?.id,
+          grant ? (grant.grantId ?? grant.id) : undefined,
         );
         if (!found) throw new DeliveryNotFoundError("No such proposal.");
         return c.json({ proposal: found });

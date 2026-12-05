@@ -45,6 +45,7 @@ export default defineConfig({
     "./src/db/schema/recorder.ts",
     "./src/db/schema/sse-threads.ts",
     "./src/db/schema/api-tokens.ts",
+    "./src/db/schema/oauth.ts",
   ],
   out: "./drizzle",
   dbCredentials: {

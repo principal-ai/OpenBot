@@ -26,6 +26,12 @@ export const apiTokens = pgTable(
      * anything created (see `token_proposals`).
      */
     canPropose: boolean("can_propose").notNull().default(false),
+    /**
+     * The OAuth grant this token was issued under, when an app got it by signing in rather than the
+     * person making it by hand. Those are short-lived, so they are kept out of the person's own list
+     * and ended with the grant (see `oauth_grants`).
+     */
+    grantId: text("grant_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

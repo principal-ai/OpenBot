@@ -247,3 +247,46 @@ test("the trails list is cached, and a trails server that is down costs only its
   // Not owned while it is down, so it is an unknown tool rather than a hang.
   expect(call.code).toBe(-32602);
 });
+
+test("a bad token is told it is invalid, and one request cannot fan out into a flood", async () => {
+  const mcp = createMcpHandler({
+    dispatch: () => Response.json({ conversations: [], nextCursor: null }),
+    verify: async (token) => token === TOKEN,
+    resourceMetadata:
+      "https://openbot.test/.well-known/oauth-protected-resource/mcp",
+  });
+  const missing = await mcp(
+    post({ jsonrpc: "2.0", id: 1, method: "ping" }, null),
+  );
+  expect(missing.headers.get("www-authenticate")).not.toContain(
+    "invalid_token",
+  );
+  const bad = await mcp(
+    post({ jsonrpc: "2.0", id: 1, method: "ping" }, `obt_${"c".repeat(43)}`),
+  );
+  expect(bad.headers.get("www-authenticate")).toContain(
+    'error="invalid_token"',
+  );
+  expect(bad.headers.get("www-authenticate")).toContain("resource_metadata=");
+
+  const batch = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      jsonrpc: "2.0",
+      id: i,
+      method: "ping",
+    }));
+  expect((await mcp(post(batch(20)))).status).toBe(200);
+  expect((await mcp(post(batch(21)))).status).toBe(400);
+  expect(
+    (
+      await mcp(
+        post({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "ping",
+          params: { pad: "x".repeat(300_000) },
+        }),
+      )
+    ).status,
+  ).toBe(413);
+});

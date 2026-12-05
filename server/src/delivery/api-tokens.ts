@@ -23,12 +23,13 @@
  * Only a token's SHA-256 is kept. The token itself is shown once, when it is made.
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { and, desc, eq, gt, isNull, lt, or } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
 import type { AppVariables } from "../auth/guards";
 import type { OpenBotRole } from "../auth/roles";
 import type { Database } from "../db/client";
 import { apiTokens } from "../db/schema/api-tokens";
+import { oauthGrants } from "../db/schema/oauth";
 
 export const API_TOKEN_PREFIX = "obt_";
 const API_TOKEN_BEARER_PREFIX = `Bearer ${API_TOKEN_PREFIX}`;
@@ -58,6 +59,8 @@ export type ApiTokenGrant = {
   id: string;
   agentIds: string[];
   canPropose: boolean;
+  /** The OAuth grant it was issued under. What an app is counted by, since its token changes every hour. */
+  grantId: string | null;
 };
 
 export type ApiTokenStore = ReturnType<typeof createApiTokenStore>;
@@ -87,6 +90,13 @@ export function createApiTokenStore(
       isNull(apiTokens.revokedAt),
       gt(apiTokens.expiresAt, now()),
     );
+  /**
+   * The tokens a person made by hand. Ones an app was issued by signing in are short-lived and many,
+   * so they are not listed, not counted against the person's limit, and not revoked one by one: they
+   * end with their grant (see `revokeGrant`).
+   */
+  const madeByHand = (userId: string) =>
+    and(live(userId), isNull(apiTokens.grantId));
   return {
     /** A new token, or null when the person already holds as many as one person may. */
     async mint(
@@ -101,7 +111,7 @@ export function createApiTokenStore(
       const held = await database
         .select({ id: apiTokens.id })
         .from(apiTokens)
-        .where(live(userId));
+        .where(madeByHand(userId));
       if (held.length >= LIVE_TOKENS_PER_PERSON) return null;
       const token = `${API_TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
       const at = now();
@@ -121,12 +131,62 @@ export function createApiTokenStore(
       if (!row) throw new Error("The token was not saved.");
       return { token, view: view(row) };
     },
+    /**
+     * A token for an app that signed in with OAuth: short-lived, never listed, and ended with its
+     * grant. It is the same kind of token otherwise, so it reaches exactly what an API token does.
+     */
+    async mintForGrant(
+      userId: string,
+      input: {
+        grantId: string;
+        label: string;
+        agentIds: string[];
+        canPropose: boolean;
+        ttlMs: number;
+      },
+    ): Promise<{ token: string; expiresAt: Date }> {
+      const token = `${API_TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
+      const at = now();
+      const expiresAt = new Date(at.getTime() + input.ttlMs);
+      await database.insert(apiTokens).values({
+        id: randomUUID(),
+        userId,
+        tokenHash: digest(token),
+        label: input.label,
+        agentIds: [...new Set(input.agentIds)],
+        canPropose: input.canPropose,
+        grantId: input.grantId,
+        createdAt: at,
+        expiresAt,
+      });
+      return { token, expiresAt };
+    },
+    /** Clears tokens that were issued to apps and lapsed a day ago. Nothing reads them again. */
+    async purgeGrantTokens(): Promise<void> {
+      await database
+        .delete(apiTokens)
+        .where(
+          and(
+            isNotNull(apiTokens.grantId),
+            lt(apiTokens.expiresAt, new Date(now().getTime() - DAY_MS)),
+          ),
+        );
+    },
+    /** Ends every token issued under a grant, at once. */
+    async revokeGrant(grantId: string): Promise<void> {
+      await database
+        .update(apiTokens)
+        .set({ revokedAt: now() })
+        .where(
+          and(eq(apiTokens.grantId, grantId), isNull(apiTokens.revokedAt)),
+        );
+    },
     /** The person's live tokens, newest first. Never the tokens themselves. */
     async list(userId: string): Promise<ApiTokenView[]> {
       const rows = await database
         .select()
         .from(apiTokens)
-        .where(live(userId))
+        .where(madeByHand(userId))
         .orderBy(desc(apiTokens.createdAt));
       return rows.map(view);
     },
@@ -155,6 +215,16 @@ export function createApiTokenStore(
           ),
         );
       if (!row) return null;
+      // A token an app was issued ends with its grant, whatever its own expiry says.
+      if (row.grantId) {
+        const [grant] = await database
+          .select({ id: oauthGrants.id })
+          .from(oauthGrants)
+          .where(
+            and(eq(oauthGrants.id, row.grantId), isNull(oauthGrants.revokedAt)),
+          );
+        if (!grant) return null;
+      }
       const stale = new Date(at.getTime() - LAST_USED_INTERVAL_MS);
       await database
         .update(apiTokens)
@@ -170,6 +240,7 @@ export function createApiTokenStore(
         userId: row.userId,
         agentIds: row.agentIds,
         canPropose: row.canPropose,
+        grantId: row.grantId,
       };
     },
   };
@@ -228,6 +299,7 @@ export function createTokenOrUser(deps: {
       id: grant.id,
       agentIds: grant.agentIds,
       canPropose: grant.canPropose,
+      grantId: grant.grantId,
     });
     await next();
   };

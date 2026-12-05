@@ -133,6 +133,8 @@ import {
   createModelRoutes,
   type ModelCatalogueReader,
 } from "./model-catalogue";
+import { createOAuthRoutes, resourceMetadataUrl } from "./oauth/routes";
+import type { OAuthStore } from "./oauth/store";
 import { parsePageLimit } from "./paging";
 import { createPasswordRoutes, createSignInRoutes } from "./passwords/routes";
 import type { SignInService } from "./passwords/service";
@@ -489,7 +491,12 @@ export function createApp(
       >;
       webhooks: Parameters<typeof createDeliveryWebhookRoutes>[0];
       /** The hosted Bot chat MCP at `/mcp`. `trailsUrl` is the trails server whose tools it passes through. */
-      mcp?: { trailsUrl?: string };
+      mcp?: {
+        trailsUrl?: string;
+        /** This deployment's public address. With it, apps can sign in to `/mcp` with OAuth. */
+        publicUrl?: string;
+        oauth?: OAuthStore;
+      };
     };
     memory?: { store: MemoryStore; ingestion: MemoryIngestion };
     proactive?: { store: ProactiveStore; engine: ProactiveEngine };
@@ -1901,7 +1908,21 @@ export function createApp(
       const trailsUrl = coworker.delivery.mcp?.trailsUrl;
       // Where Claude connects by address. The token guard and every limit are the delivery routes'
       // own, reached in process, so this adds no rule of its own (see mcp/handler.ts).
+      const publicUrl = coworker.delivery.mcp?.publicUrl?.replace(/\/+$/, "");
+      const oauth = coworker.delivery.mcp?.oauth;
+      if (publicUrl && oauth) {
+        const routes = createOAuthRoutes({
+          store: oauth,
+          baseUrl: publicUrl,
+          requireUser,
+          reachesBot: tokens.reachesBot,
+        });
+        app.route("/", routes.open);
+        app.route("/api/oauth", routes.session);
+      }
       const mcp = createMcpHandler({
+        resourceMetadata:
+          publicUrl && oauth ? resourceMetadataUrl(publicUrl) : undefined,
         dispatch: (request) => app.fetch(request),
         verify: async (token) => Boolean(await tokens.store.resolve(token)),
         trails: trailsUrl ? createTrailsProxy({ url: trailsUrl }) : undefined,

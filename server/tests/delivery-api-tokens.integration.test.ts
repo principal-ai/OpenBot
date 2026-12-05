@@ -191,6 +191,7 @@ test("a token is kept only as its digest, and resolves to its person and Bots", 
     userId: owner,
     agentIds: ["bot-a"],
     canPropose: false,
+    grantId: null,
   });
   expect(await store.resolve(`${token.slice(0, -1)}x`)).toBeNull();
 });

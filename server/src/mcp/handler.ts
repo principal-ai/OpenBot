@@ -21,6 +21,9 @@ const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const LIMITS = { defaultWait: 60, maxWait: 85 };
 const BEARER = /^Bearer (obt_[A-Za-z0-9_-]{43})$/;
 const INTERNAL = "http://openbot.internal";
+/** Largest request body, and the most messages in one batch. */
+const MAX_BODY_CHARS = 256 * 1024;
+const MAX_BATCH = 20;
 
 export type McpHandlerDeps = {
   /** Sends a request into this server as any other caller would be served, with its full guards. */
@@ -28,6 +31,8 @@ export type McpHandlerDeps = {
   /** Whether a token is a live one. Asked once per request, so a bad token is refused at the door. */
   verify(token: string): Promise<boolean>;
   trails?: TrailsProxy;
+  /** Where the OAuth discovery document is, so a 401 can tell an app how to sign in. */
+  resourceMetadata?: string;
 };
 
 type Rpc = {
@@ -161,6 +166,7 @@ export function createMcpHandler(deps: McpHandlerDeps) {
         headers: { allow: "POST" },
       });
     const token = BEARER.exec(request.headers.get("authorization") ?? "")?.[1];
+    const presented = request.headers.get("authorization") !== null;
     if (!token || !(await deps.verify(token)))
       return new Response(
         JSON.stringify({ error: "This token is not accepted." }),
@@ -168,11 +174,38 @@ export function createMcpHandler(deps: McpHandlerDeps) {
           status: 401,
           headers: {
             "content-type": "application/json",
-            "www-authenticate": 'Bearer realm="openbot"',
+            // Claude starts a sign-in from this header, and only from a 401 at this layer.
+            "www-authenticate": deps.resourceMetadata
+              ? `Bearer ${presented ? 'error="invalid_token", ' : ""}resource_metadata="${deps.resourceMetadata}"`
+              : 'Bearer realm="openbot"',
           },
         },
       );
-    const body = await request.json().catch(() => undefined);
+    // A message is small, and a batch is a few of them: neither may fan out into thousands of calls.
+    const raw = await request.text();
+    if (raw.length > MAX_BODY_CHARS)
+      return new Response(
+        JSON.stringify(fail(null, -32600, "That request is too large.")),
+        {
+          status: 413,
+          headers: { "content-type": "application/json" },
+        },
+      );
+    const body = (() => {
+      try {
+        return JSON.parse(raw) as unknown;
+      } catch {
+        return undefined;
+      }
+    })();
+    if (Array.isArray(body) && body.length > MAX_BATCH)
+      return new Response(
+        JSON.stringify(fail(null, -32600, "That batch is too large.")),
+        {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        },
+      );
     if (body === undefined || body === null || typeof body !== "object")
       return new Response(
         JSON.stringify(fail(null, -32700, "That was not JSON.")),

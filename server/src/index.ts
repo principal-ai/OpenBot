@@ -243,6 +243,7 @@ import { createMemoryStore } from "./memory/store";
 import { offeredMemoryTools } from "./memory/tools";
 import { reportModelAvailability } from "./model-availability-check";
 import { createModelCatalogue } from "./model-catalogue";
+import { createOAuthStore } from "./oauth/store";
 import { createSignInNotifier, createSignInResumer } from "./passwords/resume";
 import { createSignInService } from "./passwords/service";
 import { createPasswordStore } from "./passwords/store";
@@ -1318,6 +1319,8 @@ if (composio) {
  * silent outage for this one.
  */
 const routineStore = createRoutineStore(database);
+const apiTokenStore = createApiTokenStore(database);
+const oauthStore = createOAuthStore(database, apiTokenStore);
 useRoutineTools(routineStore);
 // Routines is on from the start in every edition, for every Bot. See personal-defaults.ts.
 await ensureAlwaysOnApp(pluginStore, personalDefaultsDeps(database));
@@ -3387,7 +3390,7 @@ const app = createApp(
         ...(config.auth && !config.singleUser && !organizationAuth
           ? {
               apiTokens: {
-                store: createApiTokenStore(database),
+                store: apiTokenStore,
                 routines: routineStore,
                 proposals: createProposalStore(database),
                 person: (userId: string) => peopleStore.find(userId),
@@ -3410,7 +3413,11 @@ const app = createApp(
         twilio: deliveryProviders.sms,
         pushProjectId: deliveryProviders.pushProjectId,
       },
-      mcp: { trailsUrl: process.env.TRAILS_MCP_URL?.trim() || undefined },
+      mcp: {
+        trailsUrl: process.env.TRAILS_MCP_URL?.trim() || undefined,
+        publicUrl: config.publicUrl ?? undefined,
+        oauth: oauthStore,
+      },
       webhooks: {
         store: deliveryStore,
         router: deliveryRouter,
