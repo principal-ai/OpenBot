@@ -351,6 +351,7 @@ import { createLocalIntelligence } from "./sse-local-intelligence";
 import { PersistentAgentRunner } from "./sse-persistent-runner";
 import { startSseRetention } from "./sse-retention";
 import { createSseThreadStore } from "./sse-thread-store";
+import { subsystemModelTools } from "./subsystem-models/tools";
 import { createTaskRunner } from "./tasks/runner";
 import { createTaskStore } from "./tasks/store";
 import { createTaskTurn } from "./tasks/turn";
@@ -1968,6 +1969,11 @@ const loadToolsForActor =
       allowed: (owner) => proactiveEngine.allowed(owner),
       list: (owner) => proactiveStore.list(owner),
     }),
+    /*
+     * Held by every Bot: putting a subsystem model on the person's screen and walking them through
+     * it. Nothing runs here; a client draws it from the call. See the file.
+     */
+    ...subsystemModelTools(),
     ...(await grantedTools({
       store: pluginStore,
       botId,
