@@ -3480,11 +3480,28 @@ const app = createApp(
               review: {
                 ...reviewAccount,
                 userId: async () => {
-                  const [person] = await database
-                    .select({ id: users.id })
-                    .from(users)
-                    .where(sql`lower(${users.email}) = ${reviewAccount.email}`);
-                  return person?.id ?? null;
+                  const find = async () =>
+                    (
+                      await database
+                        .select({ id: users.id })
+                        .from(users)
+                        .where(
+                          sql`lower(${users.email}) = ${reviewAccount.email}`,
+                        )
+                    )[0]?.id ?? null;
+                  const existing = await find();
+                  if (existing) return existing;
+                  // Only reached after the configured address and password both matched. The
+                  // account exists because the admin configured it, so no Google sign-in is needed.
+                  await database
+                    .insert(users)
+                    .values({
+                      id: crypto.randomUUID(),
+                      email: reviewAccount.email,
+                      name: "Review account",
+                    })
+                    .onConflictDoNothing();
+                  return find();
                 },
               },
             }
