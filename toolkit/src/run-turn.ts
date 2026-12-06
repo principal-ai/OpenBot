@@ -93,6 +93,8 @@ export type TurnRunner = (input: {
   freshContext?: boolean;
   /** How many times the turn may stop to run tools. Absent: the engine's default. */
   maxToolSegments?: number;
+  /** How long this turn may take before it is stopped. Absent: the host's default, five minutes. */
+  turnTimeoutMs?: number;
   initiator?: AuditInitiator;
   signal?: AbortSignal;
   continuation?: {
@@ -791,13 +793,15 @@ export function createTurnRunner(options: {
     learningContainerForThread,
     toolsForTurn,
     components,
-    turnTimeoutMs = TURN_LIMITS.turnTimeoutMs,
+    turnTimeoutMs: defaultTurnTimeoutMs = TURN_LIMITS.turnTimeoutMs,
     lockTtlSeconds = TURN_LIMITS.lockTtlSeconds,
     heartbeatMs = TURN_LIMITS.heartbeatMs,
     abortGraceMs = TURN_LIMITS.abortGraceMs,
   } = options;
 
   return async (hostTurn) => {
+    // This turn's own limit, from the routine, else the host's.
+    const turnTimeoutMs = hostTurn.turnTimeoutMs ?? defaultTurnTimeoutMs;
     let {
       ownerUserId,
       routineId,

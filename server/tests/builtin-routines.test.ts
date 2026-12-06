@@ -314,6 +314,34 @@ describe("dispatch", () => {
     ).toBeNull();
   });
 
+  test("create_routine and update_routine pass a time limit, refuse a bad one, and clear it with null", async () => {
+    const calls = recordingTools();
+    await callTool(CONNECTION, "create_routine", {
+      instruction: "Make a trail.",
+      cron: "0 9 * * 1-5",
+      maxMinutes: 10,
+    });
+    const created = calls.find((call) => call.method === "create");
+    expect(created?.method === "create" && created.input.maxMinutes).toBe(10);
+
+    for (const bad of [0, 31, 2.5, "10"]) {
+      const refused = await callTool(CONNECTION, "create_routine", {
+        instruction: "Make a trail.",
+        cron: "0 9 * * 1-5",
+        maxMinutes: bad,
+      });
+      expect(refused.isError).toBe(true);
+      expect(refused.text).toContain("maxMinutes");
+    }
+
+    await callTool(CONNECTION, "update_routine", {
+      id: "routine_1",
+      maxMinutes: null,
+    });
+    const updated = calls.find((call) => call.method === "update");
+    expect(updated?.method === "update" && updated.patch.maxMinutes).toBeNull();
+  });
+
   test("create_routine answers in words, not in cron", async () => {
     recordingTools();
     const result = await callTool(CONNECTION, "create_routine", {

@@ -235,7 +235,8 @@ export async function workIn(
         ),
         gt(
           routineRuns.startedAt,
-          sql`now() - make_interval(secs => ${ROUTINE_IN_FLIGHT_MS / 1000})`,
+          // A routine given longer than the default stays "working" for twice its own limit.
+          sql`now() - make_interval(secs => greatest(${ROUTINE_IN_FLIGHT_MS / 1000}::double precision, 2 * 60 * coalesce(${routines.maxMinutes}, 0)))`,
         ),
         /*
          * Only the routine's latest run, the one the Routines page shows. A dispatch the server

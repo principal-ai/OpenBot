@@ -182,6 +182,13 @@ const TOOLS: readonly McpTool[] = Object.freeze([
           description:
             "True starts every firing from nothing, without the conversation so far; the reply is still posted into the conversation. Use it when the instruction holds everything the work needs.",
         },
+        maxMinutes: {
+          type: "integer",
+          minimum: 1,
+          maximum: 30,
+          description:
+            "How many minutes one firing may take before it is stopped. Omit it for the default of 5. Raise it for work that is long on purpose.",
+        },
         maxToolCalls: {
           type: "integer",
           minimum: 1,
@@ -264,6 +271,13 @@ const TOOLS: readonly McpTool[] = Object.freeze([
           type: "boolean",
           description:
             "True starts every firing from nothing, without the conversation so far; false continues the conversation.",
+        },
+        maxMinutes: {
+          type: ["integer", "null"],
+          minimum: 1,
+          maximum: 30,
+          description:
+            "How many minutes one firing may take before it is stopped. Null puts it back to the default of 5.",
         },
         maxToolCalls: {
           type: ["integer", "null"],
@@ -370,6 +384,18 @@ const toolCallLimit = (value: unknown): number | undefined =>
   (value as number) <= MAX_TOOL_CALLS_LIMIT
     ? (value as number)
     : undefined;
+
+/** The most minutes a routine may be given. The default is the turn engine's own five. */
+const MAX_MINUTES_LIMIT = 30;
+
+const minutesLimit = (value: unknown): number | undefined =>
+  Number.isInteger(value) &&
+  (value as number) >= 1 &&
+  (value as number) <= MAX_MINUTES_LIMIT
+    ? (value as number)
+    : undefined;
+
+const BAD_MINUTES = `maxMinutes is a whole number from 1 to ${MAX_MINUTES_LIMIT}.`;
 
 const BAD_TOOL_CALLS = `maxToolCalls is a whole number from 1 to ${MAX_TOOL_CALLS_LIMIT}.`;
 
@@ -639,6 +665,8 @@ export async function callTool(
       }
       if (args.maxToolCalls !== undefined && !toolCallLimit(args.maxToolCalls))
         return failure(BAD_TOOL_CALLS);
+      if (args.maxMinutes !== undefined && !minutesLimit(args.maxMinutes))
+        return failure(BAD_MINUTES);
       const cron = stringArg(args, "cron");
       if (!cron) {
         return failure(
@@ -665,6 +693,9 @@ export async function callTool(
         ...(args.freshContext === true ? { freshContext: true } : {}),
         ...(toolCallLimit(args.maxToolCalls)
           ? { maxToolCalls: toolCallLimit(args.maxToolCalls) }
+          : {}),
+        ...(minutesLimit(args.maxMinutes)
+          ? { maxMinutes: minutesLimit(args.maxMinutes) }
           : {}),
         // From the run, like the owner and the Bot: the conversation it was asked in.
         threadId: connection.threadId?.trim() || undefined,
@@ -704,6 +735,12 @@ export async function callTool(
         !toolCallLimit(args.maxToolCalls)
       )
         return failure(BAD_TOOL_CALLS);
+      if (
+        args.maxMinutes !== undefined &&
+        args.maxMinutes !== null &&
+        !minutesLimit(args.maxMinutes)
+      )
+        return failure(BAD_MINUTES);
       const patch: RoutinePatch = {};
       const title = stringArg(args, "title");
       if (title !== undefined) patch.title = title;
@@ -723,6 +760,9 @@ export async function callTool(
       if (args.maxToolCalls === null) patch.maxToolCalls = null;
       else if (toolCallLimit(args.maxToolCalls))
         patch.maxToolCalls = toolCallLimit(args.maxToolCalls);
+      if (args.maxMinutes === null) patch.maxMinutes = null;
+      else if (minutesLimit(args.maxMinutes))
+        patch.maxMinutes = minutesLimit(args.maxMinutes);
 
       // An empty patch is not a change, and sending it would answer "changed" having changed
       // nothing — which a model will report to somebody as done.

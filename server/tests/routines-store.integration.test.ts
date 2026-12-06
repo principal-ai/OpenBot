@@ -1415,6 +1415,40 @@ describe("reaping the runs the server never finished", () => {
     expect(byId.get(finished.runId)?.status).toBe("succeeded");
   });
 
+  test("waits twice a routine's own time limit when that is longer than the cutoff", async () => {
+    const { owner, routine } = await makeRoutine();
+    await store.update(owner.id, routine.id, { maxMinutes: 10 });
+    const slow = await store.insertRun(routine.id);
+    const dead = await store.insertRun(routine.id);
+    // 11 minutes is past the 10-minute cutoff but inside twice its own 10 minutes; 21 is past both.
+    await ageRun(slow.runId, 11 * 60_000);
+    await ageRun(dead.runId, 21 * 60_000);
+
+    await store.reapAbandonedRuns(
+      10 * 60_000,
+      "the server did not finish this run",
+    );
+
+    const rows = await database
+      .select()
+      .from(routineRuns)
+      .where(eq(routineRuns.routineId, routine.id));
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    expect(byId.get(slow.runId)?.status).toBeNull();
+    expect(byId.get(dead.runId)?.status).toBe("skipped");
+  });
+
+  test("a routine's time limit reaches the runner, and can be cleared", async () => {
+    const { owner, routine } = await makeRoutine("Make a trail.");
+    const { runId } = await store.insertRun(routine.id);
+
+    await store.update(owner.id, routine.id, { maxMinutes: 10 });
+    expect((await store.runContext(runId))?.maxMinutes).toBe(10);
+
+    await store.update(owner.id, routine.id, { maxMinutes: null });
+    expect((await store.runContext(runId))?.maxMinutes).toBeNull();
+  });
+
   test("caps the reason the same way finishRun does", async () => {
     const { routine } = await makeRoutine();
     const { runId } = await store.insertRun(routine.id);
@@ -1523,6 +1557,7 @@ describe("the runner's read of one firing", () => {
       instruction: "Post the standup summary.",
       freshContext: false,
       maxToolCalls: null,
+      maxMinutes: null,
     });
   });
 

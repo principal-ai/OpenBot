@@ -267,8 +267,9 @@ function harness(options: {
       : { lockTtlSeconds: options.lockTtlSeconds }),
   });
 
-  const run = () =>
+  const run = (turnTimeoutMs?: number) =>
     runTurn({
+      ...(turnTimeoutMs ? { turnTimeoutMs } : {}),
       ownerUserId: OWNER,
       routineId: ROUTINE_ID,
       agentId: AGENT_ID,
@@ -686,6 +687,31 @@ describe("the lock is released on every exit path", () => {
     expect(calls.cleaned).toEqual([
       { threadId: THREAD_ID, runId: calls.acquired[0]?.runId ?? "" },
     ]);
+  });
+
+  test("a turn's own time limit replaces the host's, longer or shorter", async () => {
+    // The host allows a minute, and the turn asks for 5 ms: it is stopped at 5 ms.
+    const short = harness({
+      drive: () => undefined,
+      turnTimeoutMs: 60_000,
+      abortGraceMs: 5,
+    });
+    const started = Date.now();
+    await expect(short.run(5)).rejects.toThrow("could not be stopped");
+    expect(Date.now() - started).toBeLessThan(5_000);
+
+    // The host allows 5 ms, and the turn asks for a minute: a turn that finishes in 20 ms is not cut.
+    const long = harness({
+      // Answers after 20 ms, which the host's 5 ms would have cut short.
+      drive: (context) => {
+        setTimeout(() => answers(context), 20);
+      },
+      turnTimeoutMs: 5,
+      abortGraceMs: 5,
+    });
+    await expect(long.run(60_000)).resolves.toMatchObject({
+      replyText: "Three things happened.",
+    });
   });
 
   test("when a heartbeat renew is refused as a conflict", async () => {

@@ -163,6 +163,12 @@ export const routines = pgTable(
      * default of the turn engine. Raised for a routine whose work is long on purpose.
      */
     maxToolCalls: integer("max_tool_calls"),
+    /**
+     * How many minutes a firing may take before it is stopped. Null: the turn engine's default of
+     * five. Raised for a routine whose work is long on purpose; the sweep waits twice as long
+     * before it treats such a run as abandoned.
+     */
+    maxMinutes: integer("max_minutes"),
     /** The sweep's read target. Recomputed on every write and CAS-advanced by the sweep. */
     nextRunAt: timestamp("next_run_at", { withTimezone: true }).notNull(),
     /**

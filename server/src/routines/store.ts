@@ -212,6 +212,8 @@ export type RoutineInput = {
   freshContext?: boolean;
   /** How many tool rounds a firing may take, as `routines.maxToolCalls`. Absent: the engine's default. */
   maxToolCalls?: number;
+  /** How many minutes a firing may take, as `routines.maxMinutes`. Absent: the engine's default. */
+  maxMinutes?: number;
 };
 
 /**
@@ -237,6 +239,8 @@ export type RoutineRunContext = {
   freshContext?: boolean;
   /** How many tool rounds this firing may take. Null or absent: the engine's default. See `routines.maxToolCalls`. */
   maxToolCalls?: number | null;
+  /** How many minutes this firing may take. Null or absent: the engine's default. See `routines.maxMinutes`. */
+  maxMinutes?: number | null;
 };
 
 /** One row of a routine's run history. `status: null` is a run still in flight. */
@@ -262,6 +266,8 @@ export type RoutinePatch = Partial<{
   freshContext: boolean;
   /** Null puts it back to the engine's default. */
   maxToolCalls: number | null;
+  /** Null puts it back to the engine's default. */
+  maxMinutes: number | null;
 }>;
 
 export type RoutineStore = {
@@ -858,6 +864,7 @@ export function createRoutineStore(database: Database): RoutineStore {
         values.freshContext = patch.freshContext;
       if (patch.maxToolCalls !== undefined)
         values.maxToolCalls = patch.maxToolCalls;
+      if (patch.maxMinutes !== undefined) values.maxMinutes = patch.maxMinutes;
 
       const enabling = patch.enabled === true && !existing.enabled;
       // The goal it will record after this write: the patch's, or the one it already has.
@@ -1081,6 +1088,7 @@ export function createRoutineStore(database: Database): RoutineStore {
               nextRunAt,
               freshContext: input.freshContext === true,
               maxToolCalls: input.maxToolCalls ?? null,
+              maxMinutes: input.maxMinutes ?? null,
             })
             .returning();
         },
@@ -1418,6 +1426,7 @@ export function createRoutineStore(database: Database): RoutineStore {
           enabled: routines.enabled,
           freshContext: routines.freshContext,
           maxToolCalls: routines.maxToolCalls,
+          maxMinutes: routines.maxMinutes,
         })
         .from(routineRuns)
         .innerJoin(routines, eq(routines.id, routineRuns.routineId))
@@ -1500,9 +1509,13 @@ export function createRoutineStore(database: Database): RoutineStore {
         .where(
           and(
             isNull(routineRuns.status),
+            /*
+             * Twice the routine's own time limit when that is longer than the default cutoff, so a
+             * routine given thirty minutes is not closed out from under a turn that is still running.
+             */
             lte(
               routineRuns.startedAt,
-              sql`now() - (${olderThanMs} * interval '1 millisecond')`,
+              sql`now() - (greatest(${olderThanMs}::bigint, 2 * 60000 * coalesce((select ${routines.maxMinutes} from ${routines} where ${routines.id} = ${routineRuns.routineId}), 0)) * interval '1 millisecond')`,
             ),
           ),
         )

@@ -96,6 +96,7 @@ export function createRoutineRunner(options: {
       source,
       freshContext,
       maxToolCalls,
+      maxMinutes,
     } = context;
     // Everything below is done AS the owner: their channel, their thread, their grants.
     const owner: AgentActor = { id: ownerUserId, role: "user" };
@@ -178,6 +179,7 @@ export function createRoutineRunner(options: {
           instruction,
           ...(freshContext ? { freshContext } : {}),
           ...(maxToolCalls ? { maxToolSegments: maxToolCalls } : {}),
+          ...(maxMinutes ? { turnTimeoutMs: maxMinutes * 60_000 } : {}),
         }));
       } catch (error) {
         if (error instanceof HeadlessToolSuspension) {

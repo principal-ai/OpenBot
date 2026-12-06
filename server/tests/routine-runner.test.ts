@@ -221,9 +221,14 @@ describe("createRoutineRunner", () => {
     await limited.runner.run(RUN_ID);
     expect(limited.recorded.turns[0]?.maxToolSegments).toBe(60);
 
+    const timed = harness({ context: { ...CONTEXT, maxMinutes: 10 } });
+    await timed.runner.run(RUN_ID);
+    expect(timed.recorded.turns[0]?.turnTimeoutMs).toBe(600_000);
+
     const plain = harness({ context: { ...CONTEXT, maxToolCalls: null } });
     await plain.runner.run(RUN_ID);
     expect(plain.recorded.turns[0]).not.toHaveProperty("maxToolSegments");
+    expect(plain.recorded.turns[0]).not.toHaveProperty("turnTimeoutMs");
   });
 
   test("records a thrown turn as a failure carrying its message", async () => {
