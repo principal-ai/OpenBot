@@ -28,6 +28,10 @@ Only these. Do nothing for any other repository.
 - anomalyco/opencode
 - CopilotKit/openbot
 - backnotprop/plannotator
+- django/django
+- vercel/next.js
+- home-assistant/core
+- rails/rails
 
 ### Set up (once per conversation)
 
