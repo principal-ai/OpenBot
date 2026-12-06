@@ -27,6 +27,7 @@ Only these. Do nothing for any other repository.
 - earendil-works/pi
 - anomalyco/opencode
 - CopilotKit/openbot
+- backnotprop/plannotator
 
 ### Set up (once per conversation)
 
