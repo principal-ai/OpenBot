@@ -192,6 +192,11 @@ export const modelCalls = pgTable(
     reasoningTokens: integer("reasoning_tokens"),
     finishReason: text("finish_reason").notNull(),
     toolCalls: integer("tool_calls").notNull().default(0),
+    /** The tools asked for, in order: [{ name, input }], the input cut to its first 200 characters. */
+    tools: jsonb("tools")
+      .$type<{ name: string; input: string }[]>()
+      .notNull()
+      .default([]),
     durationMs: integer("duration_ms").notNull(),
     createdAt: createdAt(),
   },

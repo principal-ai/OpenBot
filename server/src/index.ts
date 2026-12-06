@@ -1370,6 +1370,7 @@ useModelCallSink((call) => {
       reasoningTokens: call.reasoningTokens,
       finishReason: call.finishReason,
       toolCalls: call.toolCalls,
+      tools: call.tools,
       durationMs: call.durationMs,
     })
     .catch((error) =>

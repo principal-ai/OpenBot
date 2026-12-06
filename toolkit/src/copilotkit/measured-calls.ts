@@ -27,7 +27,27 @@ export type ModelCall = {
   finishReason: string;
   /** How many tools the model asked for in this call. */
   toolCalls: number;
+  /**
+   * Which tools, in the order asked, each with the start of its input. The name is kept as the
+   * model wrote it, whether or not OpenBot knows the tool: a call that is not listed cannot be
+   * explained later.
+   */
+  tools: ToolAsked[];
   durationMs: number;
+};
+
+/** One tool the model asked for. `input` is cut short: it says what was asked, not everything. */
+export type ToolAsked = { name: string; input: string };
+
+const INPUT_PREVIEW = 200;
+
+const asked = (name: string, input: unknown): ToolAsked => {
+  const text = typeof input === "string" ? input : JSON.stringify(input ?? "");
+  return {
+    name,
+    input:
+      text.length > INPUT_PREVIEW ? `${text.slice(0, INPUT_PREVIEW)}…` : text,
+  };
 };
 
 type Usage = GenerateResult["usage"];
@@ -39,7 +59,7 @@ function callOf(
   inner: Model,
   usage: Usage | undefined,
   finishReason: string,
-  toolCalls: number,
+  tools: ToolAsked[],
   startedAt: number,
 ): ModelCall {
   return {
@@ -51,7 +71,8 @@ function callOf(
     outputTokens: count(usage?.outputTokens.total),
     reasoningTokens: count(usage?.outputTokens.reasoning),
     finishReason,
-    toolCalls,
+    toolCalls: tools.length,
+    tools,
     durationMs: Math.round(performance.now() - startedAt),
   };
 }
@@ -97,14 +118,15 @@ export function measureCalls(
   const doStream = async (options: CallOptions): Promise<StreamResult> => {
     const startedAt = performance.now();
     const result = await inner.doStream(options);
-    let toolCalls = 0;
+    const tools: ToolAsked[] = [];
     let said = false;
     return {
       ...result,
       stream: result.stream.pipeThrough(
         new TransformStream<Part, Part>({
           transform(part, controller) {
-            if (part.type === "tool-call") toolCalls += 1;
+            if (part.type === "tool-call")
+              tools.push(asked(part.toolName, part.input));
             if (part.type === "finish" && !said) {
               said = true;
               say(
@@ -112,7 +134,7 @@ export function measureCalls(
                   inner,
                   part.usage,
                   part.finishReason.unified,
-                  toolCalls,
+                  tools,
                   startedAt,
                 ),
               );
@@ -132,7 +154,9 @@ export function measureCalls(
         inner,
         result.usage,
         result.finishReason.unified,
-        result.content.filter((part) => part.type === "tool-call").length,
+        result.content.flatMap((part) =>
+          part.type === "tool-call" ? [asked(part.toolName, part.input)] : [],
+        ),
         startedAt,
       ),
     );

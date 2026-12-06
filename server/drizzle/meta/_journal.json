@@ -694,6 +694,13 @@
       "when": 1796532612733,
       "tag": "0098_routine_fresh_context",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796570290063,
+      "tag": "0099_model_call_tools",
+      "breakpoints": true
     }
   ]
 }

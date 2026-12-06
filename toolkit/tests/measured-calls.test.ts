@@ -21,7 +21,10 @@ function fake(parts: Record<string, unknown>[]) {
     modelId: "fake-model",
     supportedUrls: {},
     doGenerate: async () => ({
-      content: [{ type: "tool-call" }, { type: "text", text: "hi" }],
+      content: [
+        { type: "tool-call", toolName: "read_file", input: '{"path":"a"}' },
+        { type: "text", text: "hi" },
+      ],
       finishReason: { unified: "tool-calls", raw: "tool_use" },
       usage,
       warnings: [],
@@ -52,8 +55,18 @@ test("a streamed call reports the provider's own counts, and the stream passes o
   const model = wrapped(
     [
       { type: "stream-start", warnings: [] },
-      { type: "tool-call", toolCallId: "a" },
-      { type: "tool-call", toolCallId: "b" },
+      {
+        type: "tool-call",
+        toolCallId: "a",
+        toolName: "search_tools",
+        input: '{"q":"trails"}',
+      },
+      {
+        type: "tool-call",
+        toolCallId: "b",
+        toolName: "list_trails",
+        input: "x".repeat(500),
+      },
       finish,
     ],
     (call: unknown) => seen.push(call),
@@ -78,13 +91,24 @@ test("a streamed call reports the provider's own counts, and the stream passes o
     finishReason: "tool-calls",
     toolCalls: 2,
   });
+  const tools = (seen[0] as { tools: { name: string; input: string }[] }).tools;
+  expect(tools.map((tool) => tool.name)).toEqual([
+    "search_tools",
+    "list_trails",
+  ]);
+  expect(tools[0]?.input).toBe('{"q":"trails"}');
+  expect(tools[1]?.input).toHaveLength(201);
 });
 
 test("a plain call reports too, and a count the provider left out is null, not zero", async () => {
   const seen: { inputTokens: number | null; toolCalls: number }[] = [];
   const model = wrapped([], (call: never) => seen.push(call));
   await model.doGenerate({});
-  expect(seen[0]).toMatchObject({ inputTokens: 1200, toolCalls: 1 });
+  expect(seen[0]).toMatchObject({
+    inputTokens: 1200,
+    toolCalls: 1,
+    tools: [{ name: "read_file", input: '{"path":"a"}' }],
+  });
 
   const bare = wrapped(
     [
