@@ -59,6 +59,9 @@ it, and do not paste it into a message.
    git diff HEAD~1 HEAD
    ```
    Read the diff and the surrounding code. Do not guess from the title.
+   `--repo` is always the folder you cloned into (`<repo>`, for example `openbot`), never `org/name`. Run
+   `build`, `check` and `reanchor` from `/workspace/trails`, the folder that holds it. You do not need to read
+   `trails.js` to learn this or anything else about the tool: its errors and `bun trails.js` say all there is.
 5. Write `spec.json`:
    ```json
    {
