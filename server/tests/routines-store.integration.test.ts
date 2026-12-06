@@ -1309,6 +1309,46 @@ describe("opening and closing a run", () => {
     expect(finished?.error).toBeNull();
   });
 
+  test("a finished run sums the model calls made inside it, and not the ones outside", async () => {
+    const { routine } = await makeRoutine();
+    const { runId } = await store.insertRun(routine.id);
+    const call = (_label: string, routineId: string, input: number) =>
+      database.execute(sql`
+        insert into model_calls (id, agent_id, thread_id, run_id, initiator_kind, initiator_id, provider, model, input_tokens, cache_read_tokens, output_tokens, reasoning_tokens, finish_reason, duration_ms)
+        values (gen_random_uuid(), 'a', 't', 'r', 'routine', ${routineId}, 'p', 'm', ${input}, ${input - 10}, 5, 2, 'stop', 1)`);
+    await call(`${runId}_a`, routine.id, 100);
+    await call(`${runId}_b`, routine.id, 200);
+    await call(`${runId}_other`, "routine_someone_else", 999);
+
+    await store.finishRun(runId, "succeeded");
+    // Closing twice must not change what the first close recorded.
+    await call(`${runId}_late`, routine.id, 50);
+    await store.finishRun(runId, "succeeded");
+
+    const [row] = await database
+      .select({ usage: routineRuns.usage })
+      .from(routineRuns)
+      .where(eq(routineRuns.id, runId));
+    expect(row?.usage).toEqual({
+      calls: 2,
+      inputTokens: 300,
+      cachedTokens: 280,
+      outputTokens: 10,
+      reasoningTokens: 4,
+    });
+  });
+
+  test("a run that made no calls has no usage", async () => {
+    const { routine } = await makeRoutine();
+    const { runId } = await store.insertRun(routine.id);
+    await store.finishRun(runId, "skipped", "paused");
+    const [row] = await database
+      .select({ usage: routineRuns.usage })
+      .from(routineRuns)
+      .where(eq(routineRuns.id, runId));
+    expect(row?.usage).toBeNull();
+  });
+
   test("caps a long error rather than storing whatever a failure produced", async () => {
     const { routine } = await makeRoutine();
     const { runId } = await store.insertRun(routine.id);

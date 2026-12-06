@@ -203,6 +203,14 @@ export const routineSweeps = pgTable("routine_sweeps", {
 });
 
 /** One row per firing, which is what the page's "last ran" and the fatigue rule read. */
+export type RunUsage = {
+  calls: number;
+  inputTokens: number;
+  cachedTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+};
+
 export const routineRuns = pgTable(
   "routine_runs",
   {
@@ -219,6 +227,13 @@ export const routineRuns = pgTable(
     waiting: jsonb("waiting").$type<Record<string, unknown>>(),
     /** The refusal or the throw, capped like audit payloads. Never shown raw to a person. */
     error: text("error"),
+    /**
+     * What the run's model calls added up to, written when the run closes: calls, input, cached
+     * input (a part of input, not on top of it), output and reasoning tokens. Tokens and not
+     * dollars, because a price changes and the tokens do not. Null on a run that never closed, and
+     * on one that made no calls.
+     */
+    usage: jsonb("usage").$type<RunUsage>(),
     /** What started this run: its schedule, a person pressing Run now, or an event trigger. */
     source: text("source")
       .$type<"schedule" | "run_now" | "trigger">()

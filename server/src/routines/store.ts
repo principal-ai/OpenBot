@@ -386,6 +386,29 @@ export type RoutineStore = {
 
 type RoutineRow = typeof routines.$inferSelect;
 
+/**
+ * The run's model calls, summed. A call is matched to the run by its routine and the run's own
+ * window (the `run_id` on a call is the chat run, not the routine's), so two runs of one routine
+ * that overlap would share calls; the routine's lock keeps that to the rows a restart left behind.
+ * Null when it made none.
+ */
+function runUsage(runId: string) {
+  return sql`(
+    select jsonb_build_object(
+      'calls', count(*),
+      'inputTokens', coalesce(sum(m.input_tokens), 0),
+      'cachedTokens', coalesce(sum(m.cache_read_tokens), 0),
+      'outputTokens', coalesce(sum(m.output_tokens), 0),
+      'reasoningTokens', coalesce(sum(m.reasoning_tokens), 0)
+    )
+    from model_calls m
+    where m.initiator_id = ${routineRuns.routineId}
+      and m.created_at >= ${routineRuns.startedAt}
+      and m.created_at <= now()
+    having count(*) > 0
+  )`;
+}
+
 /** What drizzle hands the callback of `database.transaction`. */
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -1454,6 +1477,7 @@ export function createRoutineStore(database: Database): RoutineStore {
           ...(waiting ? { waiting } : {}),
           // The database's clock closes the row, the same as it opened it.
           finishedAt: sql`now()`,
+          usage: runUsage(runId),
           // Left alone rather than nulled when there was no error, so finishing a run twice cannot
           // erase what the first finish recorded — and the `status is null` guard below is what
           // makes that true.
