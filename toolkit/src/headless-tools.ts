@@ -77,7 +77,8 @@ export class HeadlessToolSuspension extends Error {
   }
 }
 
-const MAX_TOOL_SEGMENTS = 30;
+/** How many times one headless turn may stop to run tools before it is cut off as runaway. */
+export const MAX_TOOL_SEGMENTS = 30;
 
 /**
  * Executes AG-UI client tools inside the Intelligence run. Backend results are
@@ -87,6 +88,7 @@ export class HeadlessToolsMiddleware extends Middleware {
   constructor(
     private readonly tools: HeadlessTool[],
     private readonly initiator?: AuditInitiator,
+    private readonly maxSegments: number = MAX_TOOL_SEGMENTS,
   ) {
     super();
     const names = tools.map((tool) => tool.definition.name);
@@ -122,7 +124,7 @@ export class HeadlessToolsMiddleware extends Middleware {
               .map((tool) => tool.definition),
           ],
         };
-        for (let segment = 0; segment <= MAX_TOOL_SEGMENTS; segment += 1) {
+        for (let segment = 0; segment <= this.maxSegments; segment += 1) {
           if (subscriber.closed) return;
           const historical = new Set(
             request.messages.flatMap((message) =>
@@ -218,7 +220,7 @@ export class HeadlessToolsMiddleware extends Middleware {
             subscriber.next(terminal);
             return;
           }
-          if (segment === MAX_TOOL_SEGMENTS)
+          if (segment === this.maxSegments)
             throw new Error(
               "The headless tool continuation limit was reached.",
             );

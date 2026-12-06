@@ -91,6 +91,8 @@ export type TurnRunner = (input: {
    * needs nothing the earlier firings said.
    */
   freshContext?: boolean;
+  /** How many times the turn may stop to run tools. Absent: the engine's default. */
+  maxToolSegments?: number;
   initiator?: AuditInitiator;
   signal?: AbortSignal;
   continuation?: {
@@ -784,6 +786,7 @@ export function createTurnRunner(options: {
       threadId,
       instruction,
       freshContext,
+      maxToolSegments,
       initiator: suppliedInitiator,
       continuation,
       signal,
@@ -938,7 +941,9 @@ export function createTurnRunner(options: {
       })) ?? []),
     ];
     if (headlessTools.length > 0)
-      agent.use(new HeadlessToolsMiddleware(headlessTools, initiator));
+      agent.use(
+        new HeadlessToolsMiddleware(headlessTools, initiator, maxToolSegments),
+      );
     if (signal?.aborted) throw new Error("The headless turn was cancelled.");
 
     let input = turnInput({

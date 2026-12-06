@@ -182,6 +182,13 @@ const TOOLS: readonly McpTool[] = Object.freeze([
           description:
             "True starts every firing from nothing, without the conversation so far; the reply is still posted into the conversation. Use it when the instruction holds everything the work needs.",
         },
+        maxToolCalls: {
+          type: "integer",
+          minimum: 1,
+          maximum: 200,
+          description:
+            "How many rounds of tool calls one firing may take before it is cut off as runaway. Omit it for the default of 30. Raise it for work that is long on purpose.",
+        },
       },
       required: ["instruction", "cron"],
     },
@@ -257,6 +264,13 @@ const TOOLS: readonly McpTool[] = Object.freeze([
           type: "boolean",
           description:
             "True starts every firing from nothing, without the conversation so far; false continues the conversation.",
+        },
+        maxToolCalls: {
+          type: ["integer", "null"],
+          minimum: 1,
+          maximum: 200,
+          description:
+            "How many rounds of tool calls one firing may take before it is cut off as runaway. Null puts it back to the default of 30.",
         },
       },
       required: ["id"],
@@ -346,6 +360,18 @@ function stringArg(
   const value = args[key];
   return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
+
+/** The most tool rounds a routine may be given. The default is the turn engine's own. */
+const MAX_TOOL_CALLS_LIMIT = 200;
+
+const toolCallLimit = (value: unknown): number | undefined =>
+  Number.isInteger(value) &&
+  (value as number) >= 1 &&
+  (value as number) <= MAX_TOOL_CALLS_LIMIT
+    ? (value as number)
+    : undefined;
+
+const BAD_TOOL_CALLS = `maxToolCalls is a whole number from 1 to ${MAX_TOOL_CALLS_LIMIT}.`;
 
 /**
  * The target conversation as the person would recognise it: by the title the sidebar shows, since
@@ -611,6 +637,8 @@ export async function callTool(
       if (!instruction) {
         return failure("A routine needs an instruction to carry out.");
       }
+      if (args.maxToolCalls !== undefined && !toolCallLimit(args.maxToolCalls))
+        return failure(BAD_TOOL_CALLS);
       const cron = stringArg(args, "cron");
       if (!cron) {
         return failure(
@@ -635,6 +663,9 @@ export async function callTool(
           runTimeZone(currentApprovalContext()?.forwardedProps),
         channelId: stringArg(args, "channelId"),
         ...(args.freshContext === true ? { freshContext: true } : {}),
+        ...(toolCallLimit(args.maxToolCalls)
+          ? { maxToolCalls: toolCallLimit(args.maxToolCalls) }
+          : {}),
         // From the run, like the owner and the Bot: the conversation it was asked in.
         threadId: connection.threadId?.trim() || undefined,
       });
@@ -667,6 +698,12 @@ export async function callTool(
           "Say which routine to change, by the id from list_routines.",
         );
       }
+      if (
+        args.maxToolCalls !== undefined &&
+        args.maxToolCalls !== null &&
+        !toolCallLimit(args.maxToolCalls)
+      )
+        return failure(BAD_TOOL_CALLS);
       const patch: RoutinePatch = {};
       const title = stringArg(args, "title");
       if (title !== undefined) patch.title = title;
@@ -683,6 +720,9 @@ export async function callTool(
       if (typeof args.enabled === "boolean") patch.enabled = args.enabled;
       if (typeof args.freshContext === "boolean")
         patch.freshContext = args.freshContext;
+      if (args.maxToolCalls === null) patch.maxToolCalls = null;
+      else if (toolCallLimit(args.maxToolCalls))
+        patch.maxToolCalls = toolCallLimit(args.maxToolCalls);
 
       // An empty patch is not a change, and sending it would answer "changed" having changed
       // nothing — which a model will report to somebody as done.

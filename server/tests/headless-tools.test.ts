@@ -151,6 +151,7 @@ function turnHarness(
         ReturnType<typeof createTurnRunner>
       >[0]["continuation"],
       freshContext?: boolean,
+      maxToolSegments?: number,
     ) =>
       run({
         ownerUserId: "owner",
@@ -160,6 +161,7 @@ function turnHarness(
         instruction: "Inspect the browser",
         continuation,
         ...(freshContext ? { freshContext } : {}),
+        ...(maxToolSegments ? { maxToolSegments } : {}),
       }),
   };
 }
@@ -1238,5 +1240,41 @@ describe("a routine that starts each firing from nothing", () => {
     const fresh = turnHarness(remote.agent, async () => []);
     await fresh.run(undefined, true);
     expect(fresh.historyReads).toHaveLength(0);
+  });
+});
+
+describe("how many times a turn may stop to run tools", () => {
+  const askingFor = (rounds: number) =>
+    remoteTurn((input, index) =>
+      lifecycle(
+        input,
+        index < rounds
+          ? toolCall(definition.name, "{}", `call-${index}`)
+          : reply("Done."),
+      ),
+    );
+  const quickTool = async () => [
+    { definition, execute: async () => ({ ok: true }) },
+  ];
+
+  test("stops at 30 unless the turn is given more, and says so", async () => {
+    const stopped = turnHarness(askingFor(40).agent, quickTool);
+    await expect(stopped.run()).rejects.toThrow(
+      "The headless tool continuation limit was reached.",
+    );
+  });
+
+  test("a turn given a larger limit goes on, and a smaller one stops sooner", async () => {
+    const longer = askingFor(35);
+    await expect(
+      turnHarness(longer.agent, quickTool).run(undefined, false, 60),
+    ).resolves.toEqual({ replyText: "Done." });
+    expect(longer.requests).toHaveLength(36);
+
+    const shorter = askingFor(10);
+    await expect(
+      turnHarness(shorter.agent, quickTool).run(undefined, false, 3),
+    ).rejects.toThrow("The headless tool continuation limit was reached.");
+    expect(shorter.requests).toHaveLength(4);
   });
 });

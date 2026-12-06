@@ -284,6 +284,36 @@ describe("dispatch", () => {
     });
   });
 
+  test("create_routine and update_routine pass a tool-round limit, refuse a bad one, and clear it with null", async () => {
+    const calls = recordingTools();
+    await callTool(CONNECTION, "create_routine", {
+      instruction: "Make a trail.",
+      cron: "0 9 * * 1-5",
+      maxToolCalls: 60,
+    });
+    const created = calls.find((call) => call.method === "create");
+    expect(created?.method === "create" && created.input.maxToolCalls).toBe(60);
+
+    for (const bad of [0, 201, 2.5, "60"]) {
+      const refused = await callTool(CONNECTION, "create_routine", {
+        instruction: "Make a trail.",
+        cron: "0 9 * * 1-5",
+        maxToolCalls: bad,
+      });
+      expect(refused.isError).toBe(true);
+      expect(refused.text).toContain("maxToolCalls");
+    }
+
+    await callTool(CONNECTION, "update_routine", {
+      id: "routine_1",
+      maxToolCalls: null,
+    });
+    const updated = calls.find((call) => call.method === "update");
+    expect(
+      updated?.method === "update" && updated.patch.maxToolCalls,
+    ).toBeNull();
+  });
+
   test("create_routine answers in words, not in cron", async () => {
     recordingTools();
     const result = await callTool(CONNECTION, "create_routine", {

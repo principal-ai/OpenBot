@@ -1522,6 +1522,7 @@ describe("the runner's read of one firing", () => {
       enabled: true,
       instruction: "Post the standup summary.",
       freshContext: false,
+      maxToolCalls: null,
     });
   });
 
@@ -1536,6 +1537,17 @@ describe("the runner's read of one firing", () => {
 
     await store.update(owner.id, routine.id, { freshContext: false });
     expect((await store.runContext(runId))?.freshContext).toBe(false);
+  });
+
+  test("a routine's tool-round limit reaches the runner, and can be cleared", async () => {
+    const { owner, routine } = await makeRoutine("Make a trail.");
+    const { runId } = await store.insertRun(routine.id);
+
+    await store.update(owner.id, routine.id, { maxToolCalls: 80 });
+    expect((await store.runContext(runId))?.maxToolCalls).toBe(80);
+
+    await store.update(owner.id, routine.id, { maxToolCalls: null });
+    expect((await store.runContext(runId))?.maxToolCalls).toBeNull();
   });
 
   test("a run id nothing wrote reads as no firing", async () => {

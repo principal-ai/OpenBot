@@ -210,6 +210,8 @@ export type RoutineInput = {
   timezone?: string;
   /** Start every firing from nothing, as `routines.freshContext`. Absent: it continues the conversation. */
   freshContext?: boolean;
+  /** How many tool rounds a firing may take, as `routines.maxToolCalls`. Absent: the engine's default. */
+  maxToolCalls?: number;
 };
 
 /**
@@ -233,6 +235,8 @@ export type RoutineRunContext = {
   enabled?: boolean;
   /** Whether this firing starts from nothing instead of from the conversation. See `routines.freshContext`. */
   freshContext?: boolean;
+  /** How many tool rounds this firing may take. Null or absent: the engine's default. See `routines.maxToolCalls`. */
+  maxToolCalls?: number | null;
 };
 
 /** One row of a routine's run history. `status: null` is a run still in flight. */
@@ -256,6 +260,8 @@ export type RoutinePatch = Partial<{
   channelId: string;
   enabled: boolean;
   freshContext: boolean;
+  /** Null puts it back to the engine's default. */
+  maxToolCalls: number | null;
 }>;
 
 export type RoutineStore = {
@@ -850,6 +856,8 @@ export function createRoutineStore(database: Database): RoutineStore {
       if (patch.enabled !== undefined) values.enabled = patch.enabled;
       if (patch.freshContext !== undefined)
         values.freshContext = patch.freshContext;
+      if (patch.maxToolCalls !== undefined)
+        values.maxToolCalls = patch.maxToolCalls;
 
       const enabling = patch.enabled === true && !existing.enabled;
       // The goal it will record after this write: the patch's, or the one it already has.
@@ -1072,6 +1080,7 @@ export function createRoutineStore(database: Database): RoutineStore {
               timezone,
               nextRunAt,
               freshContext: input.freshContext === true,
+              maxToolCalls: input.maxToolCalls ?? null,
             })
             .returning();
         },
@@ -1408,6 +1417,7 @@ export function createRoutineStore(database: Database): RoutineStore {
           instruction: routines.instruction,
           enabled: routines.enabled,
           freshContext: routines.freshContext,
+          maxToolCalls: routines.maxToolCalls,
         })
         .from(routineRuns)
         .innerJoin(routines, eq(routines.id, routineRuns.routineId))

@@ -216,6 +216,16 @@ describe("createRoutineRunner", () => {
     expect(continuing.recorded.turns[0]).not.toHaveProperty("freshContext");
   });
 
+  test("hands a routine's tool-round limit to its turn, and a routine without one nothing", async () => {
+    const limited = harness({ context: { ...CONTEXT, maxToolCalls: 60 } });
+    await limited.runner.run(RUN_ID);
+    expect(limited.recorded.turns[0]?.maxToolSegments).toBe(60);
+
+    const plain = harness({ context: { ...CONTEXT, maxToolCalls: null } });
+    await plain.runner.run(RUN_ID);
+    expect(plain.recorded.turns[0]).not.toHaveProperty("maxToolSegments");
+  });
+
   test("records a thrown turn as a failure carrying its message", async () => {
     const { runner, recorded } = harness({
       runTurn: throwingTurn,

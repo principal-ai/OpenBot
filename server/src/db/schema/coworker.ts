@@ -7,6 +7,7 @@
 import {
   boolean,
   index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
@@ -157,6 +158,11 @@ export const routines = pgTable(
      * the outside world, so reading every earlier firing again is cost with no use.
      */
     freshContext: boolean("fresh_context").notNull().default(false),
+    /**
+     * How many times a firing may stop to run tools before it is cut off as runaway. Null: the
+     * default of the turn engine. Raised for a routine whose work is long on purpose.
+     */
+    maxToolCalls: integer("max_tool_calls"),
     /** The sweep's read target. Recomputed on every write and CAS-advanced by the sweep. */
     nextRunAt: timestamp("next_run_at", { withTimezone: true }).notNull(),
     /**
