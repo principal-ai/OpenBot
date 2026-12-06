@@ -596,6 +596,9 @@ export type TurnOutcome =
   /** The run finished and said nothing. */
   | { kind: "empty" };
 
+/** The name of the error that says a run could not be stopped, which a stop must not hide. */
+const BACKSTOP_ERROR = "TurnBackstopError";
+
 /** Everything a finished run left behind, which is all {@link settle} decides from. */
 export type TurnEvidence = {
   /** Set when the run's own promise rejected; wrapped because the rejection itself may be anything. */
@@ -625,6 +628,22 @@ export type TurnEvidence = {
  * anything" would be a lie about a turn that in fact stopped to ask a question.
  */
 export function settle(evidence: TurnEvidence): TurnOutcome {
+  /*
+   * A failure that came AFTER the deadline stopped the run is the stop's own doing: aborting the
+   * stream ends it without a terminal event, which the headless tools report as "The Bot stopped
+   * before it finished answering". Read as a failure, a routine that simply ran out of time looked
+   * like a Bot that broke. The one failure that still wins is the backstop's, which says the run
+   * could not be stopped at all.
+   */
+  if (
+    evidence.failed &&
+    evidence.stopped &&
+    !(
+      evidence.failed.error instanceof Error &&
+      evidence.failed.error.name === BACKSTOP_ERROR
+    )
+  )
+    return { kind: "timedOut" };
   if (evidence.failed) return { kind: "failed", error: evidence.failed.error };
   if (evidence.heartbeatError !== undefined)
     return { kind: "lockLost", error: evidence.heartbeatError };
@@ -1158,11 +1177,11 @@ export function createTurnRunner(options: {
         }, turnTimeoutMs);
         deadline.unref?.();
         backstop = setTimeout(() => {
-          reject(
-            new Error(
-              `The routine's turn did not finish within ${Math.round(turnTimeoutMs / 1000)}s and could not be stopped.`,
-            ),
+          const stuck = new Error(
+            `The routine's turn did not finish within ${Math.round(turnTimeoutMs / 1000)}s and could not be stopped.`,
           );
+          stuck.name = BACKSTOP_ERROR;
+          reject(stuck);
         }, turnTimeoutMs + abortGraceMs);
         backstop.unref?.();
       });

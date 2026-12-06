@@ -73,11 +73,10 @@ describe("settle", () => {
   const lost = new Error("lock lost");
   const ladder: [string, TurnEvidence, string][] = [
     [
-      "a failure that escaped the run outranks everything",
+      "a failure that escaped the run outranks a lost lock, a waiting and a reply",
       evidence({
         failed: { error: failure },
         heartbeatError: lost,
-        stopped: true,
         waiting,
         added: [REPLY],
       }),
@@ -129,6 +128,29 @@ describe("settle", () => {
       expect(settle(input).kind).toBe(kind);
     });
   }
+
+  test("a failure that follows the deadline's stop is a timeout, not a broken Bot", () => {
+    // Aborting the stream ends it with no terminal event, which the headless tools turn into
+    // "The Bot stopped before it finished answering". The run only ran out of time.
+    expect(
+      settle(
+        evidence({
+          stopped: true,
+          failed: {
+            error: new Error("The Bot stopped before it finished answering."),
+          },
+        }),
+      ),
+    ).toEqual({ kind: "timedOut" });
+  });
+
+  test("the backstop's failure still wins over a stop, since it says the run could not be stopped", () => {
+    const stuck = new Error("could not be stopped");
+    stuck.name = "TurnBackstopError";
+    expect(
+      settle(evidence({ stopped: true, failed: { error: stuck } })),
+    ).toEqual({ kind: "failed", error: stuck });
+  });
 
   test("a failure keeps the exact value the run rejected with, even undefined", () => {
     expect(settle(evidence({ failed: { error: undefined } }))).toEqual({
