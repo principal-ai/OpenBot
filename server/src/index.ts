@@ -168,6 +168,7 @@ import {
   channels,
   intelligenceChannelMappings,
   recorderConnections,
+  userRoles,
   users,
 } from "./db/schema";
 import { createApiTokenStore } from "./delivery/api-tokens";
@@ -3489,8 +3490,16 @@ const app = createApp(
                           sql`lower(${users.email}) = ${reviewAccount.email}`,
                         )
                     )[0]?.id ?? null;
+                  const grantRole = async (id: string) => {
+                    // Every Bot lookup reads the person's role, and a person with none is refused.
+                    await database
+                      .insert(userRoles)
+                      .values({ userId: id, role: "user" })
+                      .onConflictDoNothing();
+                    return id;
+                  };
                   const existing = await find();
-                  if (existing) return existing;
+                  if (existing) return grantRole(existing);
                   // Only reached after the configured address and password both matched. The
                   // account exists because the admin configured it, so no Google sign-in is needed.
                   await database
@@ -3501,7 +3510,8 @@ const app = createApp(
                       name: "Review account",
                     })
                     .onConflictDoNothing();
-                  return find();
+                  const made = await find();
+                  return made ? grantRole(made) : null;
                 },
               },
             }
