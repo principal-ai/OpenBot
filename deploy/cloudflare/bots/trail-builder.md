@@ -26,6 +26,7 @@ Only these. Do nothing for any other repository.
 
 - earendil-works/pi
 - anomalyco/opencode
+- CopilotKit/openbot
 
 ### Set up (once per conversation)
 
