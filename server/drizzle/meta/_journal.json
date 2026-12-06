@@ -722,6 +722,13 @@
       "when": 1796588304486,
       "tag": "0102_routine_run_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1796598750340,
+      "tag": "0103_principal_bot",
+      "breakpoints": true
     }
   ]
 }

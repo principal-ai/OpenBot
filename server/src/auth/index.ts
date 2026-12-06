@@ -201,6 +201,11 @@ export function createAuth(
      * as it always has been.
      */
     vouchesForMicrosoftToken?: (token: string) => boolean;
+    /**
+     * Gives the person who has just signed in their principal Bot if they have none. Asked on every
+     * sign-in, so somebody who was here before there was such a Bot gets theirs the next time.
+     */
+    providePrincipalBot?: (userId: string) => Promise<void>;
   } = {},
 ) {
   const authConfig = config.auth;
@@ -599,6 +604,23 @@ export function createAuth(
                 },
               });
             }
+
+            /*
+             * Their principal Bot, after the role above is settled. Never a reason not to be signed
+             * in: without one they have every other Bot, and the next sign-in asks again.
+             */
+            await options
+              .providePrincipalBot?.(session.userId)
+              .catch((error: unknown) => {
+                console.warn(
+                  JSON.stringify({
+                    type: "principal-bot-not-provided",
+                    userId: session.userId,
+                    error:
+                      error instanceof Error ? error.message : String(error),
+                  }),
+                );
+              });
 
             await record(auditStore, {
               eventType: "session.signed_in",

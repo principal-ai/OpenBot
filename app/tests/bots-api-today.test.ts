@@ -121,6 +121,8 @@ function today() {
     },
     issueCallbackToken: async () => "unused",
     revokeCallbackToken: async () => {},
+    principalOf: async () => null,
+    ensurePrincipal: async () => null,
     agentForCallbackToken: async () => null,
   };
   const routes = createAgentRoutes(

@@ -70,6 +70,8 @@ export type ApiTokenGrant = {
    * routines, no proposals. See oauth/review.ts.
    */
   review?: boolean;
+  /** The person's principal Bot, when they have one. Always among `agentIds`. */
+  principalAgentId?: string;
 };
 
 export type ApiTokenStore = ReturnType<typeof createApiTokenStore>;
@@ -272,6 +274,12 @@ export function createTokenOrUser(deps: {
   requireUser: MiddlewareHandler<{ Variables: AppVariables }>;
   /** Absent where tokens are not offered: every token is then refused. */
   tokens?: Pick<ApiTokenStore, "resolve">;
+  /**
+   * The person's principal Bot, which every token of theirs reaches whatever Bots it was made for:
+   * it is the Bot they are always talking to, and a token made before they had one would otherwise
+   * never get it. Absent, or null: tokens reach what they name and nothing more.
+   */
+  principalBot?(userId: string): Promise<string | null>;
   person(userId: string): Promise<
     | {
         id: string;
@@ -307,9 +315,15 @@ export function createTokenOrUser(deps: {
       image: person.image,
       role: person.role,
     });
+    // Asked after the person is known to be allowed in. A failure here costs them that one Bot, not the request.
+    const principal = await deps.principalBot?.(person.id).catch(() => null);
     context.set("apiToken", {
       id: grant.id,
-      agentIds: grant.agentIds,
+      agentIds:
+        principal && !grant.agentIds.includes(principal)
+          ? [principal, ...grant.agentIds]
+          : grant.agentIds,
+      ...(principal ? { principalAgentId: principal } : {}),
       canPropose: grant.canPropose,
       grantId: grant.grantId,
       ...(grant.review ? { review: true } : {}),

@@ -118,6 +118,11 @@ export type ApiTokenDeps = {
    * Absent: such a token sends nothing.
    */
   reviewMessage?(grantId: string): Promise<boolean>;
+  /**
+   * The person's principal Bot, made if they have none yet. Every token of theirs reaches it, and
+   * the list a token reads names it first. Absent: nobody here is given one.
+   */
+  principalBot?(owner: string): Promise<string | null>;
 };
 const OTHER_BOT = "This token is not for that Bot.";
 export function createDeliveryRoutes(deps: {
@@ -143,6 +148,9 @@ export function createDeliveryRoutes(deps: {
       requireUser: deps.requireUser,
       tokens: deps.apiTokens?.store,
       person: async (userId) => deps.apiTokens?.person(userId),
+      ...(deps.apiTokens?.principalBot
+        ? { principalBot: deps.apiTokens.principalBot }
+        : {}),
     }),
     bodyLimit({ maxSize: 64 * 1024 }),
   );
@@ -216,6 +224,8 @@ export function createDeliveryRoutes(deps: {
      * The Bots a token is for. A token already names them by id; this adds only what a person would
      * see of each. A Bot the person can no longer talk to is left out, so the list never offers one
      * a message would be refused for. A signed-in session has the app's own list and is sent there.
+     *
+     * The person's principal Bot comes first and says so, so an app can open straight to it.
      */
     routes.get("/bots", async (c) => {
       const grant = c.var.apiToken;
@@ -224,7 +234,20 @@ export function createDeliveryRoutes(deps: {
       const found = await Promise.all(
         grant.agentIds.map((agentId) => lookup(c.var.actor.id, agentId)),
       );
-      return c.json({ bots: found.filter((bot) => bot !== null) });
+      return c.json({
+        bots: found
+          .filter((bot) => bot !== null)
+          .map((bot) =>
+            bot.id === grant.principalAgentId
+              ? { ...bot, principal: true }
+              : bot,
+          )
+          .sort(
+            (a, b) =>
+              Number(b.id === grant.principalAgentId) -
+              Number(a.id === grant.principalAgentId),
+          ),
+      });
     });
     routes.post("/conversations", async (c) => {
       const { agentId } = z

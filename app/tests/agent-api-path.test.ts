@@ -102,6 +102,12 @@ function boundary(id: string, refusal?: "unauthenticated" | "forbidden") {
     async revokeCallbackToken(_actor, receivedId) {
       record("revoke", receivedId);
     },
+    async principalOf() {
+      return null;
+    },
+    async ensurePrincipal() {
+      return null;
+    },
     async agentForCallbackToken() {
       throw new Error("unexpected callback lookup");
     },

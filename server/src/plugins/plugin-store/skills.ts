@@ -336,7 +336,39 @@ export function skillMethods(context: StoreContext) {
         .where(
           and(eq(pluginGrants.kind, "bot"), eq(pluginGrants.agentId, agentId)),
         );
-      return rows.map((row) => row.ref);
+      const granted = rows.map((row) => row.ref);
+      /*
+       * A person's principal Bot reaches their other Bots and every public one, granted or not.
+       *
+       * It is the Bot they are always talking to, there so they need not know which Bot knows what,
+       * and a grant per pair would have an admin repeat that for each Bot anybody makes. Whether its
+       * person may run the Bot it picks is still asked at the hop, as for any other.
+       */
+      const [principal] = await database
+        .select({ owner: agentProfiles.ownerUserId })
+        .from(agentProfiles)
+        .where(
+          and(
+            eq(agentProfiles.agentId, agentId),
+            eq(agentProfiles.principal, true),
+            isNull(agentProfiles.deletedAt),
+          ),
+        );
+      if (!principal?.owner) return granted;
+      const others = await database
+        .select({ id: agentProfiles.agentId })
+        .from(agentProfiles)
+        .where(
+          and(
+            ne(agentProfiles.agentId, agentId),
+            isNull(agentProfiles.deletedAt),
+            or(
+              eq(agentProfiles.ownerUserId, principal.owner),
+              eq(agentProfiles.visibility, "public"),
+            ),
+          ),
+        );
+      return [...new Set([...granted, ...others.map((row) => row.id)])];
     },
   };
 }

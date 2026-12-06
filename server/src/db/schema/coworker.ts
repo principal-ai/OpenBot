@@ -4,6 +4,7 @@
  * Split by owner so two people can add tables all day without touching the same lines. Add tables
  * here; never edit core.ts or computer.ts to do it.
  */
+import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -13,6 +14,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { agents, users } from "./core";
 import { jsonb } from "./json";
@@ -65,6 +67,18 @@ export const agentProfiles = pgTable(
     callbackTokenIssuedAt: timestamp("callback_token_issued_at", {
       withTimezone: true,
     }),
+    /*
+     * The one Bot its owner is always talking to.
+     *
+     * Every person is given one (`ensurePrincipal` in agents/profile-store.ts). It is the Bot an app
+     * opens to, it is on every token of theirs whatever the token names, and it may hand a question to
+     * any other Bot its owner can talk to without a grant per pair (`botsReachableFrom`): somebody
+     * should not have to know which Bot knows a codebase before they ask about it.
+     *
+     * Null for every other Bot, which reads as false. Nullable so the column could be added without
+     * rewriting the table.
+     */
+    principal: boolean("principal"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -74,6 +88,10 @@ export const agentProfiles = pgTable(
       table.visibility,
       table.deletedAt,
     ),
+    // One per person. Two sign-ins racing to give somebody theirs: the second insert is refused.
+    uniqueIndex("agent_profiles_principal_owner_idx")
+      .on(table.ownerUserId)
+      .where(sql`${table.principal} and ${table.deletedAt} is null`),
   ],
 );
 

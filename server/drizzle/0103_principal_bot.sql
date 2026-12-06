@@ -1,0 +1,2 @@
+ALTER TABLE "agent_profiles" ADD COLUMN "principal" boolean;--> statement-breakpoint
+CREATE UNIQUE INDEX "agent_profiles_principal_owner_idx" ON "agent_profiles" USING btree ("owner_user_id") WHERE "agent_profiles"."principal" and "agent_profiles"."deleted_at" is null;

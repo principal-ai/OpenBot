@@ -39,6 +39,11 @@ export type AgentProfile = {
    */
   isolated: boolean;
   /**
+   * Set on the one Bot its owner is always talking to, and left off every other. See
+   * `agent_profiles.principal`.
+   */
+  principal?: true;
+  /**
    * What the personal starter is told, kept apart from `roleDescription`, which says what it does.
    *
    * The starter is the one Bot a person may edit whose instructions are not its description: the

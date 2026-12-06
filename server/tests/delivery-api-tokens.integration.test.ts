@@ -51,7 +51,14 @@ afterAll(async () => {
 });
 
 /** The routes over the real token store, with everything else a fake that records what it was asked. */
-function fixture(options: { revoked?: boolean; signedIn?: string } = {}) {
+function fixture(
+  options: {
+    revoked?: boolean;
+    signedIn?: string;
+    /** The person's principal Bot, for the tests that give them one. */
+    principal?: string;
+  } = {},
+) {
   const sent: { agentId: string; text: string }[] = [];
   /** A routine store that keeps its rows in memory and refuses what the real one would. */
   const rows: Record<string, unknown>[] = [];
@@ -157,6 +164,9 @@ function fixture(options: { revoked?: boolean; signedIn?: string } = {}) {
           agentId.startsWith("bot-") && agentId !== "bot-gone"
             ? { id: agentId, name: `Name of ${agentId}`, title: "Helper" }
             : null,
+        ...(options.principal
+          ? { principalBot: async () => options.principal ?? null }
+          : {}),
         reviewMessage: (grantId) =>
           reviewOauth.countReviewMessage(grantId, REVIEW_MESSAGES),
         startConversation: async (_owner, agentId) => ({
@@ -308,6 +318,47 @@ test("a token lists the Bots it is for, by name, and never one the person can no
   // A signed-in session has the app's own list of Bots, so this one is not for it.
   expect((await call("/bots")).status).toBe(404);
   expect((await call("/bots", { token: "obt_nope" })).status).toBe(401);
+});
+
+test("a token reaches its person's principal Bot whatever it names, and lists it first", async () => {
+  // Made for one Bot, before the person had a principal Bot.
+  const { token } = await mint(["bot-a"]);
+  const { call, sent } = mounted({ signedIn: owner, principal: "bot-main" });
+  expect(await (await call("/bots", { token })).json()).toEqual({
+    bots: [
+      {
+        id: "bot-main",
+        name: "Name of bot-main",
+        title: "Helper",
+        principal: true,
+      },
+      { id: "bot-a", name: "Name of bot-a", title: "Helper" },
+    ],
+  });
+  const started = await call("/conversations", {
+    token,
+    body: { agentId: "bot-main" },
+  });
+  expect(started.status).toBe(201);
+  expect(
+    (
+      await call("/conversations/ch/messages", {
+        token,
+        body: { agentId: "bot-main", text: "hello" },
+      })
+    ).status,
+  ).toBe(202);
+  expect(sent).toEqual([{ agentId: "bot-main", text: "hello" }]);
+  // Without one, the same token reaches only what it names.
+  const plain = mounted({ signedIn: owner });
+  expect(
+    (
+      await plain.call("/conversations", {
+        token,
+        body: { agentId: "bot-main" },
+      })
+    ).status,
+  ).toBe(403);
 });
 
 test("a token is read on the conversation routes and nowhere else", async () => {

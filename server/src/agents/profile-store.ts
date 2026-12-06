@@ -1,6 +1,7 @@
 import { declaredHarness } from "@openbot/shared/harnesses";
 import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
-import { capabilityRefusal } from "../admin/capabilities";
+import { capabilityRefusal, DEFAULT_CAPABILITIES } from "../admin/capabilities";
+import { enterpriseControls } from "../admin/controls";
 import type { CredentialStore } from "../credentials";
 import type { Database } from "../db/client";
 import {
@@ -25,6 +26,7 @@ import {
   mintCallbackToken,
   sameToken,
 } from "./callback-token";
+import { currentEdition } from "../edition";
 import { frameworkOf } from "./framework";
 import { mayIsolate } from "./isolation";
 import { canManageAgent } from "./profile-policy";
@@ -80,6 +82,16 @@ export type AgentProfileStore = {
     input: CreateAgentInput,
   ): Promise<AgentProfile>;
   duplicate(actor: AgentActor, id: string): Promise<AgentProfile>;
+  /** The id of this person's principal Bot, or null when they have none. */
+  principalOf(userId: string): Promise<string | null>;
+  /**
+   * The id of this person's principal Bot, made now if they have none.
+   *
+   * Null where nobody is given one: OpenBot Personal, whose starter Bot is already that; somebody an
+   * admin has turned Bots off for; and a deployment with no managed Bot and nothing to run one on.
+   * Safe to call on every sign-in and from two at once: the index on `agent_profiles` lets one win.
+   */
+  ensurePrincipal(userId: string): Promise<string | null>;
   setHidden(actor: AgentActor, id: string, hidden: boolean): Promise<void>;
   setPinned(actor: AgentActor, id: string, pinned: boolean): Promise<void>;
   softDelete(actor: AgentActor, id: string): Promise<void>;
@@ -211,6 +223,7 @@ const joinedProjection = {
   pinnedAt: agentPreferences.pinnedAt,
   deletedAt: agentProfiles.deletedAt,
   isolated: agentProfiles.isolated,
+  principal: agentProfiles.principal,
   /* The hash, only so a surface can say whether one exists. It never leaves this module. */
   callbackTokenHash: agentProfiles.callbackTokenHash,
   configuration: agents.configuration,
@@ -271,6 +284,7 @@ function mapProfile(
     assignedToMe: Boolean(row.assignedToMe),
     deletedAt: row.deletedAt,
     isolated: row.isolated,
+    ...(row.principal === true ? { principal: true as const } : {}),
     endpoint: endpointOf(row.configuration),
     // Whether a key is set, never which. The form needs to show "a key is set" so a person does not
     // wipe one by saving an unrelated edit; showing the value would put a secret in a screenshot.
@@ -546,6 +560,35 @@ export class AgentAssignedError extends Error {
   }
 }
 
+/**
+ * What the Bot every person is given is called and told.
+ *
+ * Its description is also what it runs on where a Bot runs here, so it is written to the Bot. It says
+ * to hand a question on rather than guess, because the point of this Bot is that its person does not
+ * have to know which of their Bots knows a codebase.
+ */
+export const PRINCIPAL_BOT = {
+  name: "Principal",
+  title: "Your main Bot",
+  roleDescription: [
+    "You are this person's main Bot: the one they are always talking to.",
+    "Answer what you can answer well yourself.",
+    "When a question is about a codebase or a subject another Bot you can reach knows better, hand it to that Bot with message_bot and say in one line whom you asked and why. Its answer arrives in this conversation under its own name, so do not answer for it.",
+    "When how the parts of some code fit together would be clearer drawn than described, draw it with the subsystem model tools and walk the person through it.",
+    "Be brief. This person is often reading on a phone.",
+  ].join(" "),
+} as const;
+
+/**
+ * Whether this person may have Bots at all right now. An admin who has turned Bots off for somebody
+ * has not asked for them to be handed one anyway. Unreadable switches refuse, as everywhere else.
+ */
+async function mayUseBots(userId: string): Promise<boolean> {
+  const controls = enterpriseControls();
+  if (!controls) return DEFAULT_CAPABILITIES.useBots;
+  return controls.capabilityFor(userId, "useBots").catch(() => false);
+}
+
 export function createAgentProfileStore(
   database: Database,
   managedAgentAgUiUrl: URL | undefined,
@@ -559,7 +602,62 @@ export function createAgentProfileStore(
     ? { endpoint: managedAgentAgUiUrl.toString() }
     : undefined;
 
-  return {
+  const principalOf = async (userId: string): Promise<string | null> => {
+    const [row] = await database
+      .select({ id: agentProfiles.agentId })
+      .from(agentProfiles)
+      .where(
+        and(
+          eq(agentProfiles.ownerUserId, userId),
+          eq(agentProfiles.principal, true),
+          isNull(agentProfiles.deletedAt),
+        ),
+      )
+      .limit(1);
+    return row?.id ?? null;
+  };
+
+  const store: AgentProfileStore = {
+    principalOf,
+
+    async ensurePrincipal(userId) {
+      // Personal has one person and a starter Bot that is already theirs to talk to.
+      if (currentEdition() === "personal") return null;
+      const existing = await principalOf(userId);
+      if (existing) return existing;
+      if (!(await mayUseBots(userId))) return null;
+      let made: AgentProfile;
+      try {
+        made = await store.create(
+          { id: userId, role: "user" },
+          {
+            name: PRINCIPAL_BOT.name,
+            title: PRINCIPAL_BOT.title,
+            roleDescription: PRINCIPAL_BOT.roleDescription,
+            visibility: "private",
+            systemPrompt: PRINCIPAL_BOT.roleDescription,
+          },
+        );
+      } catch (error) {
+        // Nowhere to run a Bot here. Nobody is given one, and signing in goes on.
+        if (error instanceof ManagedAgentUnavailableError) return null;
+        throw error;
+      }
+      try {
+        await database
+          .update(agentProfiles)
+          .set({ principal: true })
+          .where(eq(agentProfiles.agentId, made.id));
+        return made.id;
+      } catch (error) {
+        // Somebody's other sign-in got there first: theirs stands and this one is taken back.
+        await database.delete(agents).where(eq(agents.id, made.id));
+        const winner = await principalOf(userId);
+        if (winner) return winner;
+        throw error;
+      }
+    },
+
     async list(actor, hidden = false) {
       const rows = await joinedProfiles(database, actor).where(
         and(
@@ -1032,4 +1130,5 @@ export function createAgentProfileStore(
       return findByTokenHash(database, hash);
     },
   };
+  return store;
 }

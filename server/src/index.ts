@@ -629,6 +629,9 @@ const betterAuth =
           // Read when somebody signs in, by which time `entra` below exists.
           vouchesForMicrosoftToken: (token: string): boolean =>
             entra?.vouches(token) ?? false,
+          providePrincipalBot: async (userId: string) => {
+            await agentProfileStore.ensurePrincipal(userId);
+          },
         },
       )
     : undefined;
@@ -3492,6 +3495,8 @@ const app = createApp(
                       }
                     : null;
                 },
+                principalBot: (owner: string) =>
+                  agentProfileStore.ensurePrincipal(owner),
                 reviewMessage: async (grantId: string) =>
                   reviewAccount
                     ? oauthStore.countReviewMessage(
