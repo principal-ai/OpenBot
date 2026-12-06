@@ -4,6 +4,7 @@ import {
   callTool,
   listTools,
   type RoutineTools,
+  useRoutineBlock,
   useRoutineTools,
 } from "../src/plugins/builtin-routines";
 import { MAX_RESULT_CHARS } from "../src/plugins/mcp";
@@ -110,6 +111,41 @@ function recordingTools(overrides: Partial<RoutineTools> = {}): Recorded[] {
 // the store some other file's test unexpectedly reaches.
 afterEach(() => {
   useRoutineTools(null);
+  useRoutineBlock(null);
+});
+
+describe("an account that may only chat", () => {
+  test("cannot create, change or remove a routine, goal or trigger, and can still read", async () => {
+    const calls = recordingTools();
+    useRoutineBlock(async (owner) => owner === CONNECTION.actorId);
+    for (const [name, args] of [
+      ["create_routine", { cron: "0 9 * * *", instruction: "Do it." }],
+      ["update_routine", { id: "r1", enabled: false }],
+      ["delete_routine", { id: "r1" }],
+      ["create_goal", { title: "x", description: "y", successCriteria: "z" }],
+      ["create_trigger", { goalId: "g1", kind: "schedule" }],
+    ] as const) {
+      const refused = await callTool(CONNECTION, name, args);
+      expect(refused.isError).toBe(true);
+      expect(refused.text).toContain("can only chat");
+    }
+    // Nothing reached the store, and reading still works.
+    expect(calls).toEqual([]);
+    expect(
+      (await callTool(CONNECTION, "list_routines", {})).isError,
+    ).toBeFalsy();
+    expect(calls.map((call) => call.method)).toEqual(["listFor"]);
+    // Anyone else is unaffected.
+    const other = { ...CONNECTION, actorId: "somebody-else" };
+    expect(
+      (
+        await callTool(other, "create_routine", {
+          cron: "0 9 * * *",
+          instruction: "Do it.",
+        })
+      ).isError,
+    ).toBeFalsy();
+  });
 });
 
 describe("a list too long for one result", () => {

@@ -17,6 +17,8 @@ import { createHash } from "node:crypto";
  * there. It is limited to chat: a reviewer may start conversations and send a few messages a day, and
  * may not set routines or propose anything. It ends when the settings that allowed it change or are
  * removed, which is checked each time the server starts, and a new sign-in replaces the one before.
+ * A Bot it talks to cannot set up a routine, goal or trigger for it either (`useRoutineBlock`), and
+ * the Bots listed should be ones without a computer, apps or the skills that make Bots and skills.
  */
 
 /** Messages the reviewer may send in a day, unless the deployment says otherwise. */

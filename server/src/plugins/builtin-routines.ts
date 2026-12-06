@@ -72,6 +72,21 @@ export function useRoutineTools(tools: RoutineTools | null): void {
   installed = tools;
 }
 
+let blocked: ((ownerUserId: string) => Promise<boolean>) | null = null;
+
+/**
+ * Names the one account that may not set anything up here: no routine, goal or trigger, and no change
+ * to one. It still reads what exists. Used for the review account (oauth/review.ts), whose Bots are
+ * public ones that hold this app like every Bot does, so the refusal has to be where the call is made.
+ * Every goal and trigger tool a conversation has is served by this module, so this is the only place.
+ * `null` takes it off.
+ */
+export function useRoutineBlock(
+  check: ((ownerUserId: string) => Promise<boolean>) | null,
+): void {
+  blocked = check;
+}
+
 /**
  * The four tools, as the same shape a server would have answered `tools/list` with.
  *
@@ -521,6 +536,15 @@ export async function callTool(
   const agentId = connection.botId?.trim();
   if (!agentId) {
     return failure("A routine runs as a Bot, and this run does not name one.");
+  }
+  if (
+    blocked &&
+    !toolName.startsWith("list_") &&
+    (await blocked(ownerUserId))
+  ) {
+    return failure(
+      "This account can only chat, so it can't set up or change routines, goals or triggers.",
+    );
   }
   if (isTriggerTool(toolName)) {
     try {

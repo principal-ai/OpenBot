@@ -257,7 +257,7 @@ import { appAccessTools } from "./plugins/app-access-tool";
 import { useArcadeClient } from "./plugins/arcade";
 import { createArcadeClient } from "./plugins/arcade-adapter";
 import { assertActivatable, providerDecision } from "./plugins/broker";
-import { useRoutineTools } from "./plugins/builtin-routines";
+import { useRoutineBlock, useRoutineTools } from "./plugins/builtin-routines";
 import { useComposioClient } from "./plugins/composio";
 import { createComposioClient } from "./plugins/composio-adapter";
 import { backfillBrokeredLogos } from "./plugins/logos";
@@ -1346,6 +1346,20 @@ await oauthStore
     ),
   );
 useRoutineTools(routineStore);
+// The review account may only chat, so it sets up no routine, goal or trigger through any Bot.
+useRoutineBlock(
+  reviewAccount
+    ? async (ownerUserId) => {
+        const [person] = await database
+          .select({ id: users.id })
+          .from(users)
+          .where(
+            sql`${users.id} = ${ownerUserId} and lower(${users.email}) = ${reviewAccount.email}`,
+          );
+        return Boolean(person);
+      }
+    : null,
+);
 // Routines is on from the start in every edition, for every Bot. See personal-defaults.ts.
 await ensureAlwaysOnApp(pluginStore, personalDefaultsDeps(database));
 /*
