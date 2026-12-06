@@ -50,6 +50,11 @@ it, and do not paste it into a message.
 2. Decide whether it deserves a trail. Make one when the change alters behavior across two or more
    functions, or fixes a bug that has a runtime story. Skip documentation-only changes, dependency
    or version bumps, changelog edits and formatting. When you skip one, say so and why.
+   Also skip a change too wide to follow in one run: `git diff --stat` after step 4 shows more than
+   about 12 files, or the change is mostly moves and renames. Say so and why, and take the next one.
+   You have about 25 tool calls in a run. Spend at most 12 reading code, then write the spec. Follow
+   the change from the diff outward, two hops at most. Do not search the whole repository for every
+   importer of a file.
 3. `bun trails.js pr <org/repo> <number>` gives the title, description and merge commit.
 4. Get the code as it landed, with its parent so you can read the change:
    ```
@@ -88,6 +93,15 @@ it, and do not paste it into a message.
      `{"text": "...", "nth": 2}`. It must be inside `from`.
    - Titles say what happens, not "PR 123". Annotations say why a step matters, not what the code
      literally says.
+   - A step's `mechanism` is optional and defaults to `calls`. When it is not a call, use one of
+     `uses`, `feeds`, `produces`, `writes`, `reads`, `watches`, `registers-into`.
+   - How a `symbol` is found: the tool scans the file for a declaration at the start of a line, such
+     as `function name`, `class Name`, `const name =`, `interface`, `type`, `enum`, or a method
+     `name(`. Indented declarations count. It cannot see a function that is only an argument or a
+     property value (`on("x", () => ...)`). If it says `No declaration of X`, pick the enclosing
+     named function instead. If it says `declared 2 times`, write `Owner.name`.
+   - Every error from `build` says which symbol or text failed and why. Fix the spec from that message.
+     Do not read `trails.js` to understand it.
 6. `bun trails.js build spec.json --repo <repo> --out model.json`. Its errors say exactly which
    symbol or text it could not find. Fix the spec and run it again. Do not loosen a spec to make
    it pass; if a symbol does not exist, you were wrong about the code.
