@@ -18,7 +18,11 @@
  */
 import postgres from "postgres";
 
-/** USD per million tokens: opencode Zen, DeepSeek V4.1 Flash, as listed 2026-12-06 (60% off list). */
+/**
+ * USD per million tokens: opencode Zen, DeepSeek V4.1 Flash. Confirmed on 2026-12-06 against the `cost` field
+ * Zen's own models endpoint returns for `deepseek-v4.1-flash` ($0.12 input, $0.0024 cache read, $0.48 output),
+ * so a difference found here is not the rates. The tokens Zen counts are what is still unchecked.
+ */
 const RATES = { input: 0.12, cached: 0.0024, output: 0.48 };
 
 /** Cached tokens are part of input, so only the rest pays the input rate. */
