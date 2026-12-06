@@ -1,7 +1,9 @@
 /**
  * What each routine run cost, and for a run that published a trail, how big the pull request was.
  *
- *   DATABASE_URL=... bun scripts/routine-cost.ts [hours=24] [title filter]
+ *   DATABASE_URL=... bun scripts/routine-cost.ts [hours=24] [title filter] [--json=path]
+ *
+ * With --json, the runs are also written as tokens (not dollars) for dev-feed's pilot page fixture.
  *
  * Read-only. The tokens come from `routine_runs.usage`, which the run's close writes. Dollars are
  * worked out here, at the rates below, because a price changes and the tokens do not.
@@ -22,8 +24,13 @@ if (!url) {
   console.error("Set DATABASE_URL.");
   process.exit(1);
 }
-const hours = Number(process.argv[2] ?? 24) || 24;
-const filter = process.argv[3] ?? "";
+const positional = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const hours = Number(positional[0] ?? 24) || 24;
+const filter = positional[1] ?? "";
+const jsonPath = process.argv
+  .find((a) => a.startsWith("--json="))
+  ?.slice("--json=".length);
+const captured: Record<string, unknown>[] = [];
 
 type Usage = {
   calls: number;
@@ -108,6 +115,23 @@ try {
     const size = wrote?.pr
       ? await sizeOf(`${wrote.org}/${wrote.repo}`, wrote.pr)
       : null;
+    captured.push({
+      startedAt: run.started_at.toISOString(),
+      finishedAt: run.finished_at.toISOString(),
+      routine: run.title,
+      status: run.status,
+      calls: usage.calls,
+      input: usage.inputTokens,
+      cached: usage.cachedTokens,
+      output: usage.outputTokens,
+      ...(wrote?.pr
+        ? {
+            repo: `${wrote.org}/${wrote.repo}`,
+            pr: wrote.pr,
+            ...(size ? { files: size.files, lines: size.lines } : {}),
+          }
+        : {}),
+    });
     console.log(
       `${run.started_at.toISOString().slice(5, 16)}Z  ${run.title.padEnd(32)} ${run.status.padEnd(9)} ${String(usage.calls).padStart(3)} calls  $${cost.toFixed(4)}` +
         (wrote?.pr
@@ -120,6 +144,13 @@ try {
     console.log(
       `  $${v.cost.toFixed(3)}  ${title}  (${v.runs} runs, $${(v.cost / v.runs).toFixed(4)} each)`,
     );
+  if (jsonPath) {
+    await Bun.write(
+      jsonPath,
+      JSON.stringify({ capturedAt: new Date().toISOString(), runs: captured }),
+    );
+    console.log(`wrote ${captured.length} runs to ${jsonPath}`);
+  }
 } finally {
   await sql.end();
 }
