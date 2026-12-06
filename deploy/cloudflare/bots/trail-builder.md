@@ -115,15 +115,19 @@ For each trail in `bun trails.js list <org/repo>`:
    branch's latest commit (`git fetch --depth 1 origin HEAD`). Fetch the commit the trail was made
    at too (`createdAtCommit`), so you can compare: `git fetch --depth 1 origin <createdAtCommit>`.
 2. `bun trails.js check model.json --repo <repo>` prints a `verdict`:
-   - `unchanged`: run `bun trails.js status <org/repo> <id> current --sha <HEAD>`.
+   - `unchanged`: run `bun trails.js status <org/repo> <id> current --sha <HEAD> --verdict unchanged`.
    - `moved`: lines only shifted. Run `bun trails.js reanchor model.json --repo <repo> --sha <HEAD>`,
-     then push it again with the same `--id` and `--pr`.
+     then push it again with the same `--id` and `--pr`, adding `--verdict moved`.
    - `edited`: code inside a function changed. Read `git diff <createdAtCommit> <HEAD> -- <file>`.
-     If the trail is still true, run `reanchor ... --accept` and push. If the story changed,
-     rewrite the spec, build and push. If you are not sure, run
-     `bun trails.js status <org/repo> <id> stale --sha <HEAD>` and say why.
+     If the trail is still true, run `reanchor ... --accept` and push with `--verdict edited`. If the
+     story changed, rewrite the spec, build and push with `--verdict rewritten`. If you are not
+     sure, run `bun trails.js status <org/repo> <id> stale --sha <HEAD> --verdict edited` and say why.
    - `broken`: a step or function is gone. Look for a rename (`git grep`). If you can rebuild the
-     trail from the new code, do. If you cannot, mark it `stale` and say why.
+     trail from the new code, do, and push with `--verdict rewritten`. If you cannot, run
+     `bun trails.js status <org/repo> <id> stale --sha <HEAD> --verdict broken` and say why.
+
+The `--verdict` is how the cost of keeping trails current is counted, so always pass it: what
+`check` said, or `rewritten` if you redid the story.
 
 ### Rules
 
