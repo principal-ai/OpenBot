@@ -85,6 +85,12 @@ export type TurnRunner = (input: {
   agentId: string;
   threadId: string; // the owner's thread for the routine's channel
   instruction: string; // the user message of this turn
+  /**
+   * Start from nothing: the thread's earlier messages are not sent to the model. The turn and its
+   * reply are still saved to the thread, so the person reads them there. For a routine whose work
+   * needs nothing the earlier firings said.
+   */
+  freshContext?: boolean;
   initiator?: AuditInitiator;
   signal?: AbortSignal;
   continuation?: {
@@ -777,6 +783,7 @@ export function createTurnRunner(options: {
       agentId,
       threadId,
       instruction,
+      freshContext,
       initiator: suppliedInitiator,
       continuation,
       signal,
@@ -844,10 +851,13 @@ export function createTurnRunner(options: {
      * And sanitized on the way in — see {@link sanitizeSeededHistory}, which is the difference
      * between a routine that survives one interrupted chat turn and one that never fires again.
      */
-    const history = await historyOrEmpty(
-      () => intelligence.getThreadMessages({ threadId, userId: ownerUserId }),
-      { messages: [] as ThreadHistoryMessage[] },
-    );
+    const history = freshContext
+      ? { messages: [] as ThreadHistoryMessage[] }
+      : await historyOrEmpty(
+          () =>
+            intelligence.getThreadMessages({ threadId, userId: ownerUserId }),
+          { messages: [] as ThreadHistoryMessage[] },
+        );
 
     const seeded = sanitizeSeededHistory(history.messages.map(toAgentMessage));
     /*

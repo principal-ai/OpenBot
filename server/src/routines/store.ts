@@ -208,6 +208,8 @@ export type RoutineInput = {
   goalId?: string;
   cron: string;
   timezone?: string;
+  /** Start every firing from nothing, as `routines.freshContext`. Absent: it continues the conversation. */
+  freshContext?: boolean;
 };
 
 /**
@@ -229,6 +231,8 @@ export type RoutineRunContext = {
    * Run now that raced a pause) is closed as skipped instead of run. Paused never runs.
    */
   enabled?: boolean;
+  /** Whether this firing starts from nothing instead of from the conversation. See `routines.freshContext`. */
+  freshContext?: boolean;
 };
 
 /** One row of a routine's run history. `status: null` is a run still in flight. */
@@ -251,6 +255,7 @@ export type RoutinePatch = Partial<{
   timezone: string;
   channelId: string;
   enabled: boolean;
+  freshContext: boolean;
 }>;
 
 export type RoutineStore = {
@@ -843,6 +848,8 @@ export function createRoutineStore(database: Database): RoutineStore {
         );
       }
       if (patch.enabled !== undefined) values.enabled = patch.enabled;
+      if (patch.freshContext !== undefined)
+        values.freshContext = patch.freshContext;
 
       const enabling = patch.enabled === true && !existing.enabled;
       // The goal it will record after this write: the patch's, or the one it already has.
@@ -1064,6 +1071,7 @@ export function createRoutineStore(database: Database): RoutineStore {
               cron: input.cron,
               timezone,
               nextRunAt,
+              freshContext: input.freshContext === true,
             })
             .returning();
         },
@@ -1399,6 +1407,7 @@ export function createRoutineStore(database: Database): RoutineStore {
           channelId: routines.channelId,
           instruction: routines.instruction,
           enabled: routines.enabled,
+          freshContext: routines.freshContext,
         })
         .from(routineRuns)
         .innerJoin(routines, eq(routines.id, routineRuns.routineId))

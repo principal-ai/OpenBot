@@ -151,6 +151,12 @@ export const routines = pgTable(
     /** IANA zone the cron is read in. UTC when the person never said otherwise. */
     timezone: text("timezone").notNull().default("UTC"),
     enabled: boolean("enabled").notNull().default(true),
+    /**
+     * Whether each firing starts from nothing instead of from the conversation so far. The reply is
+     * still posted into `channelId`. For work that gets everything it needs from its instruction and
+     * the outside world, so reading every earlier firing again is cost with no use.
+     */
+    freshContext: boolean("fresh_context").notNull().default(false),
     /** The sweep's read target. Recomputed on every write and CAS-advanced by the sweep. */
     nextRunAt: timestamp("next_run_at", { withTimezone: true }).notNull(),
     /**

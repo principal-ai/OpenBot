@@ -104,6 +104,7 @@ function turnHarness(
 ) {
   const persisted: BaseEvent[] = [];
   const lockCalls: string[] = [];
+  const historyReads: string[] = [];
   const runner: RunnerLike = {
     run: ({ agent: selected, input }) =>
       new Observable((subscriber) => {
@@ -125,7 +126,10 @@ function turnHarness(
     admission: serverTurnAdmission,
     intelligence: {
       getOrCreateThread: async () => undefined,
-      getThreadMessages: async () => ({ messages: [] }),
+      getThreadMessages: async () => {
+        historyReads.push("history");
+        return { messages: [] };
+      },
       ɵacquireThreadLock: async () => {
         lockCalls.push("acquire");
       },
@@ -141,10 +145,12 @@ function turnHarness(
   return {
     persisted,
     lockCalls,
+    historyReads,
     run: (
       continuation?: Parameters<
         ReturnType<typeof createTurnRunner>
       >[0]["continuation"],
+      freshContext?: boolean,
     ) =>
       run({
         ownerUserId: "owner",
@@ -153,6 +159,7 @@ function turnHarness(
         threadId: "thread",
         instruction: "Inspect the browser",
         continuation,
+        ...(freshContext ? { freshContext } : {}),
       }),
   };
 }
@@ -1217,4 +1224,19 @@ test("a headless turn records no component asked for beside a read, and records 
   expect(drawn.table?.content).toBe(
     "The sortable table is saved in this conversation and is drawn when the person opens it.",
   );
+});
+
+describe("a routine that starts each firing from nothing", () => {
+  test("is not sent the thread's history, and a routine that continues is", async () => {
+    const remote = remoteTurn((input) =>
+      lifecycle(input, reply("Nothing new.")),
+    );
+    const continuing = turnHarness(remote.agent, async () => []);
+    await continuing.run();
+    expect(continuing.historyReads).toHaveLength(1);
+
+    const fresh = turnHarness(remote.agent, async () => []);
+    await fresh.run(undefined, true);
+    expect(fresh.historyReads).toHaveLength(0);
+  });
 });

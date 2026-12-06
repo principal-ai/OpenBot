@@ -177,6 +177,11 @@ const TOOLS: readonly McpTool[] = Object.freeze([
           description:
             "The id of the conversation the reply is posted into. Omit it to post into this conversation.",
         },
+        freshContext: {
+          type: "boolean",
+          description:
+            "True starts every firing from nothing, without the conversation so far; the reply is still posted into the conversation. Use it when the instruction holds everything the work needs.",
+        },
       },
       required: ["instruction", "cron"],
     },
@@ -247,6 +252,11 @@ const TOOLS: readonly McpTool[] = Object.freeze([
           type: "boolean",
           description:
             "False switches it off without deleting it; true switches it back on.",
+        },
+        freshContext: {
+          type: "boolean",
+          description:
+            "True starts every firing from nothing, without the conversation so far; false continues the conversation.",
         },
       },
       required: ["id"],
@@ -624,6 +634,7 @@ export async function callTool(
           stringArg(args, "timezone") ??
           runTimeZone(currentApprovalContext()?.forwardedProps),
         channelId: stringArg(args, "channelId"),
+        ...(args.freshContext === true ? { freshContext: true } : {}),
         // From the run, like the owner and the Bot: the conversation it was asked in.
         threadId: connection.threadId?.trim() || undefined,
       });
@@ -670,6 +681,8 @@ export async function callTool(
       const goalId = stringArg(args, "goalId")?.trim();
       if (goalId !== undefined) patch.goalId = goalId;
       if (typeof args.enabled === "boolean") patch.enabled = args.enabled;
+      if (typeof args.freshContext === "boolean")
+        patch.freshContext = args.freshContext;
 
       // An empty patch is not a change, and sending it would answer "changed" having changed
       // nothing — which a model will report to somebody as done.

@@ -1521,7 +1521,21 @@ describe("the runner's read of one firing", () => {
       // Read at dispatch so a routine paused after it was queued still does not run.
       enabled: true,
       instruction: "Post the standup summary.",
+      freshContext: false,
     });
+  });
+
+  test("a routine set to start fresh says so to the runner, and can be set back", async () => {
+    const { owner, routine } = await makeRoutine(
+      "Check for new pull requests.",
+    );
+    const { runId } = await store.insertRun(routine.id);
+
+    await store.update(owner.id, routine.id, { freshContext: true });
+    expect((await store.runContext(runId))?.freshContext).toBe(true);
+
+    await store.update(owner.id, routine.id, { freshContext: false });
+    expect((await store.runContext(runId))?.freshContext).toBe(false);
   });
 
   test("a run id nothing wrote reads as no firing", async () => {

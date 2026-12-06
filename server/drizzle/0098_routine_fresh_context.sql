@@ -1,0 +1,1 @@
+ALTER TABLE "routines" ADD COLUMN "fresh_context" boolean DEFAULT false NOT NULL;

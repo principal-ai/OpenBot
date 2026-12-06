@@ -204,6 +204,18 @@ describe("createRoutineRunner", () => {
     expect(recorded.enabled).toEqual([]);
   });
 
+  test("hands a fresh-context routine's turn the flag, and a continuing one nothing", async () => {
+    const fresh = harness({ context: { ...CONTEXT, freshContext: true } });
+    await fresh.runner.run(RUN_ID);
+    expect(fresh.recorded.turns[0]?.freshContext).toBe(true);
+    // The reply still lands in the conversation.
+    expect(fresh.recorded.activity).toHaveLength(1);
+
+    const continuing = harness({});
+    await continuing.runner.run(RUN_ID);
+    expect(continuing.recorded.turns[0]).not.toHaveProperty("freshContext");
+  });
+
   test("records a thrown turn as a failure carrying its message", async () => {
     const { runner, recorded } = harness({
       runTurn: throwingTurn,
