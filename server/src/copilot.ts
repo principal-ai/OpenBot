@@ -129,6 +129,7 @@ import {
   PersonalMemoryMiddleware,
 } from "./memory/tools";
 import { providerName } from "./model-billing";
+import { reportModelCall } from "./model-calls";
 import { modelSourceFor, type RunChoice } from "./model-catalogue";
 import { pickedSkillGuidance } from "./plugins/picked-skill";
 import { refFromToolName } from "./plugins/plugin-store/model";
@@ -1727,6 +1728,15 @@ async function buildAgent(
     const admit = admitTools(held, runModel);
     return new BuiltInAgentWithSaneHistory(configuration, {
       ...(unattended ? { unattended } : {}),
+      // What the provider says each call used, kept with the run and what started it.
+      onModelCall: (call, run) =>
+        reportModelCall({
+          ...call,
+          ...run,
+          agentId: agent.id,
+          initiatorKind: initiator?.kind ?? null,
+          initiatorId: initiator && "id" in initiator ? initiator.id : null,
+        }),
       /*
        * A provider's refusal is told in words, naming the provider, rather than as the SDK's text, a
        * "Forbidden" or a retry count. Out of credit keeps its own sentence, from `model-billing.ts`.

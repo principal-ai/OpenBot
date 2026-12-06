@@ -23,9 +23,6 @@ import {
   takeUntil,
 } from "rxjs";
 import { sanitizeSeededHistory } from "../history-sanitize";
-import { firingChecklist } from "./firing-checklist";
-import { answersOnLastStep, type RunSteps, startRun } from "./last-step";
-import { oneMessagePerStep } from "./step-messages";
 import {
   type NativeRunScope,
   nativeApprovalRun,
@@ -39,6 +36,10 @@ import {
   bodyOf,
   expectedRefusal,
 } from "./expected-answers";
+import { firingChecklist } from "./firing-checklist";
+import { answersOnLastStep, type RunSteps, startRun } from "./last-step";
+import { type ModelCall, measureCalls } from "./measured-calls";
+import { oneMessagePerStep } from "./step-messages";
 
 /**
  * The CopilotKit agents OpenBot runs its Bots as: a built-in Bot that will not send a broken
@@ -90,6 +91,14 @@ export type BuiltInAgentHooks = {
    * that has to finish on its own (`UNATTENDED_STEPS`) rather than chat's. Absent, a person is.
    */
   unattended?: boolean;
+  /**
+   * Told of every call the model makes, with what the provider said it used and which run it was
+   * for. Absent, nothing is counted and the model is not wrapped for it.
+   */
+  onModelCall?: (
+    call: ModelCall,
+    run: { threadId: string; runId: string },
+  ) => void;
 };
 
 /**
@@ -232,6 +241,8 @@ export class BuiltInAgentWithSaneHistory extends BuiltInAgent {
   private readonly scope: NativeRunScope;
   /** Where this run's steps began, so its last one is sent without tools. See `answersOnLastStep`. */
   private readonly steps: RunSteps;
+  /** The run this agent is in, for the calls its model makes. One per agent, like {@link steps}. */
+  private readonly tag: { threadId: string; runId: string };
 
   constructor(
     configuration: BuiltInAgentConfiguration,
@@ -239,17 +250,26 @@ export class BuiltInAgentWithSaneHistory extends BuiltInAgent {
   ) {
     const scope = nativeRunScope();
     const steps: RunSteps = {};
+    const tag = { threadId: "", runId: "" };
+    const onModelCall = hooks.onModelCall;
     super(
       toolsWithin(
         // Outside the last step's wrapper, so a step it asks twice is still one message.
         oneMessagePerStep(
-          answersOnLastStep(configuration, steps, {
-            unattended: hooks.unattended === true,
-          }),
+          answersOnLastStep(
+            // Innermost, so every call the model really makes is counted once.
+            measureCalls(
+              configuration,
+              onModelCall && ((call) => onModelCall(call, { ...tag })),
+            ),
+            steps,
+            { unattended: hooks.unattended === true },
+          ),
         ),
         scope,
       ),
     );
+    this.tag = tag;
     this.configuration = configuration;
     this.hooks = hooks;
     this.scope = scope;
@@ -293,6 +313,8 @@ export class BuiltInAgentWithSaneHistory extends BuiltInAgent {
     const checklist = firingChecklist(history);
     // A new run counts its steps from where it starts, never from where an earlier run stopped.
     startRun(this.steps, checklist.parts);
+    this.tag.threadId = input.threadId;
+    this.tag.runId = input.runId;
     const { inline, observe, attribute } = this.hooks;
     /*
      * Last, after both passes that read roles, and only on the way to the model. The approval

@@ -167,6 +167,7 @@ import {
   channelMemberships,
   channels,
   intelligenceChannelMappings,
+  modelCalls,
   recorderConnections,
   userRoles,
   users,
@@ -243,6 +244,7 @@ import { createMemoryRuntime } from "./memory/runtime";
 import { createMemoryStore } from "./memory/store";
 import { offeredMemoryTools } from "./memory/tools";
 import { reportModelAvailability } from "./model-availability-check";
+import { useModelCallSink } from "./model-calls";
 import { createModelCatalogue } from "./model-catalogue";
 import { reviewAccountFrom } from "./oauth/review";
 import { createOAuthStore } from "./oauth/store";
@@ -1348,6 +1350,38 @@ await oauthStore
   );
 useRoutineTools(routineStore);
 // The review account may only chat, so it sets up no routine, goal or trigger through any Bot.
+// What the provider says each model call used. A failed write is logged, never raised: a run is
+// not worth failing over a count.
+useModelCallSink((call) => {
+  void database
+    .insert(modelCalls)
+    .values({
+      agentId: call.agentId,
+      threadId: call.threadId || null,
+      runId: call.runId || null,
+      initiatorKind: call.initiatorKind,
+      initiatorId: call.initiatorId,
+      provider: call.provider,
+      model: call.model,
+      inputTokens: call.inputTokens,
+      cacheReadTokens: call.cacheReadTokens,
+      cacheWriteTokens: call.cacheWriteTokens,
+      outputTokens: call.outputTokens,
+      reasoningTokens: call.reasoningTokens,
+      finishReason: call.finishReason,
+      toolCalls: call.toolCalls,
+      durationMs: call.durationMs,
+    })
+    .catch((error) =>
+      console.error(
+        JSON.stringify({
+          type: "model-call-write-failed",
+          error: String(error),
+        }),
+      ),
+    );
+});
+
 useRoutineBlock(
   reviewAccount
     ? async (ownerUserId) => {

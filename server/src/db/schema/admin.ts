@@ -10,6 +10,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   pgTable,
   primaryKey,
   text,
@@ -162,5 +163,42 @@ export const modelUsage = pgTable(
       "model_usage_source_check",
       sql`${table.source} IN ('configured', 'observed', 'unknown')`,
     ),
+  ],
+);
+
+/**
+ * One call of the model, as the provider reported it.
+ *
+ * A run is several calls: each tool a Bot uses sends the whole conversation to the model again. The
+ * provider's own count on each is what a run, a routine and a conversation cost; nothing else
+ * stored says. `initiator_*` names what started the run (a routine, a handoff), so the calls of one
+ * routine can be summed without a join. A count the provider did not report is null, never zero.
+ */
+export const modelCalls = pgTable(
+  "model_calls",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    agentId: text("agent_id").notNull(),
+    threadId: text("thread_id"),
+    runId: text("run_id"),
+    initiatorKind: text("initiator_kind"),
+    initiatorId: text("initiator_id"),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens"),
+    cacheReadTokens: integer("cache_read_tokens"),
+    cacheWriteTokens: integer("cache_write_tokens"),
+    outputTokens: integer("output_tokens"),
+    reasoningTokens: integer("reasoning_tokens"),
+    finishReason: text("finish_reason").notNull(),
+    toolCalls: integer("tool_calls").notNull().default(0),
+    durationMs: integer("duration_ms").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("model_calls_created_idx").on(table.createdAt),
+    index("model_calls_run_idx").on(table.runId),
+    index("model_calls_initiator_idx").on(table.initiatorId, table.createdAt),
+    index("model_calls_thread_idx").on(table.threadId, table.createdAt),
   ],
 );
