@@ -33,6 +33,7 @@ Only these. Do nothing for any other repository.
 - home-assistant/core
 - rails/rails
 - open-pencil/open-pencil
+- pingdotgg/t3code
 
 ### Set up (once per conversation)
 
