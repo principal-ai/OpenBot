@@ -32,6 +32,7 @@ Only these. Do nothing for any other repository.
 - vercel/next.js
 - home-assistant/core
 - rails/rails
+- open-pencil/open-pencil
 
 ### Set up (once per conversation)
 
