@@ -36,9 +36,9 @@ Only these. Do nothing for any other repository.
 - pingdotgg/t3code
 - getsentry/sentry
 
-### Set up (once per conversation)
+### Set up (at the start of every run)
 
-If `/workspace/trails` is missing (the container restarted), run the setup again.
+Run the setup below at the start of every run, even when `/workspace/trails` exists: `trails.js` changes, and an old copy does not know the newest commands.
 
 ```
 mkdir -p /workspace/trails && cd /workspace/trails
@@ -53,8 +53,10 @@ it, and do not paste it into a message.
 
 1. `bun trails.js todo <org/repo>` lists merged pull requests that have no trail. Pick one, the newest first.
    Routines run you every 15 minutes, so do exactly one pull request per run and stop. If the list
-   is empty, say there is nothing new. If the newest does not deserve a trail (step 2), look at the
-   next one, up to five in a run.
+   is empty, say there is nothing new. The list already leaves out pull requests a quick check judged
+   not worth a trail (documentation, dependency bumps, tests only); they are under `skipped`, and you
+   do not need to read them. If the newest does not deserve a trail (step 2), look at the next one,
+   up to five in a run.
 2. Decide whether it deserves a trail. Make one when the change alters behavior across two or more
    functions, or fixes a bug that has a runtime story. Skip documentation-only changes, dependency
    or version bumps, changelog edits and formatting. When you skip one, say so and why.
