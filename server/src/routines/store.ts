@@ -91,7 +91,7 @@ export type RoutineRefusalCode =
   | "unknown_timezone";
 
 /** A person may keep this many routines switched on. A constant with a reason, not a setting. */
-export const MAX_ENABLED_ROUTINES = 20;
+export const MAX_ENABLED_ROUTINES = 30;
 /** Same code-point cap discipline as channel activity. */
 export const MAX_INSTRUCTION_CODE_POINTS = 2000;
 /** A name, not a second instruction: one line a row can show whole. */

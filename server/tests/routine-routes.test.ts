@@ -337,7 +337,7 @@ describe("PUT /:id/enabled", () => {
     const store = fakeStore({
       setEnabled: async () => {
         throw new RoutineRefusedError(
-          "You already have 20 routines switched on. Switch one off before adding another.",
+          "You already have 30 routines switched on. Switch one off before adding another.",
         );
       },
     });
@@ -353,7 +353,7 @@ describe("PUT /:id/enabled", () => {
     expect(response.status).toBe(400);
     expect(await json(response)).toEqual({
       error:
-        "You already have 20 routines switched on. Switch one off before adding another.",
+        "You already have 30 routines switched on. Switch one off before adding another.",
     });
   });
 

@@ -109,8 +109,8 @@ A routine may fire at most every 15 minutes. The floor exists because a model ca
 anything a sentence can describe, including "every minute", and the floor is what a sentence cannot
 talk its way past.
 
-A person may have at most 20 routines switched on at once. The cap exists for the same reason as the
-floor: a conversation is an easy place to accumulate standing work without noticing, and 20 is where a
+A person may have at most 30 routines switched on at once. The cap exists for the same reason as the
+floor: a conversation is an easy place to accumulate standing work without noticing, and 30 is about where a
 person's own list stops being something they can hold in their head. Switching one off frees a slot;
 deleting one is not required.
 

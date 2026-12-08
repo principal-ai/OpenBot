@@ -80,7 +80,7 @@ export function createResponsibilityStore(
    * reads them once for all of a Bot's goals. One query for both, so a goal's repeat check and its
    * completion read the same routines.
    *
-   * A person keeps at most 20 routines switched on (`MAX_ENABLED_ROUTINES`), so this read is small.
+   * A person keeps at most 30 routines switched on (`MAX_ENABLED_ROUTINES`), so this read is small.
    */
   function enabledRoutines(
     connection: Connection,
