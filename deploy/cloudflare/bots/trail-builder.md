@@ -34,6 +34,7 @@ Only these. Do nothing for any other repository.
 - rails/rails
 - open-pencil/open-pencil
 - pingdotgg/t3code
+- getsentry/sentry
 
 ### Set up (once per conversation)
 
