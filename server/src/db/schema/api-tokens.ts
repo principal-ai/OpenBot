@@ -27,6 +27,13 @@ export const apiTokens = pgTable(
      */
     canPropose: boolean("can_propose").notNull().default(false),
     /**
+     * Whether this token reaches the Bots it names and no other. Without it a token also reaches its
+     * person's principal Bot, which can hand a question to their other Bots. A token that sits behind
+     * something strangers use, like a public page's chat, is made with this, so that losing it costs
+     * the Bots it names and nothing else.
+     */
+    namedBotsOnly: boolean("named_bots_only").notNull().default(false),
+    /**
      * The OAuth grant this token was issued under, when an app got it by signing in rather than the
      * person making it by hand. Those are short-lived, so they are kept out of the person's own list
      * and ended with the grant (see `oauth_grants`).

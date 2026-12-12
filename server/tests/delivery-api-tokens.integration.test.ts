@@ -193,12 +193,18 @@ function fixture(
 
 const mounted = fixture;
 
-async function mint(agentIds = ["bot-a"], days = 90, canPropose = false) {
+async function mint(
+  agentIds = ["bot-a"],
+  days = 90,
+  canPropose = false,
+  namedBotsOnly = false,
+) {
   const made = await store.mint(owner, {
     label: "script",
     agentIds,
     days,
     canPropose,
+    namedBotsOnly,
   });
   if (!made) throw new Error("the store refused a token");
   return made;
@@ -359,6 +365,33 @@ test("a token reaches its person's principal Bot whatever it names, and lists it
       })
     ).status,
   ).toBe(403);
+});
+
+test("a token made for its named Bots only never reaches the principal Bot", async () => {
+  const { token, view } = await mint(["bot-a"], 90, false, true);
+  expect(view.namedBotsOnly).toBe(true);
+  const { call, sent } = mounted({ signedIn: owner, principal: "bot-main" });
+  expect(await (await call("/bots", { token })).json()).toEqual({
+    bots: [{ id: "bot-a", name: "Name of bot-a", title: "Helper" }],
+  });
+  expect(
+    (await call("/conversations", { token, body: { agentId: "bot-main" } }))
+      .status,
+  ).toBe(403);
+  expect(
+    (
+      await call("/conversations/ch/messages", {
+        token,
+        body: { agentId: "bot-main", text: "hello" },
+      })
+    ).status,
+  ).toBe(403);
+  expect(sent).toEqual([]);
+  // Its own Bot is still reached.
+  expect(
+    (await call("/conversations", { token, body: { agentId: "bot-a" } }))
+      .status,
+  ).toBe(201);
 });
 
 test("a token is read on the conversation routes and nowhere else", async () => {

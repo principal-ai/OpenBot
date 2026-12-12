@@ -267,10 +267,14 @@ function claimsServerInstructionId(message: Message): boolean {
  * name read that as a request to reach somebody else: Knowledge went looking for a way to ask the
  * Knowledge Bot, found none, and told the person it could not. So every Bot is told the names it
  * answers to, and that a request to ask one of them is a request to answer.
+ *
+ * The other half is what it is not called. Ask about trails, asked "what is openbot working on",
+ * answered with its own goals and routines: it had been told it is "a Bot in OpenBot" and took the
+ * app's name for its own, when the person meant the repository of that name.
  */
 export function selfAddressGuidance(name: string): string {
   const named = /\bbot$/i.test(name.trim()) ? `the ${name}` : `the ${name} Bot`;
-  return `People call you "${name}" or "${named}". A request to ask, message or hand work to ${name} is a request to you, so answer it yourself.`;
+  return `People call you "${name}" or "${named}". A request to ask, message or hand work to ${name} is a request to you, so answer it yourself. "OpenBot" is the app you run in, not a name for you: a question that names OpenBot is about the app, or about something else called that, and not about you or your own work.`;
 }
 
 /**

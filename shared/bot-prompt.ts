@@ -452,7 +452,7 @@ export const HOW_TO_WORK_GUIDANCE = asParagraphs(HOW_TO_WORK_LINES);
  * as one rule here, and the person's own instructions keep their sentence beside them.
  */
 export const ROLE_SCOPE_GUIDANCE =
-  "Your role applies in every conversation, and each message sets the task within it. What the person says in the conversation comes before anything remembered about them.";
+  "Your role applies in every conversation, and each message sets the task within it. What the person says in the conversation comes before anything remembered about them. When a name or a word in a message could mean something your role covers or a part of OpenBot itself, take the meaning your role covers first, and say which one you took.";
 
 /**
  * Who is watching a run, which decides how it may ask and how it ends.

@@ -65,7 +65,7 @@ export function apiTokenDescription(
   lastUsed: (at: string) => string = relativeTime,
 ): string {
   return [
-    botNames(token.agentIds, bots),
+    `${botNames(token.agentIds, bots)}${token.namedBotsOnly ? " only" : ""}`,
     `expires ${day.format(new Date(token.expiresAt))}`,
     token.lastUsedAt ? `last used ${lastUsed(token.lastUsedAt)}` : "never used",
     ...(token.canPropose ? ["can ask you to create things"] : []),
@@ -212,6 +212,7 @@ function NewTokenDialog({
   const [agentIds, setAgentIds] = useState<string[]>([]);
   const [days, setDays] = useState<number>(90);
   const [canPropose, setCanPropose] = useState(false);
+  const [namedBotsOnly, setNamedBotsOnly] = useState(false);
   const create = useMutation(createApiTokenMutationOptions(queryClient));
   const ready = label.trim() !== "" && agentIds.length > 0;
   return (
@@ -231,12 +232,19 @@ function NewTokenDialog({
             event.preventDefault();
             if (!ready || create.isPending) return;
             create.mutate(
-              { label: label.trim(), agentIds, days, canPropose },
+              {
+                label: label.trim(),
+                agentIds,
+                days,
+                canPropose,
+                namedBotsOnly,
+              },
               {
                 onSuccess: (token) => {
                   setLabel("");
                   setAgentIds([]);
                   setCanPropose(false);
+                  setNamedBotsOnly(false);
                   onMade(token);
                 },
               },
@@ -280,6 +288,22 @@ function NewTokenDialog({
                 </div>
               )}
             </fieldset>
+            {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is the label's control. */}
+            <label className="flex items-start gap-2">
+              <Checkbox
+                checked={namedBotsOnly}
+                onCheckedChange={(checked) =>
+                  setNamedBotsOnly(checked === true)
+                }
+              />
+              <span>
+                Only these Bots
+                <span className="block text-muted-foreground">
+                  Leave this off and it can also talk to your main Bot, which
+                  can ask your other Bots.
+                </span>
+              </span>
+            </label>
             {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is the label's control. */}
             <label className="flex items-start gap-2">
               <Checkbox

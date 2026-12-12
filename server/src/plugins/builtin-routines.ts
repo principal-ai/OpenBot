@@ -203,19 +203,21 @@ const TOOLS: readonly McpTool[] = Object.freeze([
   {
     name: "list_routines",
     description: [
-      "List the routines this person has: each one's title when it has one, its schedule in",
+      "List the routines you run for this person: each one's title when it has one, its schedule in",
       "words, its timezone, the channel it posts into, when it next runs, how the last run went, and its id.",
       "",
       "Take the id from here before changing or deleting one. The id is for your routine tools only: never",
-      "show it to the person, who knows a routine by its title or its instruction. It lists only this",
-      "person's own routines.",
+      "show it to the person, who knows a routine by its title or its instruction. It lists only the",
+      "routines that run as you. A routine another Bot runs for this person is not listed, and you can't",
+      "change or delete it: the result says how many there are, and the person sees them all on the",
+      "Routines page.",
     ].join("\n"),
     inputSchema: { type: "object", properties: {} },
   },
   {
     name: "update_routine",
     description: [
-      "Change one of this person's routines: its title, its instruction, its schedule, its timezone, the",
+      "Change one of the routines you run for this person: its title, its instruction, its schedule, its timezone, the",
       "channel it posts into, or whether it is switched on.",
       "",
       "Give the id from `list_routines` and only the fields that change; anything left out stays as it is. A",
@@ -293,7 +295,7 @@ const TOOLS: readonly McpTool[] = Object.freeze([
   {
     name: "delete_routine",
     description: [
-      "Delete one of this person's routines, by the id from `list_routines`. It stops for good and there is",
+      "Delete one of the routines you run for this person, by the id from `list_routines`. It stops for good and there is",
       "nothing to undo. When they might want it back, switch it off with `update_routine` instead.",
     ].join("\n"),
     inputSchema: {
@@ -532,6 +534,47 @@ function inWords(summary: RoutineSummary, clock: Clock): string {
 }
 
 /**
+ * What a Bot is told about the routines it is not shown: how many, and where the person sees them.
+ *
+ * FOUND IN THE TRAILS PILOT: Ask about trails, asked what "openbot" was working on, listed routines
+ * and was given all 23 of the person's, every one of them the Trail Builder's, with nothing saying
+ * whose they were. It reported them as its own work. A goal and a trigger were always one Bot's
+ * (`responsibilities/tools.ts`, `trigger-tools.ts`); a routine was the person's, whichever Bot asked.
+ * So a Bot is now given the routines that run as it and only a count of the rest, which is enough to
+ * say "there are others" and too little to describe them as its own.
+ */
+function othersRun(count: number): string[] {
+  if (count === 0) return [];
+  const others =
+    count === 1
+      ? "This person has 1 other routine, which another Bot runs."
+      : `This person has ${count} other routines, which other Bots run.`;
+  return [
+    `${others} They are not yours to list, change or delete: the person sees them on the Routines page.`,
+  ];
+}
+
+/**
+ * Refuse a routine that runs as another Bot, before it is changed or deleted.
+ *
+ * The store guards by owner alone, because the Routines page acts for the person on every Bot's
+ * routines. Which Bot a routine runs as never changes, so reading it first is not a race: a routine
+ * deleted in between is the store's not-found, the same sentence.
+ */
+async function ownRoutine(
+  tools: RoutineTools,
+  ownerUserId: string,
+  agentId: string,
+  id: string,
+): Promise<void> {
+  const found = (await tools.listFor(ownerUserId)).find((one) => one.id === id);
+  if (found && found.agentId !== agentId)
+    throw new RoutineRefusedError(
+      "Another Bot runs that routine, so it is not yours to change or delete. The person can change it on the Routines page, or ask the Bot that runs it.",
+    );
+}
+
+/**
  * The routine that was just written, read back as a summary so it can be described.
  *
  * `create` and `update` return a `Routine`, which carries a cron expression and a channel id: the
@@ -710,15 +753,22 @@ export async function callTool(
     }
 
     if (toolName === "list_routines") {
-      const summaries = await tools.listFor(ownerUserId);
+      const all = await tools.listFor(ownerUserId);
+      const summaries = all.filter((one) => one.agentId === agentId);
+      const elsewhere = othersRun(all.length - summaries.length);
       if (summaries.length === 0) {
         // Said in words, not returned as an empty string: an empty result reads to a model as "the
         // tool had nothing to say" and gets filled in from memory.
-        return asResult("You have no routines set up.");
+        return asResult(
+          ["You run no routines for this person.", ...elsewhere].join(" "),
+        );
       }
       const clock = clockOfRun();
       return asResult(
-        summaries.map((one) => `- ${inWords(one, clock)}`).join("\n"),
+        [
+          ...summaries.map((one) => `- ${inWords(one, clock)}`),
+          ...elsewhere,
+        ].join("\n"),
       );
     }
 
@@ -770,6 +820,7 @@ export async function callTool(
         return failure("Say what to change about that routine.");
       }
 
+      await ownRoutine(tools, ownerUserId, agentId, id);
       const routine = await tools.update(ownerUserId, id, patch);
       return await describeWritten(
         tools,
@@ -787,6 +838,7 @@ export async function callTool(
           "Say which routine to delete, by the id from list_routines.",
         );
       }
+      await ownRoutine(tools, ownerUserId, agentId, id);
       await tools.remove(ownerUserId, id);
       return asResult("That routine is deleted. It will not run again.");
     }

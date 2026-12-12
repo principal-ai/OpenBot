@@ -65,6 +65,12 @@ its tools can't be taken from a Bot: the server answers `403`. A Bot still asks 
 while Extra vigilant is on, and `delete_routine` asks as any delete does, unless the person allowed
 it for the conversation or always (see [Approvals](approvals.md)). See `server/src/plugins/personal-defaults.ts`.
 
+**Each Bot sees its own.** `list_routines` gives a Bot the routines that run as it, and a count of the
+ones other Bots run for the same person. `update_routine` and `delete_routine` refuse a routine another
+Bot runs. The Routines page is where a person sees and changes every Bot's routines. Goals and
+triggers were always one Bot's; routines were the person's, whichever Bot asked, until a Bot that ran
+none reported another Bot's 23 as its own work.
+
 **Goals too.** The same app carries a goal's tools for a conversation: `create_goal`, `list_goals`,
 `update_goal`, `run_goal`, `pause_goal`, `resume_goal` and `complete_goal`, beside the trigger tools
 that wake a goal. Asked for a goal, a Bot makes one that reports into the conversation it was asked

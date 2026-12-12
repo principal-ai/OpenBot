@@ -19,7 +19,7 @@
  *
  * WHAT A TOKEN CANNOT DO. It is read on the conversation routes and nowhere else, so it cannot
  * make another token, change a Bot, read the vault or decide an approval. It reaches only the Bots
- * it names. It ends on its expiry date, or when the person revokes it. Everything a turn started
+ * it names, and its person's principal Bot unless it was made for its named Bots only. It ends on its expiry date, or when the person revokes it. Everything a turn started
  * with it does is still done as the person, under their grants and approvals, exactly as a message
  * typed in the native app is.
  *
@@ -53,6 +53,7 @@ export type ApiTokenView = {
   label: string;
   agentIds: string[];
   canPropose: boolean;
+  namedBotsOnly: boolean;
   createdAt: string;
   expiresAt: string;
   lastUsedAt: string | null;
@@ -63,6 +64,8 @@ export type ApiTokenGrant = {
   id: string;
   agentIds: string[];
   canPropose: boolean;
+  /** Reaches the Bots it names and never the person's principal Bot. */
+  namedBotsOnly?: boolean;
   /** The OAuth grant it was issued under. What an app is counted by, since its token changes every hour. */
   grantId: string | null;
   /**
@@ -85,6 +88,7 @@ const view = (row: Row): ApiTokenView => ({
   label: row.label,
   agentIds: row.agentIds,
   canPropose: row.canPropose,
+  namedBotsOnly: row.namedBotsOnly,
   createdAt: row.createdAt.toISOString(),
   expiresAt: row.expiresAt.toISOString(),
   lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
@@ -117,6 +121,7 @@ export function createApiTokenStore(
         agentIds: string[];
         days: number;
         canPropose?: boolean;
+        namedBotsOnly?: boolean;
       },
     ): Promise<{ token: string; view: ApiTokenView } | null> {
       const held = await database
@@ -135,6 +140,7 @@ export function createApiTokenStore(
           label: input.label,
           agentIds: [...new Set(input.agentIds)],
           canPropose: input.canPropose === true,
+          namedBotsOnly: input.namedBotsOnly === true,
           createdAt: at,
           expiresAt: new Date(at.getTime() + input.days * DAY_MS),
         })
@@ -253,6 +259,7 @@ export function createApiTokenStore(
         userId: row.userId,
         agentIds: row.agentIds,
         canPropose: row.canPropose,
+        ...(row.namedBotsOnly ? { namedBotsOnly: true } : {}),
         grantId: row.grantId,
         ...(review ? { review } : {}),
       };
@@ -277,7 +284,8 @@ export function createTokenOrUser(deps: {
   /**
    * The person's principal Bot, which every token of theirs reaches whatever Bots it was made for:
    * it is the Bot they are always talking to, and a token made before they had one would otherwise
-   * never get it. Absent, or null: tokens reach what they name and nothing more.
+   * never get it. Absent, or null: tokens reach what they name and nothing more. Never asked for a
+   * token made for its named Bots only.
    */
   principalBot?(userId: string): Promise<string | null>;
   person(userId: string): Promise<
@@ -316,7 +324,9 @@ export function createTokenOrUser(deps: {
       role: person.role,
     });
     // Asked after the person is known to be allowed in. A failure here costs them that one Bot, not the request.
-    const principal = await deps.principalBot?.(person.id).catch(() => null);
+    const principal = grant.namedBotsOnly
+      ? null
+      : await deps.principalBot?.(person.id).catch(() => null);
     context.set("apiToken", {
       id: grant.id,
       agentIds:
@@ -325,6 +335,7 @@ export function createTokenOrUser(deps: {
           : grant.agentIds,
       ...(principal ? { principalAgentId: principal } : {}),
       canPropose: grant.canPropose,
+      ...(grant.namedBotsOnly ? { namedBotsOnly: true } : {}),
       grantId: grant.grantId,
       ...(grant.review ? { review: true } : {}),
     });

@@ -1,0 +1,1 @@
+ALTER TABLE "api_tokens" ADD COLUMN "named_bots_only" boolean DEFAULT false NOT NULL;

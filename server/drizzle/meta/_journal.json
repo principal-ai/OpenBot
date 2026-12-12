@@ -729,6 +729,13 @@
       "when": 1796598750340,
       "tag": "0103_principal_bot",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796911881118,
+      "tag": "0104_token_named_bots_only",
+      "breakpoints": true
     }
   ]
 }

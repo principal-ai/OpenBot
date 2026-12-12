@@ -12,6 +12,8 @@ export type ApiToken = {
   agentIds: string[];
   /** Whether it may ask you to create a Bot or add a server. It creates neither itself. */
   canPropose: boolean;
+  /** Whether it talks to the Bots it names and never to your main Bot. */
+  namedBotsOnly: boolean;
   createdAt: string;
   expiresAt: string;
   lastUsedAt: string | null;
@@ -39,6 +41,7 @@ export function createApiTokenMutationOptions(queryClient: QueryClient) {
       agentIds: string[];
       days: number;
       canPropose?: boolean;
+      namedBotsOnly?: boolean;
     }): Promise<NewApiToken> =>
       (
         await client(PATH, {

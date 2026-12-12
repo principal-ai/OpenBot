@@ -196,6 +196,7 @@ export function createDeliveryRoutes(deps: {
           label: z.string().trim().min(1).max(80),
           agentIds: z.array(z.string().min(1).max(200)).min(1).max(20),
           canPropose: z.boolean().default(false),
+          namedBotsOnly: z.boolean().default(false),
           days: z
             .number()
             .int()

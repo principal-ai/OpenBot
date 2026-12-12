@@ -446,6 +446,70 @@ describe("dispatch", () => {
     expect(result.text).toContain("succeeded");
   });
 
+  test("list_routines gives a Bot the routines it runs, and only a count of another Bot's", async () => {
+    recordingTools({
+      async listFor() {
+        return [
+          SUMMARY,
+          {
+            ...SUMMARY,
+            id: "routine_2",
+            agentId: "bot_other",
+            instruction: "Keep trails current.",
+          },
+        ];
+      },
+    });
+    const result = await callTool(CONNECTION, "list_routines", {});
+
+    expect(result.isError).toBe(false);
+    expect(result.text).toContain("routine_1");
+    expect(result.text).not.toContain("routine_2");
+    expect(result.text).not.toContain("Keep trails current.");
+    expect(result.text).toContain(
+      "This person has 1 other routine, which another Bot runs.",
+    );
+  });
+
+  test("list_routines tells a Bot that runs none so, and how many other Bots run", async () => {
+    recordingTools({
+      async listFor() {
+        return [
+          { ...SUMMARY, agentId: "bot_other" },
+          { ...SUMMARY, id: "routine_2", agentId: "bot_other" },
+        ];
+      },
+    });
+    const result = await callTool(CONNECTION, "list_routines", {});
+
+    expect(result.isError).toBe(false);
+    expect(result.text).not.toContain("routine_1");
+    expect(result.text).toBe(
+      "You run no routines for this person. This person has 2 other routines, which other Bots run. They are not yours to list, change or delete: the person sees them on the Routines page.",
+    );
+  });
+
+  test("update_routine and delete_routine refuse a routine another Bot runs, without writing", async () => {
+    const calls = recordingTools({
+      async listFor() {
+        return [{ ...SUMMARY, agentId: "bot_other" }];
+      },
+    });
+    const changed = await callTool(CONNECTION, "update_routine", {
+      id: "routine_1",
+      enabled: false,
+    });
+    const deleted = await callTool(CONNECTION, "delete_routine", {
+      id: "routine_1",
+    });
+
+    for (const result of [changed, deleted]) {
+      expect(result.isError).toBe(true);
+      expect(result.text).toContain("Another Bot runs that routine");
+    }
+    expect(calls).toEqual([]);
+  });
+
   test("update_routine reaches update with only the fields given", async () => {
     const calls = recordingTools();
     const result = await callTool(CONNECTION, "update_routine", {
@@ -601,8 +665,13 @@ describe("a write that landed but could not be read back", () => {
   });
 
   test("update: a listFor that throws after a successful write is not reported as a failure", async () => {
+    // The first read is the check that the routine is this Bot's, before the write; the second is
+    // the confirmation after it.
+    let reads = 0;
     recordingTools({
       async listFor() {
+        reads += 1;
+        if (reads === 1) return [SUMMARY];
         throw new Error("connection reset");
       },
     });
@@ -616,6 +685,22 @@ describe("a write that landed but could not be read back", () => {
     expect(result.text).toBe(
       "That routine is updated. Its id, for your routine tools only and never shown to the person, is routine_1.",
     );
+  });
+
+  test("update: a listFor that throws before the write changes nothing and says so", async () => {
+    const calls = recordingTools({
+      async listFor() {
+        throw new Error("connection reset");
+      },
+    });
+
+    const result = await callTool(CONNECTION, "update_routine", {
+      id: "routine_1",
+      instruction: "Something else.",
+    });
+
+    expect(result.isError).toBe(true);
+    expect(calls).toEqual([]);
   });
 
   test("create: the vanished-routine fallback reads as a sentence and names the id", async () => {

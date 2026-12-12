@@ -13,6 +13,7 @@ const token = {
   createdAt: "2026-12-01T12:00:00.000Z",
   expiresAt: "2027-03-01T12:00:00.000Z",
   canPropose: false,
+  namedBotsOnly: false,
   lastUsedAt: null,
 };
 
@@ -39,6 +40,12 @@ test("a token that may ask you to create things says so, and one that may not st
   expect(apiTokenDescription({ ...token, canPropose: true }, bots)).toEndWith(
     " · can ask you to create things",
   );
+});
+
+test("a token kept to its named Bots says only", () => {
+  expect(
+    apiTokenDescription({ ...token, namedBotsOnly: true }, bots),
+  ).toStartWith("Trail Builder, gone only · expires ");
 });
 
 test("an OpenBot that offers no tokens says so, and any other failure keeps its sentence", () => {
