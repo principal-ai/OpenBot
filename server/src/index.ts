@@ -276,6 +276,7 @@ import {
   ensurePersonalLearning,
   ensurePersonalSkills,
   ensurePersonalSkillsOwned,
+  isAlwaysOn,
   personalDefaultAppsMemory,
   personalDefaultsDeps,
   startPersonalDefaultApps,
@@ -1968,8 +1969,9 @@ const wakeUpStore = createWakeUpStore(database, { auditStore: bootAuditStore });
  * none of what every other Bot holds to act for its person over time or through their other Bots:
  * no memory read, written or put in its prompt, no follow-up, no check-in offer, no handing work on,
  * no question for its person and no subagent, no computer (its person's shell, files and signed-in
- * browser) and no folder on their desktop. Routines, goals and triggers are refused where they are
- * called (`useRoutineBlock`). It keeps the apps it was granted, which is what it is for.
+ * browser) and no folder on their desktop. Routines, goals and triggers are not shown to it, and are
+ * refused where they are called (`useRoutineBlock`). It keeps the apps it was granted, which is what
+ * it is for.
  */
 const answersStrangers = (actorId: string, botId: string) =>
   apiTokenStore.answersStrangers(actorId, botId);
@@ -2023,14 +2025,18 @@ const loadToolsForActor =
        * it. Nothing runs here; a client draws it from the call. See the file.
        */
       ...subsystemModelTools(),
-      ...(await grantedTools({
-        store: pluginStore,
-        botId,
-        actorId,
-        initiator,
-        // A Team Bot reaches its owner's accounts, and a teammate's own only with their consent.
-        credentialActorFor: teamBots.credentialActorFor(actorId, botId),
-      })),
+      ...(
+        await grantedTools({
+          store: pluginStore,
+          botId,
+          actorId,
+          initiator,
+          // A Team Bot reaches its owner's accounts, and a teammate's own only with their consent.
+          credentialActorFor: teamBots.credentialActorFor(actorId, botId),
+        })
+      )
+      // Routines are every Bot's, granted or not, so a Bot that answers strangers is not shown them.
+        .filter((tool) => !open || !isAlwaysOn(tool.ref)),
       ...(open
         ? []
         : hostAccessTools({
@@ -2435,14 +2441,19 @@ const actorAgentResolver = createActorAgentResolver({
    * Which apps each Bot can use for this person, by name and connection state, so a Bot holding
    * Gmail the person connected says so from its first message instead of finding out by searching.
    */
-  loadAppsForActor: (actorId) => (botId) =>
-    pluginStore.appAccessForBot({
+  loadAppsForActor: (actorId) => async (botId) => {
+    const apps = await pluginStore.appAccessForBot({
       userId: actorId,
       agentId: botId,
       composioConfigured: Boolean(composio),
       ...(composio ? { directory: () => composio.broker.listApps() } : {}),
       sharedAudience: sharedUseStore.admitsPerson,
-    }),
+    });
+    // Nor told it has them. See `answersStrangers`.
+    return (await answersStrangers(actorId, botId))
+      ? apps.filter((app) => !isAlwaysOn(app.key))
+      : apps;
+  },
   signRunForActor,
   computerGuidance: config.computer ? computerGuidance : undefined,
   loadVendors,
