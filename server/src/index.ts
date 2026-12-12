@@ -175,6 +175,10 @@ import {
   users,
 } from "./db/schema";
 import { createApiTokenStore } from "./delivery/api-tokens";
+import {
+  applyMachineAccount,
+  machineAccountFrom,
+} from "./delivery/machine-account";
 import { createProposalStore } from "./delivery/proposals";
 import { createDeliveryRouter, DELIVERY_WORK_KINDS } from "./delivery/router";
 import { configuredDeliveryProviders } from "./delivery/routes";
@@ -1357,6 +1361,22 @@ await oauthStore
       JSON.stringify({ type: "review-grants-not-ended", error: String(error) }),
     ),
   );
+// The account a public page's chat uses, from the deployment's settings. A mistake in them, or a
+// database that will not take the change, leaves it as it was and says so; nobody else depends on it.
+await (async () => {
+  await applyMachineAccount(
+    database,
+    apiTokenStore,
+    machineAccountFrom(process.env),
+  );
+})().catch((error) =>
+  console.error(
+    JSON.stringify({
+      type: "machine-account-not-applied",
+      reason: error instanceof Error ? error.message : String(error),
+    }),
+  ),
+);
 useRoutineTools(routineStore);
 // The review account may only chat, so it sets up no routine, goal or trigger through any Bot.
 // What the provider says each model call used. A failed write is logged, never raised: a run is

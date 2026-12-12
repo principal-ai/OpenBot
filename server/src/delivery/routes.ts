@@ -162,10 +162,23 @@ export function createDeliveryRoutes(deps: {
    */
   routes.use("*", async (c, next) => {
     const grant = c.var.apiToken;
-    if (!grant?.review) return next();
+    if (!grant?.review && !grant?.namedBotsOnly) return next();
     const path = c.req.path;
+    /*
+     * SO DOES A TOKEN KEPT TO ITS NAMED BOTS. It sits behind a page strangers use, and its Bots act
+     * on nothing for that reason (`answersStrangers` in index.ts). Whoever got hold of it must not be
+     * able to set up through these routes what its Bots are refused in a conversation.
+     */
     if (/\/routines(\/|$)/.test(path) || /\/proposals(\/|$)/.test(path))
-      return c.json({ error: "This account can only chat." }, 403);
+      return c.json(
+        {
+          error: grant.review
+            ? "This account can only chat."
+            : "This token can only chat.",
+        },
+        403,
+      );
+    if (!grant.review) return next();
     if (
       c.req.method === "POST" &&
       /\/conversations\/[^/]+\/messages$/.test(path)

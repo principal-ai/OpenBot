@@ -12,6 +12,11 @@ import {
   LIVE_TOKENS_PER_PERSON,
 } from "../src/delivery/api-tokens";
 import {
+  applyMachineAccount,
+  MACHINE_ACCOUNT_EMAIL,
+  machineAccountFrom,
+} from "../src/delivery/machine-account";
+import {
   createProposalStore,
   PENDING_PER_PERSON,
 } from "../src/delivery/proposals";
@@ -40,13 +45,16 @@ beforeAll(async () => {
 const reviewOauth = createOAuthStore(database, store);
 const REVIEW_MESSAGES = 2;
 const reviewClients: string[] = [];
+const machineUsers: string[] = [];
 
 afterAll(async () => {
   if (reviewClients.length)
     await database
       .delete(oauthClients)
       .where(inArray(oauthClients.id, reviewClients));
-  await database.delete(users).where(inArray(users.id, [owner, other]));
+  await database
+    .delete(users)
+    .where(inArray(users.id, [owner, other, ...machineUsers]));
   await database.$client.close();
 });
 
@@ -392,6 +400,88 @@ test("a token made for its named Bots only never reaches the principal Bot", asy
     (await call("/conversations", { token, body: { agentId: "bot-a" } }))
       .status,
   ).toBe(201);
+  // And it can only chat: what its Bots are refused in a conversation is refused here too.
+  const routines = await call("/conversations/ch/routines", { token });
+  expect(routines.status).toBe(403);
+  expect(await routines.json()).toEqual({ error: "This token can only chat." });
+});
+
+test("the machine account holds the one token its settings name, and no other", async () => {
+  const first = `obt_${"m".repeat(43)}`;
+  const second = `obt_${"n".repeat(43)}`;
+  await applyMachineAccount(database, store, {
+    token: first,
+    agentIds: ["bot-machine"],
+  });
+  const grant = await store.resolve(first);
+  expect(grant).toMatchObject({
+    agentIds: ["bot-machine"],
+    namedBotsOnly: true,
+  });
+  const machine = grant?.userId ?? "";
+  machineUsers.push(machine);
+  const [person] = await database
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, machine));
+  expect(person?.email).toBe(MACHINE_ACCOUNT_EMAIL);
+  // Its Bots answer strangers, as the account and not as anybody else.
+  expect(await store.answersStrangers(machine, "bot-machine")).toBe(true);
+  expect(await store.answersStrangers(owner, "bot-machine")).toBe(false);
+  // Applied again as a server restarting does: the same person, the same token.
+  await applyMachineAccount(database, store, {
+    token: first,
+    agentIds: ["bot-machine", "bot-machine-2"],
+  });
+  expect(await store.resolve(first)).toMatchObject({
+    userId: machine,
+    agentIds: ["bot-machine", "bot-machine-2"],
+  });
+  // A changed value replaces the one before.
+  await applyMachineAccount(database, store, {
+    token: second,
+    agentIds: ["bot-machine"],
+  });
+  expect(await store.resolve(first)).toBeNull();
+  expect((await store.resolve(second))?.userId).toBe(machine);
+  // A person's own token, copied into the setting, stays that person's and is refused.
+  const own = await mint();
+  await expect(
+    applyMachineAccount(database, store, {
+      token: own.token,
+      agentIds: ["bot-machine"],
+    }),
+  ).rejects.toThrow("somebody already holds");
+  expect((await store.resolve(own.token))?.userId).toBe(owner);
+  expect((await store.resolve(second))?.userId).toBe(machine);
+  // Removed settings end it, and the person stays.
+  await applyMachineAccount(database, store, null);
+  expect(await store.resolve(second)).toBeNull();
+  expect(
+    await database.select().from(users).where(eq(users.id, machine)),
+  ).toHaveLength(1);
+});
+
+test("the machine account's settings come together, with a token of the usual shape", () => {
+  expect(machineAccountFrom({})).toBeNull();
+  expect(() => machineAccountFrom({ MACHINE_ACCOUNT_TOKEN: "x" })).toThrow(
+    "set together",
+  );
+  expect(() =>
+    machineAccountFrom({ MACHINE_ACCOUNT_AGENT_IDS: "bot-a" }),
+  ).toThrow("set together");
+  expect(() =>
+    machineAccountFrom({
+      MACHINE_ACCOUNT_TOKEN: "obt_short",
+      MACHINE_ACCOUNT_AGENT_IDS: "bot-a",
+    }),
+  ).toThrow("43 characters");
+  expect(
+    machineAccountFrom({
+      MACHINE_ACCOUNT_TOKEN: ` obt_${"a".repeat(43)} `,
+      MACHINE_ACCOUNT_AGENT_IDS: "bot-a, bot-b,bot-a",
+    }),
+  ).toEqual({ token: `obt_${"a".repeat(43)}`, agentIds: ["bot-a", "bot-b"] });
 });
 
 test("a Bot answers strangers while a live token kept to its named Bots names it", async () => {

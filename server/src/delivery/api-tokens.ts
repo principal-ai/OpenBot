@@ -26,7 +26,7 @@
  * Only a token's SHA-256 is kept. The token itself is shown once, when it is made.
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { and, desc, eq, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
 import type { AppVariables } from "../auth/guards";
 import type { OpenBotRole } from "../auth/roles";
@@ -47,6 +47,8 @@ export const LIVE_TOKENS_PER_PERSON = 20;
 export const API_TOKEN_MAX_DAYS = 365;
 export const API_TOKEN_DEFAULT_DAYS = 90;
 const DAY_MS = 24 * 60 * 60_000;
+/** Pushed out again each time the server starts, so in practice a machine account's token never lapses. */
+const MACHINE_TOKEN_DAYS = 3650;
 
 export type ApiTokenView = {
   id: string;
@@ -263,6 +265,62 @@ export function createApiTokenStore(
         grantId: row.grantId,
         ...(review ? { review } : {}),
       };
+    },
+    /**
+     * The one token a machine account holds, or none (delivery/machine-account.ts).
+     *
+     * Its value comes from the deployment's settings and not from here, so the page that uses it and
+     * the server are given the same secret. Kept to its named Bots, always. Every other token the
+     * account holds is ended, which is how a changed or removed setting ends the one before. It does
+     * not lapse by itself: it lasts as long as the setting does.
+     */
+    async setMachineToken(
+      userId: string,
+      input: { token: string; agentIds: string[] } | null,
+    ): Promise<void> {
+      const at = now();
+      const hash = input ? digest(input.token) : null;
+      if (hash) {
+        const [held] = await database
+          .select({ userId: apiTokens.userId })
+          .from(apiTokens)
+          .where(eq(apiTokens.tokenHash, hash));
+        // A person's own token, copied into the setting, would go on standing in for that person.
+        if (held && held.userId !== userId)
+          throw new Error(
+            "MACHINE_ACCOUNT_TOKEN is a token somebody already holds. Make a new value for it.",
+          );
+      }
+      await database
+        .update(apiTokens)
+        .set({ revokedAt: at })
+        .where(
+          and(
+            eq(apiTokens.userId, userId),
+            isNull(apiTokens.revokedAt),
+            ...(hash ? [ne(apiTokens.tokenHash, hash)] : []),
+          ),
+        );
+      if (!input || !hash) return;
+      const agentIds = [...new Set(input.agentIds)];
+      const expiresAt = new Date(at.getTime() + MACHINE_TOKEN_DAYS * DAY_MS);
+      await database
+        .insert(apiTokens)
+        .values({
+          id: randomUUID(),
+          userId,
+          tokenHash: hash,
+          label: "Machine account",
+          agentIds,
+          namedBotsOnly: true,
+          createdAt: at,
+          expiresAt,
+        })
+        .onConflictDoUpdate({
+          target: apiTokens.tokenHash,
+          set: { agentIds, namedBotsOnly: true, revokedAt: null, expiresAt },
+          setWhere: eq(apiTokens.userId, userId),
+        });
     },
     /**
      * Whether a Bot answers strangers: one of its person's live tokens names it and is kept to its

@@ -11,6 +11,7 @@ const SECRET_NAMES = [
   "TRAILS_INGEST_TOKEN",
   "WORKER_SHARED_SECRET",
   "OAUTH_REVIEW_PASSWORD",
+  "MACHINE_ACCOUNT_TOKEN",
 ] as const;
 
 // Plain settings from `vars` in wrangler.jsonc.
@@ -34,6 +35,7 @@ const VAR_NAMES = [
   "OAUTH_REVIEW_EMAIL",
   "OAUTH_REVIEW_AGENT_IDS",
   "OAUTH_REVIEW_MESSAGES_PER_DAY",
+  "MACHINE_ACCOUNT_AGENT_IDS",
 ] as const;
 
 type Env = {

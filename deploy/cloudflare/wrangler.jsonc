@@ -36,6 +36,10 @@
     "TRAILS_MCP_URL": "https://dev-feed.dev-feed.workers.dev/mcp",
     // The Bots the review account may chat with (the email and password are secrets).
     "OAUTH_REVIEW_AGENT_IDS": "knowledge",
+    // The Bots the machine account's token reaches: the ones behind dev-feed's chat. Its token is the
+    // MACHINE_ACCOUNT_TOKEN secret, the same value as dev-feed's OPENBOT_TOKEN. Each Bot's owner
+    // publishes it to machine-account@openbot.invalid.
+    "MACHINE_ACCOUNT_AGENT_IDS": "agent_bfb1aa80-6d7d-47b0-a7d1-2fd7011b7a91",
     "NODE_ENV": "production",
     "OPENAI_BASE_URL": "https://opencode.ai/inference/openai/v1",
     // Every Bot run uses this model, from opencode Zen. Unset, the server picks one from the listing.
