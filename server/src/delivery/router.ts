@@ -7,6 +7,7 @@ import {
 import type { AttentionPing } from "../proactive/contracts";
 import { pingHeadline } from "../proactive/ping";
 import type { WorkItem, WorkQueue } from "../work/queue";
+import { createProgressReporter } from "./progress";
 import type { ExpoPushTransport } from "./push";
 import type { DeliveryStore } from "./store";
 import {
@@ -68,6 +69,7 @@ type RouterStore = Pick<
   | "offerInbox"
   | "inbox"
   | "setInbox"
+  | "setInboxProgress"
   | "offerOutbox"
   | "outbox"
   | "startOutbox"
@@ -98,6 +100,13 @@ export function createDeliveryRouter(deps: {
       signal: AbortSignal;
       /** Where the person wrote: the native app, or a chat or text platform. */
       source: DeliveryInbox["source"];
+      /** The reply so far and each tool called, for a source that shows a turn in progress. */
+      onText?: (text: string) => void;
+      onToolCall?: (call: {
+        id: string;
+        name: string;
+        args?: Record<string, unknown>;
+      }) => void;
     },
   ): Promise<{
     replyText: string;
@@ -484,17 +493,29 @@ export function createDeliveryRouter(deps: {
         }
       }
       await deps.store.setInbox(row.id, "running");
+      // Only the app asks where a message has got to; a chat platform is told once, at the end.
+      const progress =
+        row.source === "native"
+          ? createProgressReporter((latest) =>
+              deps.store.setInboxProgress(row.id, latest),
+            )
+          : null;
       try {
-        const result = await deps.runTurn({
-          ownerUserId: row.ownerUserId,
-          channelId: row.channelId,
-          agentId: row.agentId,
-          threadId: row.threadId,
-          runId: row.id,
-          text: row.text,
-          signal,
-          source: row.source,
-        });
+        const result = await deps
+          .runTurn({
+            ownerUserId: row.ownerUserId,
+            channelId: row.channelId,
+            agentId: row.agentId,
+            threadId: row.threadId,
+            runId: row.id,
+            text: row.text,
+            signal,
+            source: row.source,
+            ...(progress
+              ? { onText: progress.text, onToolCall: progress.tool }
+              : {}),
+          })
+          .finally(() => progress?.stop());
         if (!(await owns())) return;
         if (result.replyText)
           await notify(row, {

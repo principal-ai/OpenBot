@@ -647,6 +647,10 @@ export function createDeliveryRoutes(deps: {
       agentId: row.agentId,
       state: row.state,
       error: row.error,
+      // What the Bot is doing, while it is doing it. The reply itself is read from the history.
+      ...(row.state === "running" && row.progress
+        ? { progress: row.progress }
+        : {}),
     });
   });
   routes.post("/conversations/:id/messages", async (c) => {

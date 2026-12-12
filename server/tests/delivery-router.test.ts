@@ -53,6 +53,7 @@ function fixture(
   const offered: unknown[] = [];
   const statuses: unknown[] = [];
   const calls: unknown[] = [];
+  const progress: unknown[] = [];
   let live = true;
   const store = {
     findBinding: async (
@@ -78,6 +79,9 @@ function fixture(
     inbox: async () => inbox,
     setInbox: async (_id: string, state: string, error?: string | null) => {
       statuses.push({ state, error });
+    },
+    setInboxProgress: async (_id: string, latest: unknown) => {
+      progress.push(latest);
     },
     offerOutbox: async (input: unknown) => {
       offered.push(input);
@@ -148,6 +152,7 @@ function fixture(
     offered,
     statuses,
     calls,
+    progress,
     revoke: () => {
       live = false;
     },
@@ -193,6 +198,30 @@ test("queue invokes selected Bot and original conversation, emits durable async 
     kind: "reply",
   });
   expect(f.statuses.at(-1)).toMatchObject({ state: "sent" });
+});
+test("a message from the app records what the Bot is doing; a chat platform's does not", async () => {
+  type Hooks = {
+    onText?: (text: string) => void;
+    onToolCall?: (call: { id: string; name: string }) => void;
+  };
+  const working = async (f: ReturnType<typeof fixture>) => {
+    const hooks = f.calls[0] as Hooks;
+    hooks.onToolCall?.({ id: "call_1", name: "list_trails" });
+    hooks.onText?.("Listing the trails.");
+  };
+  let native!: ReturnType<typeof fixture>;
+  native = fixture({}, () => working(native));
+  native.inbox.source = "native";
+  await native.router.sweep("delivery.inbound");
+  expect(native.progress[0]).toEqual({
+    tools: [{ id: "call_1", name: "list_trails" }],
+  });
+  expect(native.statuses.at(-1)).toMatchObject({ state: "sent" });
+
+  let slack!: ReturnType<typeof fixture>;
+  slack = fixture({}, () => working(slack));
+  await slack.router.sweep("delivery.inbound");
+  expect(slack.progress).toEqual([]);
 });
 test("a turn knows where its message was written, so its surface can be told", async () => {
   const queued = fixture();

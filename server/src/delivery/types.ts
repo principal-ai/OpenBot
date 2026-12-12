@@ -36,6 +36,16 @@ export type DeliveryState =
   | "unknown"
   /** The SMS recipient replied STOP (Twilio Advanced Opt-Out); nothing was sent. */
   | "opted_out";
+/**
+ * What a turn in progress is doing, for an app polling a message it sent. See `progress.ts`.
+ * Present only while the message is `running`.
+ */
+export type DeliveryProgress = {
+  /** The tools called so far this turn, oldest first. The last is the one running or just run. */
+  tools: { id: string; name: string; args?: Record<string, unknown> }[];
+  /** The Bot's words so far, cut to their end when long. */
+  text?: string;
+};
 export type DeliveryInbox = DeliveryScope & {
   id: string;
   bindingId: string | null;
@@ -44,6 +54,7 @@ export type DeliveryInbox = DeliveryScope & {
   text: string;
   state: DeliveryState;
   error: string | null;
+  progress?: DeliveryProgress | null;
 };
 /**
  * What a delivery is about. `attention` is a ping: one message to a person that something their

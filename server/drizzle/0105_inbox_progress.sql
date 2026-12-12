@@ -1,0 +1,1 @@
+ALTER TABLE "delivery_inbox" ADD COLUMN "progress" jsonb;

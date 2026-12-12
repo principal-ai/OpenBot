@@ -1,6 +1,7 @@
 import {
   boolean,
   index,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -9,6 +10,7 @@ import {
 import type {
   BindingTransport,
   DeliveryKind,
+  DeliveryProgress,
   DeliveryScope,
   DeliveryState,
 } from "../../delivery/types";
@@ -91,6 +93,8 @@ export const deliveryInbox = pgTable(
     text: text("text").notNull(),
     state: text("state").$type<DeliveryState>().notNull().default("queued"),
     error: text("error"),
+    /** What the turn is doing while `running`; cleared with every change of state. */
+    progress: jsonb("progress").$type<DeliveryProgress>(),
     createdAt: at(),
   },
   (t) => [

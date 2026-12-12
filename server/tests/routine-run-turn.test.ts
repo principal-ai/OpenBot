@@ -136,6 +136,8 @@ function harness(options: {
   continuation?: Parameters<
     ReturnType<typeof createTurnRunner>
   >[0]["continuation"];
+  /** Told of each tool the Bot calls, as a surface showing the turn in progress is. */
+  onToolCall?: Parameters<ReturnType<typeof createTurnRunner>>[0]["onToolCall"];
 }) {
   const order: string[] = [];
   const calls = {
@@ -276,6 +278,7 @@ function harness(options: {
       threadId: THREAD_ID,
       instruction: INSTRUCTION,
       ...(options.continuation ? { continuation: options.continuation } : {}),
+      ...(options.onToolCall ? { onToolCall: options.onToolCall } : {}),
     });
 
   return { run, agent, calls, order, builtFor };
@@ -911,6 +914,44 @@ describe("a heartbeat that merely failed does not stop the turn", () => {
       expect(calls.stops).toEqual([]);
     });
   }
+});
+
+describe("saying what the Bot is doing", () => {
+  test("reports a tool call when it starts and again with its arguments", async () => {
+    const seen: unknown[] = [];
+    const { run } = harness({
+      onToolCall: (call) => seen.push(call),
+      drive: (context) => {
+        const { agent } = context;
+        const shared = { messages: agent.messages, state: agent.state, agent };
+        for (const subscriber of agent.subscribers) {
+          void subscriber.onToolCallStartEvent?.({
+            event: {
+              type: EventType.TOOL_CALL_START,
+              toolCallId: "call_1",
+              toolCallName: "list_trails",
+            },
+            ...shared,
+            // biome-ignore lint/suspicious/noExplicitAny: the subscriber params are not the subject.
+          } as any);
+          void subscriber.onToolCallEndEvent?.({
+            event: { type: EventType.TOOL_CALL_END, toolCallId: "call_1" },
+            toolCallName: "list_trails",
+            toolCallArgs: { repo: "django/django" },
+            ...shared,
+            // biome-ignore lint/suspicious/noExplicitAny: the subscriber params are not the subject.
+          } as any);
+        }
+        answers(context);
+      },
+    });
+
+    expect(await run()).toEqual({ replyText: "Three things happened." });
+    expect(seen).toEqual([
+      { id: "call_1", name: "list_trails" },
+      { id: "call_1", name: "list_trails", args: { repo: "django/django" } },
+    ]);
+  });
 });
 
 describe("recovering what was said", () => {

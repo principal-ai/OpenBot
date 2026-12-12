@@ -21,6 +21,7 @@ import {
   type DeliveryBinding,
   type DeliveryKind,
   DeliveryNotFoundError,
+  type DeliveryProgress,
   DeliveryRefusedError,
   type DeliveryScope,
   type DeliveryState,
@@ -407,8 +408,17 @@ export function createDeliveryStore(database: Database) {
     ) {
       await database
         .update(deliveryInbox)
-        .set({ state, error })
+        .set({ state, error, progress: null })
         .where(eq(deliveryInbox.id, id));
+    },
+    /** Only while the message is running: a late write must not outlive the turn's outcome. */
+    async setInboxProgress(id: string, progress: DeliveryProgress) {
+      await database
+        .update(deliveryInbox)
+        .set({ progress })
+        .where(
+          and(eq(deliveryInbox.id, id), eq(deliveryInbox.state, "running")),
+        );
     },
     async outbox(id: string) {
       return (

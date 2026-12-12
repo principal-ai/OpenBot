@@ -120,6 +120,16 @@ export type TurnRunner = (input: {
   /** The reply so far, each time more of it arrives, for a surface that shows a turn in progress. */
   onText?: (text: string) => void;
   /**
+   * Each tool the Bot calls, for the same surface: once when the call starts, with its name alone,
+   * and again when its arguments are complete. Called before the tool has run, so it says what the
+   * Bot is doing and never what came of it.
+   */
+  onToolCall?: (call: {
+    id: string;
+    name: string;
+    args?: Record<string, unknown>;
+  }) => void;
+  /**
    * The skill the person picked for this turn, by its command, when the host resolved one: a group
    * turn's message starts with the group's framing, so the `/<command>` the person began with is not
    * where the server looks for it. Only a slug; the server reads the skill's instructions from its
@@ -817,6 +827,7 @@ export function createTurnRunner(options: {
       runId: suppliedRunId,
       depth,
       onText,
+      onToolCall,
       skill,
     } = hostTurn;
     if (signal?.aborted) throw new Error("The headless turn was cancelled.");
@@ -1026,6 +1037,32 @@ export function createTurnRunner(options: {
               onText(
                 [...chunks, `${textMessageBuffer}${event.delta}`].join("\n\n"),
               );
+            },
+          }
+        : {}),
+      ...(onToolCall
+        ? {
+            onToolCallStartEvent: ({
+              event,
+            }: {
+              event: { toolCallId: string; toolCallName: string };
+            }) => {
+              onToolCall({ id: event.toolCallId, name: event.toolCallName });
+            },
+            onToolCallEndEvent: ({
+              event,
+              toolCallName,
+              toolCallArgs,
+            }: {
+              event: { toolCallId: string };
+              toolCallName: string;
+              toolCallArgs: Record<string, unknown>;
+            }) => {
+              onToolCall({
+                id: event.toolCallId,
+                name: toolCallName,
+                args: toolCallArgs,
+              });
             },
           }
         : {}),

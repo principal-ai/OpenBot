@@ -736,6 +736,13 @@
       "when": 1796911881118,
       "tag": "0104_token_named_bots_only",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797040291845,
+      "tag": "0105_inbox_progress",
+      "breakpoints": true
     }
   ]
 }

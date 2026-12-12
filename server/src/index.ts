@@ -2758,6 +2758,8 @@ const deliveryRouter = createDeliveryRouter({
         initiator: PERSON_INITIATOR,
         telemetry: deliveryLineage(input.source, input.runId),
         signal: input.signal,
+        ...(input.onText ? { onText: input.onText } : {}),
+        ...(input.onToolCall ? { onToolCall: input.onToolCall } : {}),
       });
       if (result.replyText)
         await channelStore.recordActivity(
