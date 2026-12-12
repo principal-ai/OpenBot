@@ -8,6 +8,7 @@ import { GALLERY as CARDS } from "../../app/src/components/gallery/cards";
 import { GALLERY as CHARTS } from "../../app/src/components/gallery/charts";
 import { GALLERY as DECISIONS } from "../../app/src/components/gallery/decisions";
 import { GALLERY as FORM } from "../../app/src/components/gallery/form";
+import { GALLERY as OPTIONS } from "../../app/src/components/gallery/options";
 import { GALLERY as QUOTE } from "../../app/src/components/gallery/quote";
 import { GALLERY as TABLE } from "../../app/src/components/gallery/table";
 import { type AuditEventInput, type AuditStore, auditSink } from "../src/audit";
@@ -31,6 +32,7 @@ const GALLERY = [
   ...CHARTS,
   ...DECISIONS,
   ...FORM,
+  ...OPTIONS,
   ...QUOTE,
   ...TABLE,
 ];
@@ -55,6 +57,7 @@ describe("headless components mirror the compiled gallery", () => {
       "charts.tsx",
       "decisions.tsx",
       "form.tsx",
+      "options.tsx",
       "quote.tsx",
       "table.tsx",
     ]);

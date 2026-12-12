@@ -241,6 +241,53 @@ const QuoteCardProps = z.object({
     ),
 });
 
+const OptionListProps = z.object({
+  title: z.string().describe("What the person is choosing between"),
+  caption: z
+    .string()
+    .optional()
+    .describe("One line under the title, when the title needs it"),
+  options: z
+    .array(
+      z.object({
+        title: z
+          .string()
+          .describe(
+            "The name of this option. For a repository with a picture, the repository's name without its owner",
+          ),
+        image: z
+          .string()
+          .optional()
+          .describe(
+            "An https address of a small square picture shown before the name, e.g. a repository owner's avatar at https://github.com/OWNER.png. Only one you know exists",
+          ),
+        detail: z
+          .string()
+          .optional()
+          .describe("One short line saying what it is"),
+        badge: z
+          .string()
+          .optional()
+          .describe("A few characters beside the name, e.g. a count"),
+        faces: z
+          .array(z.string())
+          .max(5)
+          .optional()
+          .describe(
+            "Https addresses of up to five small pictures of people, fanned at the end of the row, e.g. the avatars of a repository's recent contributors at https://github.com/LOGIN.png, most recent first. Only people you have read; never guess a login",
+          ),
+        message: z
+          .string()
+          .describe(
+            "What is sent as the person's next message when they pick this option, written as they would ask it",
+          ),
+      }),
+    )
+    .min(1)
+    .max(30)
+    .describe("The options, most useful first"),
+});
+
 const ActivityReportProps = z.object({
   report: z
     .enum(["activity", "refusals"])
@@ -297,6 +344,10 @@ export type HeadlessComponentSpec = {
 
 const saved = (what: string) =>
   `The ${what} is saved in this conversation and is drawn when the person opens it.`;
+
+/** The same words as `app/src/components/gallery/options.tsx`; the mirror test compares them. */
+const OPTION_LIST_DESCRIPTION =
+  "Show a short list of things the person can pick from next, such as repositories, pull requests or follow-up questions. Each option has a name, an optional small picture, an optional line of detail, an optional short badge and an optional fan of people's pictures, and picking one sends its message as the person's next message. Use when the natural next step is choosing one of several named things: say one sentence in your reply and let the list carry the rest, without repeating the options in text. Not for a decision you are waiting on, and not for findings or ordinary points, which belong in Markdown. Show only things you have; do not invent options.";
 
 /** Every display component a headless turn can record. Keyed by the same names the app registers. */
 export const HEADLESS_COMPONENTS: readonly HeadlessComponentSpec[] = [
@@ -388,6 +439,14 @@ export const HEADLESS_COMPONENTS: readonly HeadlessComponentSpec[] = [
       "Show a quotation with its attribution. Use when the exact words matter, something a person said, or a line from a document you were given.",
     parameters: QuoteCardProps,
     confirmation: saved("quotation"),
+  },
+  {
+    name: "showOptions",
+    title: "Option list",
+    buildDescription: OPTION_LIST_DESCRIPTION,
+    parameters: OptionListProps,
+    confirmation:
+      "The options are saved in this conversation and are drawn when the person opens it. Picking one sends its message as their next message.",
   },
   {
     name: "showActivityReport",
