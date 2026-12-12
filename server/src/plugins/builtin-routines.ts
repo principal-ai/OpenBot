@@ -72,17 +72,27 @@ export function useRoutineTools(tools: RoutineTools | null): void {
   installed = tools;
 }
 
-let blocked: ((ownerUserId: string) => Promise<boolean>) | null = null;
+/** What a block refuses: `changes` leaves the list tools working, `everything` does not. */
+export type RoutineBlock = "changes" | "everything" | null;
+
+let blocked:
+  | ((ownerUserId: string, agentId: string) => Promise<RoutineBlock>)
+  | null = null;
 
 /**
- * Names the one account that may not set anything up here: no routine, goal or trigger, and no change
- * to one. It still reads what exists. Used for the review account (oauth/review.ts), whose Bots are
- * public ones that hold this app like every Bot does, so the refusal has to be where the call is made.
- * Every goal and trigger tool a conversation has is served by this module, so this is the only place.
- * `null` takes it off.
+ * Names who may not set anything up here: no routine, goal or trigger, and no change to one. Every
+ * goal and trigger tool a conversation has is served by this module, and every Bot holds this app,
+ * so the refusal has to be where the call is made, and this is the only place.
+ *
+ * `changes` is for the review account (oauth/review.ts): it still reads what exists, which is its
+ * own. `everything` is for a Bot that answers strangers through a token kept to its named Bots
+ * (delivery/api-tokens.ts): what it is asked comes from whoever found the page, and what it would
+ * read or set up belongs to the token's person, so it does neither. `null` takes the block off.
  */
 export function useRoutineBlock(
-  check: ((ownerUserId: string) => Promise<boolean>) | null,
+  check:
+    | ((ownerUserId: string, agentId: string) => Promise<RoutineBlock>)
+    | null,
 ): void {
   blocked = check;
 }
@@ -642,11 +652,13 @@ export async function callTool(
   if (!agentId) {
     return failure("A routine runs as a Bot, and this run does not name one.");
   }
-  if (
-    blocked &&
-    !toolName.startsWith("list_") &&
-    (await blocked(ownerUserId))
-  ) {
+  const block = blocked ? await blocked(ownerUserId, agentId) : null;
+  if (block === "everything") {
+    return failure(
+      "This Bot answers a public chat, so it can't read, set up or change routines, goals or triggers.",
+    );
+  }
+  if (block === "changes" && !toolName.startsWith("list_")) {
     return failure(
       "This account can only chat, so it can't set up or change routines, goals or triggers.",
     );

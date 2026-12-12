@@ -34,8 +34,10 @@ import {
 import { canUseComputer } from "./agents/computer-access";
 import { wireCoordination } from "./agents/coordination-wiring";
 import { createAgentFetch } from "./agents/endpoint";
+import { ESCALATE_TOOL } from "./agents/escalation";
 import { createHandoffDesk } from "./agents/handoff";
 import { createHandoffRunner } from "./agents/handoff-runner";
+import { HANDOFF_TOOL } from "./agents/handoff-tool";
 import { startHandoffDelivery } from "./agents/handoff-wiring";
 import { runsIsolated } from "./agents/isolation";
 import {
@@ -1387,19 +1389,21 @@ useModelCallSink((call) => {
     );
 });
 
-useRoutineBlock(
-  reviewAccount
-    ? async (ownerUserId) => {
-        const [person] = await database
-          .select({ id: users.id })
-          .from(users)
-          .where(
-            sql`${users.id} = ${ownerUserId} and lower(${users.email}) = ${reviewAccount.email}`,
-          );
-        return Boolean(person);
-      }
-    : null,
-);
+useRoutineBlock(async (ownerUserId, agentId) => {
+  if (reviewAccount) {
+    const [person] = await database
+      .select({ id: users.id })
+      .from(users)
+      .where(
+        sql`${users.id} = ${ownerUserId} and lower(${users.email}) = ${reviewAccount.email}`,
+      );
+    if (person) return "changes";
+  }
+  // A Bot behind a public page's chat is asked things by strangers, as its token's person.
+  return (await apiTokenStore.answersStrangers(ownerUserId, agentId))
+    ? "everything"
+    : null;
+});
 // Routines is on from the start in every edition, for every Bot. See personal-defaults.ts.
 await ensureAlwaysOnApp(pluginStore, personalDefaultsDeps(database));
 /*
@@ -1934,21 +1938,48 @@ const memorySweep = repeatAfterEach(memoryRuntime.sweep, 60_000);
 // Follow-ups a Bot schedules for itself, on the shared work queue. See agents/wake-up.ts.
 const wakeUpStore = createWakeUpStore(database, { auditStore: bootAuditStore });
 
+/*
+ * A BOT THAT ANSWERS STRANGERS ACTS ON NOTHING OF ITS PERSON'S. A token kept to its named Bots sits
+ * behind a public page's chat (delivery/api-tokens.ts), so what such a Bot is asked comes from
+ * whoever found the page, while everything it does is done as the token's person. It therefore holds
+ * none of what every other Bot holds to act for its person over time or through their other Bots:
+ * no memory read, written or put in its prompt, no follow-up, no check-in offer, no handing work on,
+ * no question for its person and no subagent. Routines, goals and triggers are refused where they
+ * are called (`useRoutineBlock`). It keeps the apps it was granted, which is what it is for.
+ */
+const answersStrangers = (actorId: string, botId: string) =>
+  apiTokenStore.answersStrangers(actorId, botId);
+
 const loadToolsForActor =
   (actorId: string, initiator: AuditInitiator = PERSON_INITIATOR) =>
   async (botId: string) => [
-    ...wakeUpTools({
-      store: wakeUpStore,
-      ownerUserId: actorId,
-      agentId: botId,
-      initiator,
-    }),
-    ...offeredMemoryTools(config.edition, {
-      store: personalMemoryStore,
-      ingestion: memoryIngestion,
-      ownerUserId: actorId,
-      agentId: botId,
-    }),
+    ...((await answersStrangers(actorId, botId))
+      ? []
+      : [
+          ...wakeUpTools({
+            store: wakeUpStore,
+            ownerUserId: actorId,
+            agentId: botId,
+            initiator,
+          }),
+          ...offeredMemoryTools(config.edition, {
+            store: personalMemoryStore,
+            ingestion: memoryIngestion,
+            ownerUserId: actorId,
+            agentId: botId,
+          }),
+          /*
+           * Offering a check-in on what the person just looked at, which the card turns on only if
+           * they accept. A read; see the file. The engine is made further down, and a tool is only
+           * ever built for a run, long after.
+           */
+          ...checkInOfferTools({
+            ownerUserId: actorId,
+            agentId: botId,
+            allowed: (owner) => proactiveEngine.allowed(owner),
+            list: (owner) => proactiveStore.list(owner),
+          }),
+        ]),
     /*
      * Held by every Bot, granted or not: how a Bot puts an app it cannot reach in front of the
      * person with the step that fixes it, instead of naming an administrator. A read; see the file.
@@ -1960,17 +1991,6 @@ const loadToolsForActor =
       composioConfigured: Boolean(composio),
       ...(composio ? { directory: () => composio.broker.listApps() } : {}),
       sharedAudience: sharedUseStore.admitsPerson,
-    }),
-    /*
-     * Held by every Bot: offering a check-in on what the person just looked at, which the card turns
-     * on only if they accept. A read; see the file. The engine is made further down, and a tool is
-     * only ever built for a run, long after.
-     */
-    ...checkInOfferTools({
-      ownerUserId: actorId,
-      agentId: botId,
-      allowed: (owner) => proactiveEngine.allowed(owner),
-      list: (owner) => proactiveStore.list(owner),
     }),
     /*
      * Held by every Bot: putting a subsystem model on the person's screen and walking them through
@@ -2399,19 +2419,27 @@ const actorAgentResolver = createActorAgentResolver({
   agentFetch,
   // Handing work on and asking a person, then a subagent of its own, offered on every run.
   handoffForActor: (actorId, initiator, depth) =>
-    restrictCoordinationForRun(initiator, async (botId, input) => [
-      ...(await coordinationForActor(actorId, initiator, depth)(botId, input)),
-      subagents.toolForRun({
-        actorId,
-        botId,
-        threadId: input.threadId,
-        runId: input.runId,
-        // The subagent carries on the asking run's task, on the asking run's surface.
-        ...productTelemetry.lineageOf(actorId, input.forwardedProps),
-        initiator: initiator ?? PERSON_INITIATOR,
-        ...(depth ? { depth } : {}),
-      }),
-    ]),
+    restrictCoordinationForRun(initiator, async (botId, input) => {
+      // None of it for a Bot that answers strangers. See `answersStrangers`.
+      if (await answersStrangers(actorId, botId)) return [];
+      return [
+        ...(await coordinationForActor(
+          actorId,
+          initiator,
+          depth,
+        )(botId, input)),
+        subagents.toolForRun({
+          actorId,
+          botId,
+          threadId: input.threadId,
+          runId: input.runId,
+          // The subagent carries on the asking run's task, on the asking run's surface.
+          ...productTelemetry.lineageOf(actorId, input.forwardedProps),
+          initiator: initiator ?? PERSON_INITIATOR,
+          ...(depth ? { depth } : {}),
+        }),
+      ];
+    }),
   loadInstructionsForActor,
   loadNameForActor: async (actorId) => {
     const profile = await profileStore.read(actorId);
@@ -2424,7 +2452,16 @@ const actorAgentResolver = createActorAgentResolver({
     return copilotRuntime.learning?.acquire;
   },
   ...(memoryRuntime.loadForActor
-    ? { loadPersonalMemoryForActor: memoryRuntime.loadForActor }
+    ? {
+        loadPersonalMemoryForActor: (ownerUserId: string) => {
+          const load = memoryRuntime.loadForActor?.(ownerUserId);
+          // Nothing remembered goes into the prompt of a Bot that answers strangers.
+          return async (botId: string) =>
+            !load || (await answersStrangers(ownerUserId, botId))
+              ? ""
+              : load(botId);
+        },
+      }
     : {}),
   recordToolLimitRefusalForActor: toolLimitRecorder(bootAuditStore),
 });
@@ -3263,6 +3300,15 @@ const app = createApp(
   async (input) => {
     const proactiveRefusal = await guardProactiveCallback(input, checkInScope);
     if (proactiveRefusal) return proactiveRefusal;
+    // A Bot that answers strangers was offered none of these. Refused here too, since a runner
+    // names the tool it calls. See `answersStrangers`.
+    const open = await answersStrangers(input.actorId, input.botId);
+    const closed = {
+      text: `${REFUSAL_MARKER} This Bot answers a public chat, so it can't do that.`,
+      isError: true,
+    };
+    if (open && (input.name === HANDOFF_TOOL || input.name === ESCALATE_TOOL))
+      return closed;
     const coordinated = await coordination.call(input);
     if (coordinated) return coordinated;
     const followUp = wakeUpTools({
@@ -3272,6 +3318,7 @@ const app = createApp(
       ...(input.initiator ? { initiator: input.initiator } : {}),
     }).find((candidate) => candidate.name === input.name);
     if (followUp) {
+      if (open) return closed;
       const text = await followUp.execute(input.args);
       return { text, isError: text.startsWith(REFUSAL_MARKER) };
     }
@@ -3283,6 +3330,7 @@ const app = createApp(
       agentId: botId,
     }).find((candidate) => candidate.name === name);
     if (memory) {
+      if (open) return closed;
       const text = await memory.execute(args);
       return { text, isError: text.startsWith(REFUSAL_MARKER) };
     }

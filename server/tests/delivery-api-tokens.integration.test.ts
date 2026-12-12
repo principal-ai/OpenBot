@@ -394,6 +394,20 @@ test("a token made for its named Bots only never reaches the principal Bot", asy
   ).toBe(201);
 });
 
+test("a Bot answers strangers while a live token kept to its named Bots names it", async () => {
+  // A token that also reaches the principal Bot is a person's own script, not a public page.
+  await mint(["bot-own"]);
+  expect(await store.answersStrangers(owner, "bot-own")).toBe(false);
+  const { view } = await mint(["bot-public"], 90, false, true);
+  expect(await store.answersStrangers(owner, "bot-public")).toBe(true);
+  expect(await store.answersStrangers(owner, "bot-own")).toBe(false);
+  expect(await store.answersStrangers("somebody-else", "bot-public")).toBe(
+    false,
+  );
+  await store.revoke(owner, view.id);
+  expect(await store.answersStrangers(owner, "bot-public")).toBe(false);
+});
+
 test("a token is read on the conversation routes and nowhere else", async () => {
   const { token } = await mint(["bot-a"]);
   const { call } = mounted({ signedIn: owner });

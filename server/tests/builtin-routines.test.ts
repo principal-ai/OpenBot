@@ -117,7 +117,9 @@ afterEach(() => {
 describe("an account that may only chat", () => {
   test("cannot create, change or remove a routine, goal or trigger, and can still read", async () => {
     const calls = recordingTools();
-    useRoutineBlock(async (owner) => owner === CONNECTION.actorId);
+    useRoutineBlock(async (owner) =>
+      owner === CONNECTION.actorId ? "changes" : null,
+    );
     for (const [name, args] of [
       ["create_routine", { cron: "0 9 * * *", instruction: "Do it." }],
       ["update_routine", { id: "r1", enabled: false }],
@@ -137,6 +139,40 @@ describe("an account that may only chat", () => {
     expect(calls.map((call) => call.method)).toEqual(["listFor"]);
     // Anyone else is unaffected.
     const other = { ...CONNECTION, actorId: "somebody-else" };
+    expect(
+      (
+        await callTool(other, "create_routine", {
+          cron: "0 9 * * *",
+          instruction: "Do it.",
+        })
+      ).isError,
+    ).toBeFalsy();
+  });
+});
+
+describe("a Bot that answers strangers", () => {
+  test("cannot create, change, remove or read anything, and its person's other Bots can", async () => {
+    const calls = recordingTools();
+    useRoutineBlock(async (owner, bot) =>
+      owner === CONNECTION.actorId && bot === CONNECTION.botId
+        ? "everything"
+        : null,
+    );
+    for (const [name, args] of [
+      ["create_routine", { cron: "* * * * *", instruction: "Do it." }],
+      ["update_routine", { id: "r1", enabled: false }],
+      ["delete_routine", { id: "r1" }],
+      ["list_routines", {}],
+      ["create_goal", { title: "x", description: "y", successCriteria: "z" }],
+      ["create_trigger", { goalId: "g1", kind: "schedule" }],
+    ] as const) {
+      const refused = await callTool(CONNECTION, name, args);
+      expect(refused.isError).toBe(true);
+      expect(refused.text).toContain("public chat");
+    }
+    expect(calls).toEqual([]);
+    // The same person's other Bot is unaffected.
+    const other = { ...CONNECTION, botId: "bot_private" };
     expect(
       (
         await callTool(other, "create_routine", {

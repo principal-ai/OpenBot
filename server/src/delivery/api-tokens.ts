@@ -264,6 +264,18 @@ export function createApiTokenStore(
         ...(review ? { review } : {}),
       };
     },
+    /**
+     * Whether a Bot answers strangers: one of its person's live tokens names it and is kept to its
+     * named Bots, which is how a token behind a public page is made. What such a Bot is asked comes
+     * from whoever found the page, so it must not be able to set anything up as its person.
+     */
+    async answersStrangers(userId: string, agentId: string): Promise<boolean> {
+      const rows = await database
+        .select({ agentIds: apiTokens.agentIds })
+        .from(apiTokens)
+        .where(and(live(userId), eq(apiTokens.namedBotsOnly, true)));
+      return rows.some((row) => row.agentIds.includes(agentId));
+    },
   };
 }
 
