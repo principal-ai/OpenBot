@@ -975,8 +975,11 @@ const approvalComputerTools = async (
   const profile = await agentProfileStore.get(actor, agentId);
   if (!profile)
     throw new ApprovalRefusedError("That Bot is no longer available to you.");
-  // A Team Bot's teammate uses the Bot, not its owner's signed-in computer.
-  return computerGateway && canUseComputer(profile, actor)
+  // A Team Bot's teammate uses the Bot, not its owner's signed-in computer. Nor does a Bot that
+  // answers strangers: it would be their shell and browser, as its person. See `answersStrangers`.
+  return computerGateway &&
+    canUseComputer(profile, actor) &&
+    !(await answersStrangers(actor.id, agentId))
     ? createHeadlessComputerTools({
         gateway: computerGateway,
         seat: await computerGateway.seatFor(agentId, actor.id),
@@ -1944,75 +1947,81 @@ const wakeUpStore = createWakeUpStore(database, { auditStore: bootAuditStore });
  * whoever found the page, while everything it does is done as the token's person. It therefore holds
  * none of what every other Bot holds to act for its person over time or through their other Bots:
  * no memory read, written or put in its prompt, no follow-up, no check-in offer, no handing work on,
- * no question for its person and no subagent. Routines, goals and triggers are refused where they
- * are called (`useRoutineBlock`). It keeps the apps it was granted, which is what it is for.
+ * no question for its person and no subagent, no computer (its person's shell, files and signed-in
+ * browser) and no folder on their desktop. Routines, goals and triggers are refused where they are
+ * called (`useRoutineBlock`). It keeps the apps it was granted, which is what it is for.
  */
 const answersStrangers = (actorId: string, botId: string) =>
   apiTokenStore.answersStrangers(actorId, botId);
 
 const loadToolsForActor =
   (actorId: string, initiator: AuditInitiator = PERSON_INITIATOR) =>
-  async (botId: string) => [
-    ...((await answersStrangers(actorId, botId))
-      ? []
-      : [
-          ...wakeUpTools({
-            store: wakeUpStore,
-            ownerUserId: actorId,
-            agentId: botId,
+  async (botId: string) => {
+    const open = await answersStrangers(actorId, botId);
+    return [
+      ...(open
+        ? []
+        : [
+            ...wakeUpTools({
+              store: wakeUpStore,
+              ownerUserId: actorId,
+              agentId: botId,
+              initiator,
+            }),
+            ...offeredMemoryTools(config.edition, {
+              store: personalMemoryStore,
+              ingestion: memoryIngestion,
+              ownerUserId: actorId,
+              agentId: botId,
+            }),
+            /*
+             * Offering a check-in on what the person just looked at, which the card turns on only if
+             * they accept. A read; see the file. The engine is made further down, and a tool is only
+             * ever built for a run, long after.
+             */
+            ...checkInOfferTools({
+              ownerUserId: actorId,
+              agentId: botId,
+              allowed: (owner) => proactiveEngine.allowed(owner),
+              list: (owner) => proactiveStore.list(owner),
+            }),
+          ]),
+      /*
+       * Held by every Bot, granted or not: how a Bot puts an app it cannot reach in front of the
+       * person with the step that fixes it, instead of naming an administrator. A read; see the file.
+       */
+      ...appAccessTools({
+        store: pluginStore,
+        botId,
+        actorId,
+        composioConfigured: Boolean(composio),
+        ...(composio ? { directory: () => composio.broker.listApps() } : {}),
+        sharedAudience: sharedUseStore.admitsPerson,
+      }),
+      /*
+       * Held by every Bot: putting a subsystem model on the person's screen and walking them through
+       * it. Nothing runs here; a client draws it from the call. See the file.
+       */
+      ...subsystemModelTools(),
+      ...(await grantedTools({
+        store: pluginStore,
+        botId,
+        actorId,
+        initiator,
+        // A Team Bot reaches its owner's accounts, and a teammate's own only with their consent.
+        credentialActorFor: teamBots.credentialActorFor(actorId, botId),
+      })),
+      ...(open
+        ? []
+        : hostAccessTools({
+            broker: hostAccessBroker,
+            botId,
+            actorId,
+            auditStore: bootAuditStore,
             initiator,
-          }),
-          ...offeredMemoryTools(config.edition, {
-            store: personalMemoryStore,
-            ingestion: memoryIngestion,
-            ownerUserId: actorId,
-            agentId: botId,
-          }),
-          /*
-           * Offering a check-in on what the person just looked at, which the card turns on only if
-           * they accept. A read; see the file. The engine is made further down, and a tool is only
-           * ever built for a run, long after.
-           */
-          ...checkInOfferTools({
-            ownerUserId: actorId,
-            agentId: botId,
-            allowed: (owner) => proactiveEngine.allowed(owner),
-            list: (owner) => proactiveStore.list(owner),
-          }),
-        ]),
-    /*
-     * Held by every Bot, granted or not: how a Bot puts an app it cannot reach in front of the
-     * person with the step that fixes it, instead of naming an administrator. A read; see the file.
-     */
-    ...appAccessTools({
-      store: pluginStore,
-      botId,
-      actorId,
-      composioConfigured: Boolean(composio),
-      ...(composio ? { directory: () => composio.broker.listApps() } : {}),
-      sharedAudience: sharedUseStore.admitsPerson,
-    }),
-    /*
-     * Held by every Bot: putting a subsystem model on the person's screen and walking them through
-     * it. Nothing runs here; a client draws it from the call. See the file.
-     */
-    ...subsystemModelTools(),
-    ...(await grantedTools({
-      store: pluginStore,
-      botId,
-      actorId,
-      initiator,
-      // A Team Bot reaches its owner's accounts, and a teammate's own only with their consent.
-      credentialActorFor: teamBots.credentialActorFor(actorId, botId),
-    })),
-    ...hostAccessTools({
-      broker: hostAccessBroker,
-      botId,
-      actorId,
-      auditStore: bootAuditStore,
-      initiator,
-    }),
-  ];
+          })),
+    ];
+  };
 
 /** One person's standing instructions, for both the /api/settings routes and every run they start. */
 const userInstructionsStore = createUserInstructionsStore(database);
@@ -2318,6 +2327,8 @@ const routineRunner = createRoutineRunner({
       if (!profile) throw new Error("That Bot is not available to this owner.");
       // A Team Bot's teammate uses the Bot, not its owner's signed-in computer.
       if (!canUseComputer(profile, actor)) return [];
+      // Nor does a Bot that answers strangers: it would be their shell and browser, as its person.
+      if (await answersStrangers(actor.id, agentId)) return [];
       return createHeadlessComputerTools({
         gateway: computerGateway,
         seat: await computerGateway.seatFor(agentId, actor.id),
@@ -2682,6 +2693,8 @@ const groupConversations = createGroupConversations({
       if (!profile) throw new Error("That Bot is not available to this owner.");
       // A Team Bot's teammate uses the Bot, not its owner's signed-in computer.
       if (!canUseComputer(profile, actor)) return [];
+      // Nor does a Bot that answers strangers: it would be their shell and browser, as its person.
+      if (await answersStrangers(actor.id, agentId)) return [];
       return createHeadlessComputerTools({
         gateway: computerGateway,
         seat: await computerGateway.seatFor(agentId, actor.id),
@@ -2947,6 +2960,8 @@ const wakeUpRunner = createWakeUpRunner({
       if (!profile) throw new Error("That Bot is not available to this owner.");
       // A Team Bot's teammate uses the Bot, not its owner's signed-in computer.
       if (!canUseComputer(profile, actor)) return [];
+      // Nor does a Bot that answers strangers: it would be their shell and browser, as its person.
+      if (await answersStrangers(actor.id, agentId)) return [];
       return createHeadlessComputerTools({
         gateway: computerGateway,
         seat: await computerGateway.seatFor(agentId, actor.id),
@@ -3335,6 +3350,7 @@ const app = createApp(
       return { text, isError: text.startsWith(REFUSAL_MARKER) };
     }
     if (!name.startsWith("host_")) return null;
+    if (open) return closed;
     const tool = hostAccessTools({
       broker: hostAccessBroker,
       botId,
