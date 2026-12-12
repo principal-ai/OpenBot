@@ -1,7 +1,6 @@
 import {
   boolean,
   index,
-  jsonb,
   pgTable,
   text,
   timestamp,
@@ -15,6 +14,7 @@ import type {
   DeliveryState,
 } from "../../delivery/types";
 import { agents, channels, users } from "./core";
+import { jsonb } from "./json";
 
 const at = () =>
   timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
