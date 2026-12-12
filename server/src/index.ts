@@ -739,10 +739,24 @@ const policyListener = await startPolicyListener(
  */
 const bootAuditStore = createAuditStore(database);
 // The gallery every headless turn offers its Bot, refusals written to the same trail.
-const componentCatalog = headlessComponentCatalog({
+const governedComponents = headlessComponentCatalog({
   store: componentStore,
   audit: auditSink(bootAuditStore),
 });
+/*
+ * A Bot that answers strangers is not offered the activity report. Its figures are this deployment's
+ * own records, drawn only for whoever opens the conversation in the app, so a stranger on a public
+ * page is shown nothing and the Bot believes it answered. See `answersStrangers`.
+ */
+const componentCatalog: typeof governedComponents = {
+  ...governedComponents,
+  toolsForTurn: async (input) => {
+    const tools = await governedComponents.toolsForTurn(input);
+    return (await answersStrangers(input.ownerUserId, input.agentId))
+      ? tools.filter((tool) => tool.definition.name !== "showActivityReport")
+      : tools;
+  },
+};
 // One store: the gateway writes through it, a route reads it, and the sweep below takes the old ones out.
 const pageFrameStore = createPageFrameStore(database);
 let deliveryNotifications: (
@@ -2011,15 +2025,21 @@ const loadToolsForActor =
       /*
        * Held by every Bot, granted or not: how a Bot puts an app it cannot reach in front of the
        * person with the step that fixes it, instead of naming an administrator. A read; see the file.
+       * Not by one that answers strangers: they have no administrator to ask and no card to press,
+       * and which apps this deployment has is not theirs to learn.
        */
-      ...appAccessTools({
-        store: pluginStore,
-        botId,
-        actorId,
-        composioConfigured: Boolean(composio),
-        ...(composio ? { directory: () => composio.broker.listApps() } : {}),
-        sharedAudience: sharedUseStore.admitsPerson,
-      }),
+      ...(open
+        ? []
+        : appAccessTools({
+            store: pluginStore,
+            botId,
+            actorId,
+            composioConfigured: Boolean(composio),
+            ...(composio
+              ? { directory: () => composio.broker.listApps() }
+              : {}),
+            sharedAudience: sharedUseStore.admitsPerson,
+          })),
       /*
        * Held by every Bot: putting a subsystem model on the person's screen and walking them through
        * it. Nothing runs here; a client draws it from the call. See the file.
@@ -2035,7 +2055,7 @@ const loadToolsForActor =
           credentialActorFor: teamBots.credentialActorFor(actorId, botId),
         })
       )
-      // Routines are every Bot's, granted or not, so a Bot that answers strangers is not shown them.
+        // Routines are every Bot's, granted or not, so a Bot that answers strangers is not shown them.
         .filter((tool) => !open || !isAlwaysOn(tool.ref)),
       ...(open
         ? []
