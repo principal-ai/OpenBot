@@ -48,8 +48,9 @@
     "OPENAI_BASE_URL": "https://opencode.ai/inference/openai/v1",
     // Every Bot run uses this model, from opencode Zen. Unset, the server picks one from the listing.
     "BOT_MODEL": "deepseek-v4.1-flash",
-    "BETTER_AUTH_URL": "https://openbot.dev-feed.workers.dev",
-    "OPENBOT_PUBLIC_URL": "https://openbot.dev-feed.workers.dev",
-    "TRUSTED_ORIGINS": "https://openbot.dev-feed.workers.dev"
+    "BETTER_AUTH_URL": "https://principalai.app",
+    "OPENBOT_PUBLIC_URL": "https://principalai.app",
+    // The first address is still trusted while anything calls it.
+    "TRUSTED_ORIGINS": "https://principalai.app,https://openbot.dev-feed.workers.dev"
   }
 }
