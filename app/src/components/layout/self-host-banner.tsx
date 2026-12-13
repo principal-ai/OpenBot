@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { openTeamFeatures } from "@/components/edition/team-features-dialog";
 import { Button } from "@/components/ui/button";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
+import { BUSINESS_OFFERED } from "@/lib/openbot-for-business";
 import {
   dismissSelfHostBannerMutationOptions,
   useUserPreferences,
@@ -23,6 +24,7 @@ export function SelfHostBanner() {
     dismissSelfHostBannerMutationOptions(queryClient, userId),
   );
 
+  if (!BUSINESS_OFFERED) return null;
   if (!capabilities?.selfHostBanner) return null;
   if (!preferences || preferences.selfHostBannerDismissed) return null;
 

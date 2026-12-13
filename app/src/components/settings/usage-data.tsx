@@ -16,7 +16,7 @@ import { desktopShell } from "@/lib/desktop/shell";
 
 /** What OpenBot Desktop sends, and what it never does, in full. */
 export const USAGE_DATA_DOC =
-  "https://github.com/CopilotKit/OpenBot/blob/main/desktop/TELEMETRY.md";
+  "https://github.com/principal-ai/OpenBot/blob/main/desktop/TELEMETRY.md";
 
 /**
  * Settings → General's Share usage data: the opt-out that otherwise needs an environment variable,

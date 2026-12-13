@@ -37,7 +37,7 @@ import { queryClient } from "@/query-client";
  * sections sit together there. The setup checklist links the same page for Slack and Teams.
  */
 export const CHANNEL_SETUP_DOCS =
-  "https://github.com/CopilotKit/openbot/blob/main/docs/configuration.md#slack-and-microsoft-teams-opentag-pairing";
+  "https://github.com/principal-ai/OpenBot/blob/main/docs/configuration.md#slack-and-microsoft-teams-opentag-pairing";
 
 const KIND_LABEL: Record<UpdateKind, { title: string; description: string }> = {
   progress: {

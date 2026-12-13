@@ -95,7 +95,7 @@ test("Share usage data says what is sent and when a change applies, and links wh
       .getByRole("link", { name: "What Principal AI sends" })
       .getAttribute("href"),
   ).toBe(
-    "https://github.com/CopilotKit/OpenBot/blob/main/desktop/TELEMETRY.md",
+    "https://github.com/principal-ai/OpenBot/blob/main/desktop/TELEMETRY.md",
   );
 });
 

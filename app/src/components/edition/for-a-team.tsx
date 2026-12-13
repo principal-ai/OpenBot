@@ -9,6 +9,7 @@ import { PageEmpty } from "@/components/layout/page-parts";
 import { PageShell } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
+import { BUSINESS_OFFERED } from "@/lib/openbot-for-business";
 
 /** The sentence an Admin setting that needs a team shows in the personal edition. */
 export const FOR_A_TEAM = "This applies when Principal AI runs for a team.";
@@ -30,13 +31,15 @@ export function ForATeam({ children }: { children?: ReactNode }) {
   return (
     <PageEmpty
       action={
-        <Button onClick={openTeamFeatures} size="sm" variant="outline">
-          <PrincipalAILogo />
-          <span>
-            Meet Principal AI for Business
-            <Trademark />
-          </span>
-        </Button>
+        BUSINESS_OFFERED ? (
+          <Button onClick={openTeamFeatures} size="sm" variant="outline">
+            <PrincipalAILogo />
+            <span>
+              Meet Principal AI for Business
+              <Trademark />
+            </span>
+          </Button>
+        ) : undefined
       }
       icon={IconUsersGroup}
       title="For a team"

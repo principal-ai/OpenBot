@@ -41,8 +41,8 @@ import type { RuntimeEntitlementResponse } from "../self-host-banner";
  */
 
 /** The guides a fix links to. The repository is where the docs ship from. */
-const DOCS = "https://github.com/CopilotKit/openbot/blob/main/docs";
-const QUICK_START = "https://github.com/CopilotKit/openbot#quick-start";
+const DOCS = "https://github.com/principal-ai/OpenBot/blob/main/docs";
+const QUICK_START = "https://github.com/principal-ai/OpenBot#quick-start";
 
 /**
  * How long a "Check again" about the same key is answered from the last one, so a held button is

@@ -50,7 +50,7 @@ const CHECKLIST = {
       fix: {
         kind: "env",
         names: ["OPENAI_API_KEY"],
-        docsUrl: "https://github.com/CopilotKit/openbot#quick-start",
+        docsUrl: "https://github.com/principal-ai/OpenBot#quick-start",
         page: { label: "Vault", path: "/admin/credentials" },
       },
     },

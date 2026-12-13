@@ -521,7 +521,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = Object.freeze([
       "resume_goal",
       "complete_goal",
     ]),
-    docsUrl: "https://github.com/CopilotKit/OpenBot/blob/main/docs/routines.md",
+    docsUrl: "https://github.com/principal-ai/OpenBot/blob/main/docs/routines.md",
   },
 ]);
 

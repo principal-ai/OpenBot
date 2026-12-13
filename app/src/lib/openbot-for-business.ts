@@ -1,4 +1,13 @@
 /**
+ * Whether the app offers Principal AI for Business at all: the home page's button, the button on an
+ * Admin page that needs a team, the self-host bar, and onboarding's Book a demo step.
+ *
+ * Off, because the page and the calendar below are not ours yet and a call booked there would not
+ * reach us. Point both at our own, then turn this on; nothing else needs to change.
+ */
+export const BUSINESS_OFFERED: boolean = false;
+
+/**
  * The Principal AI for Business page on the website, which has the same booking calendar inline. In the
  * app every Principal AI for Business entry opens the in-app dialog (`openTeamFeatures`), which embeds
  * the calendar; this page is where a calendar that can't load in the app sends somebody instead.

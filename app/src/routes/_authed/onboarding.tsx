@@ -27,7 +27,7 @@ import {
   advanceOnboardingMutationOptions,
   completeOnboardingMutationOptions,
 } from "@/lib/onboarding/mutations";
-import { BUSINESS_URL } from "@/lib/openbot-for-business";
+import { BUSINESS_OFFERED, BUSINESS_URL } from "@/lib/openbot-for-business";
 import { setupChecklistQueryOptions } from "@/lib/setup/queries";
 import { queryClient } from "@/query-client";
 
@@ -263,7 +263,9 @@ function RouteComponent() {
   );
   const ids: StepId[] = [
     "welcome",
-    ...(capabilities?.localEvaluation ? (["selfhost"] as const) : []),
+    ...(BUSINESS_OFFERED && capabilities?.localEvaluation
+      ? (["selfhost"] as const)
+      : []),
     ...(nameKnown ? [] : (["name"] as const)),
   ];
 

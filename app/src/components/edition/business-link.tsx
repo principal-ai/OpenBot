@@ -6,6 +6,7 @@ import { PrincipalAILogo } from "@/components/edition/openbot-logo";
 import { openTeamFeatures } from "@/components/edition/team-features-dialog";
 import { Button } from "@/components/ui/button";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
+import { BUSINESS_OFFERED } from "@/lib/openbot-for-business";
 
 /**
  * Closed for this session only. The link comes back the next time the app starts, or the next tab:
@@ -37,6 +38,7 @@ export function BusinessLink() {
   const { data: capabilities } = useQuery(deploymentCapabilitiesQueryOptions());
   const [dismissed, setDismissed] = useState(readDismissed);
 
+  if (!BUSINESS_OFFERED) return null;
   if (capabilities?.edition !== "personal" || dismissed) return null;
 
   return (
