@@ -4,10 +4,7 @@
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
   // The product's own address. Cloudflare makes the DNS record and the certificate.
-  "routes": [
-    { "pattern": "principalai.app", "custom_domain": true },
-    { "pattern": "team.principalai.app", "custom_domain": true }
-  ],
+  "routes": [{ "pattern": "team.principalai.app", "custom_domain": true }],
   // The first address stays up until everything that calls it has moved to the one above.
   "workers_dev": true,
   // Wakes the container every 15 minutes so its routines sweep runs. See `scheduled` in src/index.ts.
@@ -54,6 +51,6 @@
     "BETTER_AUTH_URL": "https://team.principalai.app",
     "OPENBOT_PUBLIC_URL": "https://team.principalai.app",
     // The first address is still trusted while anything calls it.
-    "TRUSTED_ORIGINS": "https://principalai.app,https://team.principalai.app,https://openbot.dev-feed.workers.dev"
+    "TRUSTED_ORIGINS": "https://team.principalai.app,https://openbot.dev-feed.workers.dev"
   }
 }
