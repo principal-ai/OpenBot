@@ -1,6 +1,9 @@
 import type { CSSProperties } from "react";
+import { BotFace } from "@/components/agents/bot-face";
 import AgentOrb from "@/components/agents/orb/agent-orb";
 import { orbPalette } from "@/lib/orb-palette";
+
+const FACES_INSTEAD_OF_ORBS = true;
 
 /** At this size and smaller, an idle orb is drawn still. */
 const STATIC_MAX_SIZE = 32;
@@ -36,6 +39,11 @@ export function BotOrb({
   size?: number;
   state?: "idle" | "working" | "waiting";
 }) {
+  // Trial: every Bot orb is drawn as its animated face instead. Set to false to get the orbs back.
+  if (FACES_INSTEAD_OF_ORBS) {
+    return <BotFace name={name} seed={seed} size={size} state={state} />;
+  }
+
   const colors = orbPalette(seed);
 
   if (size <= STATIC_MAX_SIZE && state === "idle") {
