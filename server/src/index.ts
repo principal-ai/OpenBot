@@ -744,16 +744,19 @@ const governedComponents = headlessComponentCatalog({
   audit: auditSink(bootAuditStore),
 });
 /*
- * A Bot that answers strangers is not offered the activity report. Its figures are this deployment's
- * own records, drawn only for whoever opens the conversation in the app, so a stranger on a public
- * page is shown nothing and the Bot believes it answered. See `answersStrangers`.
+ * The only card a Bot that answers strangers is offered. A public page draws what it was built to
+ * draw, and today that is a list of options to pick from: a chart or a table sent to it is shown as
+ * nothing, and the Bot believes it answered. The activity report is out for a second reason: its
+ * figures are this deployment's own records. Add a card here when a public page can draw it. See
+ * `answersStrangers`.
  */
+const CARDS_FOR_STRANGERS = new Set(["showOptions"]);
 const componentCatalog: typeof governedComponents = {
   ...governedComponents,
   toolsForTurn: async (input) => {
     const tools = await governedComponents.toolsForTurn(input);
     return (await answersStrangers(input.ownerUserId, input.agentId))
-      ? tools.filter((tool) => tool.definition.name !== "showActivityReport")
+      ? tools.filter((tool) => CARDS_FOR_STRANGERS.has(tool.definition.name))
       : tools;
   },
 };
