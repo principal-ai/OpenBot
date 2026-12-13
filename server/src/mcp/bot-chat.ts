@@ -231,7 +231,11 @@ export function createBotChat(options: {
               servers?: { title: string; url: string; tools?: string[] }[];
             };
           }
-        | { kind: "mcp_server"; payload: { title: string; url: string } },
+        | { kind: "mcp_server"; payload: { title: string; url: string } }
+        | {
+            kind: "bot_edit";
+            payload: { agentId: string; roleDescription: string };
+          },
     ) {
       const { proposal } = await call<{ proposal: Record<string, unknown> }>(
         "",

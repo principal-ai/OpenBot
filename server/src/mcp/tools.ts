@@ -195,11 +195,31 @@ export function botChatTools(
         chat.propose({ kind: "mcp_server", payload: { title, url } }),
     }),
     tool({
+      name: "propose_bot_instructions",
+      description:
+        "Ask the token's person to replace the instructions of a Bot this token reaches. Send the whole new text, not a change to it. Nothing changes until they approve it in OpenBot, where they see the Bot's current instructions beside yours. Only the instructions can be proposed: not the Bot's name, who sees it, or what it may use. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+      input: z.object({
+        bot,
+        instructions: z
+          .string()
+          .min(1)
+          .max(1000)
+          .describe(
+            "The Bot's complete new instructions. At most 1000 characters.",
+          ),
+      }),
+      run: (chat, { bot, instructions }) =>
+        chat.propose({
+          kind: "bot_edit",
+          payload: { agentId: bot, roleDescription: instructions },
+        }),
+    }),
+    tool({
       name: "proposal_status",
       description:
         "Where a proposal stands: pending, approved (with the result, and the Bot's id when one was made), declined, or expired.",
       input: z.object({
-        proposal: z.string().describe("The id propose_bot returned."),
+        proposal: z.string().describe("The id a propose_ tool returned."),
       }),
       readOnly: true,
       run: (chat, { proposal }) => chat.proposalStatus(proposal),

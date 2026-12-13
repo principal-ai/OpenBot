@@ -277,8 +277,8 @@ export function createDeliveryRoutes(deps: {
       );
     });
     /*
-     * Proposals. A token that may propose asks its person to create a Bot or add a server. It creates
-     * neither: the person answers in the app, which calls the same endpoints a click would. These
+     * Proposals. A token that may propose asks its person to create a Bot, add a server, or change
+     * the instructions of a Bot the token reaches. It does none of these: the person answers in the app, which calls the same endpoints a click would. These
      * routes only keep the question and the answer.
      */
     const proposals = tokens.proposals;
@@ -320,6 +320,15 @@ export function createDeliveryRoutes(deps: {
           kind: z.literal("mcp_server"),
           payload: serverPayload,
         }),
+        // New instructions for a Bot that exists. Only the instructions: its name, who sees it and
+        // what it may use are not a token's to ask for.
+        z.strictObject({
+          kind: z.literal("bot_edit"),
+          payload: z.strictObject({
+            agentId: z.string().min(1).max(200),
+            roleDescription: z.string().trim().min(1).max(1000),
+          }),
+        }),
       ]);
       const fromToken = (c: Context<{ Variables: ApiTokenVariables }>) =>
         c.var.apiToken;
@@ -334,6 +343,13 @@ export function createDeliveryRoutes(deps: {
             403,
           );
         const input = proposalInput.parse(await c.req.json());
+        // A token asks about its own Bots only, and only ones the person can still reach.
+        if (input.kind === "bot_edit") {
+          if (!reaches(c, input.payload.agentId))
+            return c.json({ error: OTHER_BOT }, 403);
+          if (!(await tokens.reachesBot(c.var.actor.id, input.payload.agentId)))
+            throw new DeliveryNotFoundError("No such Bot.");
+        }
         // An app token changes every hour, so what it asked is kept under its grant.
         const made = await proposals.create(
           c.var.actor.id,

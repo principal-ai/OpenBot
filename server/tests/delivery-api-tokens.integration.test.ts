@@ -737,6 +737,43 @@ test("a token proposes only when it was made to, and asks for exactly what the c
   ).toBe(201);
 });
 
+test("a token proposes new instructions only for a Bot it reaches, and only the instructions", async () => {
+  const proposer = await mint(["bot-a"], 90, true);
+  const { call } = fixture({ signedIn: owner });
+  const edit = (payload: Record<string, unknown>) =>
+    call("/proposals", {
+      token: proposer.token,
+      body: { kind: "bot_edit", payload },
+    });
+  const made = await edit({ agentId: "bot-a", roleDescription: "Answer." });
+  expect(made.status).toBe(201);
+  expect(
+    ((await made.json()) as { proposal: { kind: string; payload: unknown } })
+      .proposal,
+  ).toMatchObject({
+    kind: "bot_edit",
+    payload: { agentId: "bot-a", roleDescription: "Answer." },
+  });
+  // Another of the person's Bots, which this token was not made for.
+  expect(
+    (await edit({ agentId: "bot-b", roleDescription: "Answer." })).status,
+  ).toBe(403);
+  // Nothing but the instructions, and no more of them than a Bot's form takes.
+  expect(
+    (
+      await edit({
+        agentId: "bot-a",
+        roleDescription: "Answer.",
+        visibility: "public",
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (await edit({ agentId: "bot-a", roleDescription: "x".repeat(1001) }))
+      .status,
+  ).toBe(400);
+});
+
 test("the person sees and answers proposals, a token only reads its own, and an answer stands", async () => {
   const proposer = await mint(["bot-a"], 90, true);
   const another = await mint(["bot-a"], 90, true);

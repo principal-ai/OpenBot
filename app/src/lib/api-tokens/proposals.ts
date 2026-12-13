@@ -5,7 +5,7 @@ import {
 } from "@tanstack/react-query";
 import { client } from "@/lib/client";
 
-/** What a token has asked you to create, as the server lists it. */
+/** What a token has asked you to create or change, as the server lists it. */
 export type TokenProposal =
   | {
       id: string;
@@ -23,6 +23,13 @@ export type TokenProposal =
       id: string;
       kind: "mcp_server";
       payload: { title: string; url: string };
+      createdAt: string;
+    }
+  | {
+      id: string;
+      /** New instructions for a Bot that exists. */
+      kind: "bot_edit";
+      payload: { agentId: string; roleDescription: string };
       createdAt: string;
     };
 

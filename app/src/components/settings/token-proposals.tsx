@@ -6,7 +6,10 @@ import { Badge, GalleryFrame } from "@/components/gallery/frame";
 import { PageSection } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
 import type { AgentFormValues } from "@/lib/agents/form";
+import { profileUpdateInput } from "@/lib/agents/form";
+import { updateAgentMutationOptions } from "@/lib/agents/mutations";
 import { createdBotIdIn, wasCreated } from "@/lib/agents/proposal";
+import { agentQueryOptions } from "@/lib/agents/queries";
 import { useCreateBot } from "@/lib/agents/use-create-bot";
 import {
   proposalsQueryOptions,
@@ -22,10 +25,10 @@ import { pluginsPageQueryOptions } from "@/lib/plugins/queries";
 import { queryClient } from "@/query-client";
 
 /**
- * What a token has asked you to create, waiting for your answer.
+ * What a token has asked you to create or change, waiting for your answer.
  *
- * A token can only ask. Pressing Create here makes your browser call the same endpoint the New Bot
- * form calls, so it is your action, under your rules, and in the audit trail as yours. A card stays
+ * A token can only ask. Pressing Create or Save here makes your browser call the same endpoint the
+ * Bot's own form calls, so it is your action, under your rules, and in the audit trail as yours. A card stays
  * on the page after you answer it, showing what came of it, until you leave.
  */
 export function TokenProposals() {
@@ -51,6 +54,13 @@ export function TokenProposals() {
         {seen.map((proposal) =>
           proposal.kind === "bot" ? (
             <BotProposal
+              answer={answers[proposal.id]}
+              key={proposal.id}
+              onAnswered={(text) => answer(proposal.id, text)}
+              proposal={proposal}
+            />
+          ) : proposal.kind === "bot_edit" ? (
+            <BotEditProposal
               answer={answers[proposal.id]}
               key={proposal.id}
               onAnswered={(text) => answer(proposal.id, text)}
@@ -231,5 +241,143 @@ function ServerProposal({
         </Button>
       </div>
     </GalleryFrame>
+  );
+}
+
+/**
+ * New instructions a token asks you to give a Bot you already have.
+ *
+ * The Bot's own text is shown beside the asked one, because the ask replaces it whole and a person
+ * approving words they cannot compare is approving blind. Saving reads the Bot again first, so what
+ * rides along unchanged is what is stored now and not what this page loaded a while ago.
+ */
+function BotEditProposal({
+  proposal,
+  answer,
+  onAnswered,
+}: {
+  proposal: Extract<TokenProposal, { kind: "bot_edit" }>;
+  answer: string | undefined;
+  onAnswered(text: string): void;
+}) {
+  const { agentId, roleDescription } = proposal.payload;
+  const bot = useQuery({ ...agentQueryOptions(agentId), retry: false });
+  const update = useMutation(updateAgentMutationOptions(queryClient));
+  const resolve = useMutation(resolveProposalMutationOptions(queryClient));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const name = bot.data?.name ?? "a Bot";
+  const finish = async (status: "approved" | "declined", message: string) => {
+    await resolve.mutateAsync({
+      id: proposal.id,
+      status,
+      result: { message, agentId },
+    });
+    onAnswered(message);
+  };
+  const save = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const current = await queryClient.fetchQuery({
+        ...agentQueryOptions(agentId),
+        staleTime: 0,
+      });
+      await update.mutateAsync({
+        agentId,
+        input: profileUpdateInput(current, { roleDescription }),
+      });
+      await finish(
+        "approved",
+        `Saved. ${current.name} has the new instructions.`,
+      );
+    } catch (cause) {
+      setProblem(cause instanceof Error ? cause.message : "Couldn't save it.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (answer !== undefined)
+    return (
+      <GalleryFrame
+        action={<Badge tone="neutral">Done</Badge>}
+        title={`Instructions for ${name}`}
+      >
+        <p className="text-sm">{answer}</p>
+        <Link
+          className="mt-2 inline-block text-sm underline"
+          params={{ agentId }}
+          to="/bots/$agentId"
+        >
+          Open the Bot
+        </Link>
+      </GalleryFrame>
+    );
+  const same = bot.data?.roleDescription.trim() === roleDescription.trim();
+  return (
+    <GalleryFrame
+      caption="Something asked to replace this Bot's instructions."
+      title={`New instructions for ${name}`}
+    >
+      {bot.isError ? (
+        <p className="text-destructive text-sm" role="alert">
+          This Bot could not be loaded, so its instructions cannot be changed
+          from here.
+        </p>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          <Instructions label="Now" text={bot.data?.roleDescription} />
+          <Instructions label="Asked for" text={roleDescription} />
+        </div>
+      )}
+      {same ? (
+        <p className="mt-2 text-muted-foreground text-sm">
+          These are the instructions it already has.
+        </p>
+      ) : null}
+      {problem ? (
+        <p className="mt-2 text-destructive text-sm" role="alert">
+          {problem}
+        </p>
+      ) : null}
+      <div className="mt-3 flex gap-2">
+        <Button
+          disabled={busy || !bot.data || !bot.data.canManage}
+          size="sm"
+          onClick={save}
+        >
+          {busy ? "Saving…" : "Save instructions"}
+        </Button>
+        <Button
+          disabled={busy}
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            void finish(
+              "declined",
+              "You didn't change this Bot's instructions.",
+            )
+          }
+        >
+          Decline
+        </Button>
+      </div>
+      {bot.data && !bot.data.canManage ? (
+        <p className="mt-2 text-muted-foreground text-sm">
+          You can't change this Bot, so there is nothing to save.
+        </p>
+      ) : null}
+    </GalleryFrame>
+  );
+}
+
+function Instructions({ label, text }: { label: string; text?: string }) {
+  return (
+    <div>
+      <p className="font-medium text-muted-foreground text-xs">{label}</p>
+      <p className="mt-1 whitespace-pre-wrap rounded-md border border-border p-2 text-sm">
+        {text ?? "Loading…"}
+      </p>
+    </div>
   );
 }
