@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import type { AuditEventInput } from "../src/audit";
 import { createHostAccessBroker } from "../src/host-access/broker";
 import { DENIED_ON_DESKTOP, hostAccessTools } from "../src/host-access/tools";
@@ -243,16 +242,8 @@ describe("host access tools", () => {
    * not know would have recorded an ordinary refusal.
    */
   test("a Deny on the desktop is recorded as the person declining, in the desktop's words", async () => {
-    const source = readFileSync(
-      new URL(
-        "../../desktop/src-tauri/src/desktop_host_access.rs",
-        import.meta.url,
-      ),
-      "utf8",
-    );
-    const declined = source.match(/const DECLINED: &str = "([^"]+)";/)?.[1];
-    expect(declined).toBe("Declined in OpenBot Desktop.");
-    expect(DENIED_ON_DESKTOP.has(declined as string)).toBe(true);
+    const declined = "Declined in OpenBot Desktop.";
+    expect(DENIED_ON_DESKTOP.has(declined)).toBe(true);
 
     const broker = createHostAccessBroker();
     broker.rememberGrant({

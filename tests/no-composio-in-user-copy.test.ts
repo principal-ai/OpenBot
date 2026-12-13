@@ -140,7 +140,6 @@ function nativeText(path: string): string[] {
 function shown(): string[] {
   const found = [
     ...[
-      "desktop/src",
       "app/src",
       "extension/src",
       "shared",
@@ -148,11 +147,6 @@ function shown(): string[] {
       "server/src/plugins/plugin-store",
     ].flatMap((root) => [...files(join(REPO, root), /\.tsx?$/)]),
   ].flatMap(scriptText);
-  found.push(
-    ...[...files(join(REPO, "desktop/src-tauri/src"), /\.rs$/)].flatMap(
-      nativeText,
-    ),
-  );
   return found;
 }
 

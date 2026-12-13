@@ -169,16 +169,11 @@ function nativeText(path: string, word = WORD): string[] {
 
 function shown(word = WORD): string[] {
   const found = [
-    ...["desktop/src", "app/src", "server/src", "extension/src"].flatMap(
-      (root) => [...files(join(REPO, root), /\.tsx?$/)],
-    ),
+    ...["app/src", "server/src", "extension/src"].flatMap((root) => [
+      ...files(join(REPO, root), /\.tsx?$/),
+    ]),
     join(REPO, "shared/recorder-disclosure.ts"),
   ].flatMap((path) => scriptText(path, word));
-  found.push(
-    ...[...files(join(REPO, "desktop/src-tauri/src"), /\.rs$/)].flatMap(
-      (path) => nativeText(path, word),
-    ),
-  );
   return found;
 }
 
@@ -223,11 +218,6 @@ const COPILOTKIT = /(?<!OpenBot\s+by\s+)(?<![\w/.-])CopilotKit(?![\w/-])/;
  * still match, so one that goes stale is removed rather than kept as a hole.
  */
 const COPILOTKIT_ALLOWED: { file: string; text: string; why: string }[] = [
-  {
-    file: "desktop/src/Sections.tsx",
-    text: "by CopilotKit",
-    why: "the Account step's header, beside OpenBot's name: it reads OpenBot by CopilotKit",
-  },
   {
     file: "server/src/config.ts",
     text: "CopilotKit Intelligence is required and is not configured",

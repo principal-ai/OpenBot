@@ -17,7 +17,6 @@ const ROOTS = [
   "app/tests",
   "agent-computer/src",
   "agent-computer/tests",
-  "desktop/src-tauri/src",
   "extension/src",
   "extension/tests",
   "server/src",

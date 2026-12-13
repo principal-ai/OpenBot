@@ -1,3 +1,5 @@
+// First, so no sender is loaded before it. See the file for why.
+import "./no-usage-reporting";
 import type { AbstractAgent } from "@ag-ui/client";
 import {
   CopilotKitIntelligence,

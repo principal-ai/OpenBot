@@ -424,22 +424,17 @@ describe("the Computer page", () => {
     expect(folders.textContent).toContain("Folders are read-only.");
   });
 
-  // Started with scripts/start.sh, or anywhere but the desktop: no host will ever answer, so the
-  // section says what is missing instead of offering a picker that cannot open.
-  test("outside OpenBot Desktop says the folders need it, with no picker to press", async () => {
+  // Started with scripts/start.sh, or anywhere but the desktop: no host will ever answer, and there
+  // is no desktop app to send somebody to, so the section is not drawn.
+  test("outside OpenBot Desktop shows no folders section", async () => {
     const view = await renderPage("personal", {
       ...hostAccess,
       desktop: false,
     });
-    const folders = foldersSection(view);
-    expect(within(folders).getByText("Needs OpenBot Desktop")).toBeTruthy();
     expect(
-      within(folders).queryByRole("button", { name: "Choose folder" }),
+      view.queryByRole("heading", { name: "Folders on this computer" }),
     ).toBeNull();
-    expect(
-      within(folders).queryByRole("button", { name: "Stop folder access" }),
-    ).toBeNull();
-    expect(folders.textContent).not.toContain("The desktop app is offline");
+    expect(view.queryByText("Needs OpenBot Desktop")).toBeNull();
   });
 
   /** A folder request still open, as `GET /api/host-access` lists it. */

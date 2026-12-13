@@ -43,88 +43,7 @@ const TECHNICAL: RegExp[] = [
  * Where a word stays: the person has to act in the product it names, or it is never shown. Each
  * entry must still be needed, so one that goes stale is removed rather than kept as a hole.
  */
-const ALLOWED: { file: string; word: RegExp; why: string }[] = [
-  {
-    file: "desktop/src/WindowsBlocker.tsx",
-    word: /\bWSL\b|Windows Subsystem for Linux/,
-    why: "the Windows feature the person turns on, by the name Windows gives it",
-  },
-  {
-    file: "desktop/src-tauri/src/windows.rs",
-    word: /\bWSL\b|Windows Subsystem for Linux/,
-    why: "the Windows blocker's own failures, about the feature the person turns on",
-  },
-  {
-    file: "desktop/src-tauri/src/main.rs",
-    word: /\bWSL\b|Windows Subsystem for Linux/,
-    why: "the Windows blocker's fix failing, with the commands the person can run instead",
-  },
-  {
-    file: "desktop/src/CopilotKitAccount.tsx",
-    word: /Podman/,
-    why: "the person switches to Docker Desktop or Podman",
-  },
-  {
-    file: "desktop/src/localReadiness.ts",
-    word: /Podman|\brootful\b/,
-    why: "the Podman commands the person runs to give OpenBot more room or root",
-  },
-  {
-    file: "desktop/src-tauri/src/install.rs",
-    word: /Podman/,
-    why: "the person installs Podman Desktop or the podman package, or asks IT to allow it, or sees the Podman they installed being updated",
-  },
-  {
-    file: "desktop/src-tauri/src/engine_versions.rs",
-    word: /Podman/,
-    why: "the person updates or removes a Podman they installed, which OpenBot can't update for them, or is told the Podman OpenBot updated isn't answering",
-  },
-  {
-    file: "desktop/src-tauri/src/own_machine.rs",
-    word: /Podman/,
-    why: "the person's own Podman, which OpenBot pauses on a Mac only once they say yes, and starts again on Quit",
-  },
-  {
-    file: "desktop/src/PodmanGoAhead.tsx",
-    word: /Podman/,
-    why: "the person says yes to pausing their own Podman",
-  },
-  {
-    file: "desktop/src/PodmanTooSmall.tsx",
-    word: /Podman/,
-    why: "the person's own Podman machine, which OpenBot resizes only once they say yes, or they resize with the commands shown",
-  },
-  {
-    file: "desktop/src/SetupProgress.tsx",
-    word: /Podman/,
-    why: "the rows for pausing the person's own Podman and starting it again",
-  },
-  {
-    file: "desktop/src/ShuttingDown.tsx",
-    word: /Podman/,
-    why: "Quit starts the person's own Podman again",
-  },
-  {
-    file: "desktop/src-tauri/src/acquire.rs",
-    word: /\bCompose\b/,
-    why: "the last resort: the person installs Compose v2 themselves",
-  },
-  {
-    file: "desktop/src/ProviderPicker.tsx",
-    word: /\bcontainers?\b/i,
-    why: "an advanced field for a model the person hosts: the address OpenBot's containers use",
-  },
-  {
-    file: "desktop/src/Welcome.tsx",
-    word: /\bbackend\b/i,
-    why: "the first screen says OpenBot's backend runs on this computer too, which is what self-contained means",
-  },
-  {
-    file: "desktop/src/localEvalCli.ts",
-    word: /back ?end/i,
-    why: "the marker a native stop failure line starts with, matched and never the headline",
-  },
-];
+const ALLOWED: { file: string; word: RegExp; why: string }[] = [];
 
 /** Settings > This computer, and the names and messages it shows from the desktop app. */
 const THIS_COMPUTER = [
@@ -256,13 +175,7 @@ function nativeSentences(path: string): Said[] {
 
 function sentences(): Said[] {
   return [
-    ...[...files(join(REPO, "desktop/src"), /\.tsx?$/)].flatMap(
-      windowSentences,
-    ),
     ...THIS_COMPUTER.map((path) => join(REPO, path)).flatMap(windowSentences),
-    ...[...files(join(REPO, "desktop/src-tauri/src"), /\.rs$/)].flatMap(
-      nativeSentences,
-    ),
   ];
 }
 
@@ -292,19 +205,13 @@ test("what OpenBot Desktop says while it sets up, starts or updates, when that s
  */
 const COMPANY_ALONE = /(?<!OpenBot\s+by\s+)(?<![\w/.-])CopilotKit(?![\w/-])/;
 
-/** "by CopilotKit" in the lockup, where it follows OpenBot's name on screen (`Lockup`). */
-const BESIDE_THE_NAME = (said: Said) =>
-  said.file === "desktop/src/Sections.tsx" && said.text === "by CopilotKit";
-
 test("OpenBot Desktop and This computer say OpenBot, or OpenBot by CopilotKit, never CopilotKit alone", () => {
   const all = sentences();
   expect(
     all
-      .filter((said) => COMPANY_ALONE.test(said.text) && !BESIDE_THE_NAME(said))
+      .filter((said) => COMPANY_ALONE.test(said.text))
       .map((said) => `${said.file}:${said.line}  ${said.text}`),
   ).toEqual([]);
-  // The lockup is read, so the exception above still has something to excuse.
-  expect(all.some(BESIDE_THE_NAME)).toBe(true);
 });
 
 test("every word kept for the person to act in is still needed", () => {

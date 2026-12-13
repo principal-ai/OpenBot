@@ -278,11 +278,15 @@ export function ComputersPage({
         </p>
       ) : null}
 
-      {/* On one Bot's page, folders only where they exist: inside OpenBot Desktop. */}
-      {agentId && hostAccess.data?.desktop === false ? null : (
+      {/*
+       * Folders only where they exist: inside OpenBot Desktop. Anywhere else the section is hidden
+       * for now, where it used to say it needs the desktop app, because there is no desktop app to
+       * send somebody to.
+       */}
+      {hostAccess.data?.desktop === false ? null : (
         <HostFoldersSection
           connected={hostAccess.data?.connected ?? false}
-          desktop={hostAccess.data?.desktop !== false}
+          desktop
           grants={hostAccess.data?.grants ?? []}
           botIds={
             agentId ? [agentId] : (agents.data ?? []).map((agent) => agent.id)

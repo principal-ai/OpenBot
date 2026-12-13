@@ -17,7 +17,7 @@ test("a build that doesn't update itself says what happened and what to do", () 
  */
 test("the setup window and Settings say it only through the shared sentence", async () => {
   const spelled: string[] = [];
-  for (const dir of ["app/src", "desktop/src"]) {
+  for (const dir of ["app/src"]) {
     for await (const file of new Glob("**/*.{ts,tsx}").scan(join(ROOT, dir))) {
       if (/\.test\.tsx?$/.test(file)) continue;
       const text = await Bun.file(join(ROOT, dir, file)).text();
