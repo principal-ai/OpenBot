@@ -117,7 +117,7 @@ test("it initializes, lists its own tools with schemas, and adds the trails tool
     params: { protocolVersion: "2025-06-18" },
   });
   expect(init.result.protocolVersion).toBe("2025-06-18");
-  expect(init.result.serverInfo.name).toBe("openbot");
+  expect(init.result.serverInfo.name).toBe("principal-ai");
   expect(
     (await mcp(post({ jsonrpc: "2.0", method: "notifications/initialized" })))
       .status,

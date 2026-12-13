@@ -15,7 +15,7 @@ import { createBotChat } from "./bot-chat";
 import { botChatTools } from "./tools";
 import type { TrailsProxy } from "./trails-proxy";
 
-const SERVER = { name: "openbot", version: "1.0.0" };
+const SERVER = { name: "principal-ai", version: "1.0.0" };
 const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /** A request may last 100 seconds behind Cloudflare, so a send waits less than that. */
 const LIMITS = { defaultWait: 60, maxWait: 85 };
@@ -69,11 +69,14 @@ export function createMcpHandler(deps: McpHandlerDeps) {
       ) as Record<string, unknown>;
       return {
         name: tool.name,
+        title: tool.title,
         description: tool.description,
         inputSchema,
+        // Both hints, said outright for every tool: a directory's check reads a missing one as unset.
         annotations: {
-          ...(tool.readOnly ? { readOnlyHint: true } : {}),
-          ...(tool.destructive ? { destructiveHint: true } : {}),
+          title: tool.title,
+          readOnlyHint: tool.readOnly === true,
+          destructiveHint: tool.destructive === true,
         },
       };
     });

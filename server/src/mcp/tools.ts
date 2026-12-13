@@ -13,6 +13,8 @@ export type BotChat = ReturnType<typeof createBotChat>;
 
 export type McpTool = {
   name: string;
+  /** The name a person reads in the list of what a connector can do. */
+  title: string;
   description: string;
   input: z.ZodObject;
   readOnly?: boolean;
@@ -45,6 +47,7 @@ export function botChatTools(
   return [
     tool({
       name: "list_conversations",
+      title: "List conversations",
       description:
         "List the conversations this token can reach, newest first, optionally only those with one Bot.",
       input: z.object({ bot: bot.optional() }),
@@ -53,6 +56,7 @@ export function botChatTools(
     }),
     tool({
       name: "read_conversation",
+      title: "Read a conversation",
       description: "Read the latest messages of a conversation with a Bot.",
       input: z.object({
         conversation,
@@ -65,6 +69,7 @@ export function botChatTools(
     }),
     tool({
       name: "send_message",
+      title: "Send a message to a Bot",
       description: `Send a message to a Bot and wait for its reply. Leave out \`conversation\` to start a new one. The Bot acts as the token's owner. It waits up to ${limits.maxWait} seconds. If the Bot is still working when the wait ends, the result says so and message_status gets the reply later.`,
       input: z.object({
         bot,
@@ -87,6 +92,7 @@ export function botChatTools(
     }),
     tool({
       name: "message_status",
+      title: "Check on a reply",
       description:
         "Where a message sent with send_message has got to, with the Bot's reply once it has one.",
       input: z.object({
@@ -100,6 +106,7 @@ export function botChatTools(
     }),
     tool({
       name: "create_routine",
+      title: "Create a routine",
       description:
         "Set up a routine: the Bot does `instruction` on a schedule, as the token's owner, and reports in a conversation. `cron` is five fields (minute hour day month weekday); the shortest interval Principal AI allows is 15 minutes. Leave out `conversation` to start a new one for it. The routine is real and runs on its own until switched off.",
       input: z.object({
@@ -117,6 +124,7 @@ export function botChatTools(
     }),
     tool({
       name: "list_routines",
+      title: "List routines",
       description:
         "List the routines this token's Bots have in one conversation, with when each runs next and how its last run went.",
       input: z.object({ conversation }),
@@ -125,6 +133,7 @@ export function botChatTools(
     }),
     tool({
       name: "set_routine_enabled",
+      title: "Turn a routine on or off",
       description: "Switch a routine on or off.",
       input: z.object({
         conversation,
@@ -136,6 +145,7 @@ export function botChatTools(
     }),
     tool({
       name: "delete_routine",
+      title: "Delete a routine",
       description: "Delete a routine and its run history.",
       input: z.object({
         conversation,
@@ -147,6 +157,7 @@ export function botChatTools(
     }),
     tool({
       name: "propose_bot",
+      title: "Propose a new Bot",
       description:
         "Ask the token's person to create a Bot. Nothing is created until they approve it in Principal AI, where they can edit the instructions first. It arrives private, with no computer or address. List the MCP servers it needs in servers: the person sees them on the card, and they are added and given to the Bot only when they approve. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
       input: z.object({
@@ -185,6 +196,7 @@ export function botChatTools(
     }),
     tool({
       name: "propose_mcp_server",
+      title: "Propose adding a server",
       description:
         "Ask the token's person to add an MCP server by its address. Nothing is added until they approve it in Principal AI. https addresses only, and no credential can be sent. Needs a token made with 'can propose'.",
       input: z.object({
@@ -196,6 +208,7 @@ export function botChatTools(
     }),
     tool({
       name: "propose_bot_instructions",
+      title: "Propose new instructions for a Bot",
       description:
         "Ask the token's person to replace the instructions of a Bot this token reaches. Send the whole new text, not a change to it. Nothing changes until they approve it in Principal AI, where they see the Bot's current instructions beside yours. Only the instructions can be proposed: not the Bot's name, who sees it, or what it may use. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
       input: z.object({
@@ -216,6 +229,7 @@ export function botChatTools(
     }),
     tool({
       name: "proposal_status",
+      title: "Check on a proposal",
       description:
         "Where a proposal stands: pending, approved (with the result, and the Bot's id when one was made), declined, or expired.",
       input: z.object({
