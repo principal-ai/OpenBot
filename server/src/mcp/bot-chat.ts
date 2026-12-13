@@ -73,7 +73,7 @@ export function createBotChat(options: {
         error?: string;
       } | null;
       throw new Error(
-        `OpenBot answered ${response.status}${said?.error ? `: ${said.error}` : ""}`,
+        `Principal AI answered ${response.status}${said?.error ? `: ${said.error}` : ""}`,
       );
     }
     if (response.status === 204) return undefined as T;
@@ -98,7 +98,7 @@ export function createBotChat(options: {
     if (status.state === "accepted")
       return {
         ...base,
-        note: "The Bot stopped for its person's decision (an approval or a question). It continues once they answer in OpenBot.",
+        note: "The Bot stopped for its person's decision (an approval or a question). It continues once they answer in Principal AI.",
       };
     if (SETTLED.has(status.state))
       return {
@@ -159,7 +159,7 @@ export function createBotChat(options: {
         `${at(conversation)}/messages`,
         { agentId: input.bot, text: input.text },
       );
-      if (!sent.id) throw new Error("OpenBot did not take the message.");
+      if (!sent.id) throw new Error("Principal AI did not take the message.");
       const until = now() + input.waitSeconds * 1000;
       for (;;) {
         const result = await outcome(conversation, input.bot, sent.id);
@@ -216,7 +216,7 @@ export function createBotChat(options: {
       );
     },
     /**
-     * Asks the token's person to create something. Nothing is made until they answer in OpenBot,
+     * Asks the token's person to create something. Nothing is made until they answer in Principal AI,
      * which is why this returns a proposal to check on and not a Bot.
      */
     async propose(
@@ -245,7 +245,7 @@ export function createBotChat(options: {
       );
       return {
         ...proposal,
-        note: "Waiting for the person. They answer in OpenBot under Settings, API tokens (review_url opens that page). Check with proposal_status.",
+        note: "Waiting for the person. They answer in Principal AI under Settings, API tokens (review_url opens that page). Check with proposal_status.",
       };
     },
     async proposalStatus(id: string) {

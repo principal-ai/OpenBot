@@ -27,12 +27,12 @@ to the deployment's HTTPS API origin and run only `bun scripts/setup-learning.ts
 Chrome or Edge first: the helper opens an isolated browser window for the deployment's usual
 sign-in, lets you choose an accessible project, and creates or reuses `openbot` before minting
 its runtime key. Local development may use a loopback HTTP origin. Existing key-only setups
-use authenticated Intelligence administration to create a container and assign it in OpenBot Admin.
+use authenticated Intelligence administration to create a container and assign it in Principal AI Admin.
 There is no managed license step. Then add `OPENAI_API_KEY`.
 
 The same CLI sign-in also prepares Composio on the first `bash scripts/start.sh`;
 `bun run setup:composio` runs that step alone, independently of Learning. A failure
-does not stop the start: OpenBot runs with apps unavailable until a retry succeeds. A supplied
+does not stop the start: Principal AI runs with apps unavailable until a retry succeeds. A supplied
 `COMPOSIO_API_KEY`, an explicit Arcade selection, or an Arcade-only key is preserved.
 The helper saves a stable installation UUID privately before any provisioning request,
 then the CLI saves this installation's Composio project key in `.env`. Keep
@@ -75,7 +75,7 @@ Ubuntu 26.04.
 4. Clone into your Ubuntu home directory, for example `~/OpenBot`, and follow [Setup](#setup) from
    there. `npx --yes copilotkit@latest login` opens the sign-in page in your Windows browser.
 
-5. Keep an Ubuntu terminal open while you use OpenBot. WSL stops Ubuntu shortly after its last
+5. Keep an Ubuntu terminal open while you use Principal AI. WSL stops Ubuntu shortly after its last
    terminal closes, and the app, the API server and Docker stop with it.
 
 6. Open the app from your Windows browser at <http://127.0.0.1:3010>. WSL forwards the port, and
@@ -99,7 +99,7 @@ Use `bun run dev` only when you want the app and API server without starting the
 | `supervisor`      | 4500 host / 4300 container |
 | PostgreSQL        | 5432                       |
 
-`start.sh` hands every selected Docker service to `docker compose up -d` on every run, so one whose configuration changed is recreated and an unchanged one is left as it is. It leaves an API server or app that already answers as OpenBot alone, restarts the API server when it refuses the worker's secret or has no routines route, and reports when a port is held by another process.
+`start.sh` hands every selected Docker service to `docker compose up -d` on every run, so one whose configuration changed is recreated and an unchanged one is left as it is. It leaves an API server or app that already answers as Principal AI alone, restarts the API server when it refuses the worker's secret or has no routines route, and reports when a port is held by another process.
 
 **Nothing here sweeps staged attachments.** A file dropped into the composer is stored before the
 message is sent, and the only thing that reclaims the ones never sent is

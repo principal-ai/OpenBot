@@ -1,4 +1,4 @@
-"""A step that calls one of OpenBot's tools and Claude Code's own `ToolSearch` finishes in words.
+"""A step that calls one of Principal AI's tools and Claude Code's own `ToolSearch` finishes in words.
 
 FROM A DOGFOODING REPORT. In one step the model called an app tool, which reaches this harness as a
 client tool, and `ToolSearch`, which Claude Code runs itself (`TOOL_SEARCH`). Claude Code ran the
@@ -29,7 +29,7 @@ from claude_agent_sdk import (
 from claude_agent_sdk.types import StreamEvent
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.adapter import TOOL_SEARCH, OpenBotClaudeAgentAdapter
+from src.adapter import TOOL_SEARCH, PrincipalAIClaudeAgentAdapter
 
 APP_TOOL = "SLACK_FETCH_MESSAGE_THREAD"
 FETCH = "call-fetch"
@@ -166,7 +166,7 @@ def sdk(monkeypatch):
                 for event in events:
                     yield StreamEvent(uuid="stream", session_id="thread", event=event)
             yield AssistantMessage(content=calls, model="controlled-sdk")
-            # The app tool first, which waits on OpenBot for its result; the search after it.
+            # The app tool first, which waits on Principal AI for its result; the search after it.
             self.results[FETCH] = await self._post_tool_use(calls[0])
             yield UserMessage(
                 content=[ToolResultBlock(tool_use_id=FETCH, content=self.results[FETCH])]
@@ -200,7 +200,7 @@ async def events(adapter, input_data):
 @pytest.mark.parametrize("streaming", [False, True])
 def test_the_search_runs_once_the_app_tool_result_comes_back(sdk, streaming):
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(
+        adapter = PrincipalAIClaudeAgentAdapter(
             name="test", options={"include_partial_messages": streaming}
         )
         try:

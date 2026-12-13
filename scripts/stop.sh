@@ -65,7 +65,7 @@ green() { printf '\033[32m%s\033[0m\n' "$1"; }
 red()   { printf '\033[31m%s\033[0m\n' "$1"; }
 info()  { printf '\033[2m%s\033[0m\n' "$1"; }
 
-# Does whatever holds this port answer as OpenBot, rather than merely answer?
+# Does whatever holds this port answer as Principal AI, rather than merely answer?
 #
 # The same question start.sh asks before starting, asked here for the opposite reason. Starting on
 # an occupied port is a failed run; killing the occupant of a port is somebody else's editor server
@@ -80,7 +80,7 @@ identifies_as_openbot() {
       ;;
     app)
       curl -fsS --max-time 3 "http://localhost:$port/" 2>/dev/null \
-        | grep -qi '<title>[^<]*OpenBot'
+        | grep -qi '<title>[^<]*Principal AI'
       ;;
   esac
 }
@@ -98,7 +98,7 @@ stop_port() {
     return 0
   fi
   if ! identifies_as_openbot "$port" "$name"; then
-    red "  $name: port $port is held by something that is not OpenBot: $who"
+    red "  $name: port $port is held by something that is not Principal AI: $who"
     red "  Left it alone. Stop it yourself if it is in the way."
     return 0
   fi
@@ -116,7 +116,7 @@ stop_port() {
 }
 
 echo
-echo "OpenBot"
+echo "Principal AI"
 echo "======="
 
 info "1/4  App"

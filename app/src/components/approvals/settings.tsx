@@ -154,8 +154,8 @@ export function ApprovalSettings() {
                   >
                     {enforced ? "An admin requires this. " : ""}
                     Before a Bot does something that could affect your accounts
-                    or share information, OpenBot checks it against your request
-                    and your rules. If it can't tell, it asks you.
+                    or share information, Principal AI checks it against your
+                    request and your rules. If it can't tell, it asks you.
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>
@@ -185,8 +185,8 @@ export function ApprovalSettings() {
                       inbox.data.preferences.hostCommands
                       ? `An admin limits this to "${HOST_LABELS[inbox.data.hostCommands]}". `
                       : ""}
-                    The OpenBot desktop app still shows you each command before
-                    it runs.
+                    The Principal AI desktop app still shows you each command
+                    before it runs.
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { SaveVoiceSessionInput } from "@openbot/shared/voice-session";
+import type { SaveVoiceSessionInput } from "@principal-ai/shared/voice-session";
 import { VoiceSession } from "../src/lib/voice/session";
 import {
   VOICE_CONTEXT_ITEM_ID,

@@ -29,7 +29,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, gt, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
 import type { AppVariables } from "../auth/guards";
-import type { OpenBotRole } from "../auth/roles";
+import type { PrincipalAIRole } from "../auth/roles";
 import type { Database } from "../db/client";
 import { apiTokens } from "../db/schema/api-tokens";
 import { oauthGrants } from "../db/schema/oauth";
@@ -364,7 +364,7 @@ export function createTokenOrUser(deps: {
         email: string;
         name: string | null;
         image: string | null;
-        role: OpenBotRole;
+        role: PrincipalAIRole;
         revoked: boolean;
       }
     | undefined

@@ -1,6 +1,6 @@
 # Deployment
 
-OpenBot ships as one container. It carries the app, the API that serves it, and the browser the Bots
+Principal AI ships as one container. It carries the app, the API that serves it, and the browser the Bots
 drive, and it can carry its own PostgreSQL as well. It does what it does on a laptop.
 
 ```sh
@@ -22,7 +22,7 @@ those digests rather than a moving tag is what [releasing.md](releasing.md) reco
 
 ## Checking an image's signature
 
-OpenBot's images are signed with OpenBot's own key. The public half is [cosign.pub](cosign.pub), and
+Principal AI's images are signed with Principal AI's own key. The public half is [cosign.pub](cosign.pub), and
 [cosign](https://docs.sigstore.dev/cosign/) checks an image against it before you deploy:
 
 ```sh
@@ -32,7 +32,7 @@ cosign verify --key docs/cosign.pub --insecure-ignore-tlog=true ghcr.io/copilotk
 The same command checks `ghcr.io/copilotkit/openbot`, `openbot-agent-computer` and
 `openbot-supervisor`, at any tag published from now on; images from v1.0.2 and earlier carry no
 signature. The signatures are not recorded in a public transparency log, which is what
-`--insecure-ignore-tlog=true` tells cosign to expect. The key is what proves the image is OpenBot's.
+`--insecure-ignore-tlog=true` tells cosign to expect. The key is what proves the image is Principal AI's.
 
 ## What is in the image, and what is not
 

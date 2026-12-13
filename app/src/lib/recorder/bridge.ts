@@ -1,7 +1,7 @@
 import {
   RECORDER_STORE_IDS,
   recorderStorePage,
-} from "@openbot/shared/recorder-extension";
+} from "@principal-ai/shared/recorder-extension";
 import {
   RECORDER_CONNECT_STATUS,
   RECORDER_PAGE_MESSAGES,
@@ -9,7 +9,7 @@ import {
   type RecorderPageMessage,
   type RecorderPageResult,
   type RecorderPageState,
-} from "@openbot/shared/recorder-page";
+} from "@principal-ai/shared/recorder-page";
 import { z } from "zod";
 
 // The browser's extension messaging API, with no server traffic. The app has no @types/chrome, so the members used
@@ -28,7 +28,7 @@ type ExtensionMessaging = {
   webview?: unknown;
 };
 
-/** `version` and `installId` come only when this copy is connected to this OpenBot; an unconnected copy answers `{ ok: true }`. */
+/** `version` and `installId` come only when this copy is connected to this Principal AI; an unconnected copy answers `{ ok: true }`. */
 export type DetectedRecorder = {
   id: string;
   version?: string;
@@ -37,9 +37,9 @@ export type DetectedRecorder = {
 
 /**
  * `awaitingConfirmation`: the Recorder opened its Connect page and waits for the person's click there. `connected`: it
- * connected at once, with no Connect page, as it does for a trusted OpenBot (shared/recorder-page.ts
+ * connected at once, with no Connect page, as it does for a trusted Principal AI (shared/recorder-page.ts
  * `TrustedConnectRule`). A `throttled` refusal carries `retryAfterMs`: how long until the Recorder takes a connect from
- * this OpenBot again.
+ * this Principal AI again.
  */
 type ConnectCodeAnswer =
   | {
@@ -158,22 +158,23 @@ export async function askConnectWait(id: string): Promise<ConnectWait> {
 }
 
 const CONNECT_REFUSALS: Record<string, string> = {
-  "not-https": "The Recorder only connects to OpenBot over HTTPS.",
-  "pinned-elsewhere": "Your organization set the Recorder to another OpenBot.",
+  "not-https": "The Recorder only connects to Principal AI over HTTPS.",
+  "pinned-elsewhere":
+    "Your organization set the Recorder to another Principal AI.",
   "policy-invalid":
-    "Your organization's Recorder policy names an OpenBot address the Recorder can't use. Ask your IT team.",
+    "Your organization's Recorder policy names a Principal AI address the Recorder can't use. Ask your IT team.",
   busy: "The Recorder is finishing another connect request. Try again in a moment.",
-  // A trusted OpenBot's connect, which the Recorder completes itself with OpenBot, with no Connect page.
+  // A trusted Principal AI's connect, which the Recorder completes itself with Principal AI, with no Connect page.
   "exchange-refused":
-    "OpenBot didn't accept the Recorder's connect request. Try again.",
+    "Principal AI didn't accept the Recorder's connect request. Try again.",
   "openbot-unreachable":
-    "The Recorder couldn't reach OpenBot to connect. Check your connection and try again.",
+    "The Recorder couldn't reach Principal AI to connect. Check your connection and try again.",
 };
 /** The Recorder can also answer `unreachable` or `invalid`, which have no sentence of their own. */
 const CONNECT_REFUSAL_FALLBACK =
   "The Recorder didn't accept the request. Try again.";
 
-/** The Recorder takes only so many connects from one OpenBot in ten minutes; its refusal says how long is left. */
+/** The Recorder takes only so many connects from one Principal AI in ten minutes; its refusal says how long is left. */
 function throttledSentence(retryAfterMs: number | undefined): string {
   const lead = "Too many connect requests in a short time.";
   if (retryAfterMs === undefined) return `${lead} Try again in a few minutes.`;
@@ -211,7 +212,7 @@ type UserAgentData = { brands?: { brand: string }[]; mobile?: boolean };
 /**
  * The store a person adds the Recorder from in the browser this page is open in: Edge Add-ons in Microsoft Edge, the
  * Chrome Web Store in Google Chrome, from the brands the browser itself reports
- * (https://developer.mozilla.org/docs/Web/API/NavigatorUAData/brands). Null anywhere else: Safari, Firefox, OpenBot
+ * (https://developer.mozilla.org/docs/Web/API/NavigatorUAData/brands). Null anywhere else: Safari, Firefox, Principal AI
  * Desktop's own app window (a WebKit view on macOS and Linux, WebView2 on Windows, which may report Edge's brand), and
  * Chrome or Edge on a phone, which take no extensions.
  */
@@ -255,10 +256,10 @@ const pageResultSchema = z.union([
 ]) satisfies z.ZodType<RecorderPageResult>;
 
 /**
- * The Recorder in the browser OpenBot is open in, as the Browser button sees it:
- * - `connected`: it is connected to this OpenBot, and `state` is what it is doing.
- * - `unconnected`: it is here, and connected to no OpenBot or another one.
- * - `older`: a Recorder from before `openbot.state` (it refuses the message), which OpenBot cannot drive from here.
+ * The Recorder in the browser Principal AI is open in, as the Browser button sees it:
+ * - `connected`: it is connected to this Principal AI, and `state` is what it is doing.
+ * - `unconnected`: it is here, and connected to no Principal AI or another one.
+ * - `older`: a Recorder from before `openbot.state` (it refuses the message), which Principal AI cannot drive from here.
  * - `absent`: this is Chrome or Edge, the Recorder is not in it, and `page` is its store page there.
  * - `unreachable`: this page cannot reach an extension, or the Recorder has no store page yet for this browser.
  */
@@ -302,8 +303,8 @@ function absentHere(): RecorderHere {
 }
 
 /**
- * Asks each of `ids` (the Recorder ids this OpenBot trusts) what it is doing, with `openbot.state`. The Recorder
- * answers only the OpenBot it is connected to with its state, judged by the origin the browser reports for this page,
+ * Asks each of `ids` (the Recorder ids this Principal AI trusts) what it is doing, with `openbot.state`. The Recorder
+ * answers only the Principal AI it is connected to with its state, judged by the origin the browser reports for this page,
  * and every other page with `connected: false`. A copy connected here wins over one that is not.
  */
 export async function findRecorderHere(

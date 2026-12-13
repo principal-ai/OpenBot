@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import type { Message } from "@ag-ui/client";
-import { answerMessageId } from "@openbot/shared/handoff-markers";
+import { answerMessageId } from "@principal-ai/shared/handoff-markers";
 import {
   chooseOpenAIApi,
   normalizeModelBaseUrls,
@@ -270,7 +270,7 @@ describe("a Bot addressed by its own name", () => {
     const instructions = [...said(sent, "system"), ...said(sent, "developer")];
     expect(instructions).toHaveLength(1);
     expect(instructions[0]).toStartWith(
-      "<identity>\nYou are Knowledge, a Bot in OpenBot.",
+      "<identity>\nYou are Knowledge, a Bot in Principal AI.",
     );
     expect(instructions[0]).toContain(
       'People call you "Knowledge" or "the Knowledge Bot".',

@@ -3,11 +3,11 @@ import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { cn } from "@/lib/utils";
 
 /**
- * The OpenBot release the server runs, in tiny type: to the right of the person's name in the
+ * The Principal AI release the server runs, in tiny type: to the right of the person's name in the
  * default sidebar, and under it in the OpenDots skin. The server's own answer, so it names what is deployed rather than what this bundle was built from.
  * Nothing at all when the server has no version to give, as in development.
  */
-export function OpenBotVersion({ className }: { className?: string }) {
+export function PrincipalAIVersion({ className }: { className?: string }) {
   const { data: user } = useQuery(currentUserQueryOptions());
   const version = user?.openbotVersion;
   if (!version) return null;

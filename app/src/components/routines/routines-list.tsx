@@ -291,7 +291,7 @@ export function RoutinesList({
 
   return (
     <PageSection className={embedded ? "mt-0" : undefined}>
-      {/* A fact about OpenBot rather than a row to act on, so said as a sentence. */}
+      {/* A fact about Principal AI rather than a row to act on, so said as a sentence. */}
       {noWorker ? (
         <p className="mt-4 text-muted-foreground text-sm" role="alert">
           <span className="font-medium text-amber-600 dark:text-amber-500">

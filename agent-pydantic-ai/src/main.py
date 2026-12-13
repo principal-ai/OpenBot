@@ -81,7 +81,7 @@ async def run(request: Request):
     Pydantic AI hands back the whole streaming response, so this route holds no protocol logic of
     its own: it passes the request and the agent and returns what comes back.
     """
-    # This authenticated client is OpenBot's server, which owns the standing
+    # This authenticated client is Principal AI's server, which owns the standing
     # role and verified learned catalog. Preserve its per-invocation prompt.
     return await AGUIAdapter.dispatch_request(
         request, agent=agent, manage_system_prompt="client"

@@ -3,7 +3,7 @@ import type { Message, RunAgentInput } from "@ag-ui/core";
 import { RunAgentInputSchema } from "@ag-ui/core/schemas";
 import { CopilotKitProvider, useFrontendTool } from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { OPENBOT_WAITING_METADATA } from "@openbot/shared/waiting";
+import { OPENBOT_WAITING_METADATA } from "@principal-ai/shared/waiting";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -258,7 +258,7 @@ test("after the person decides a card, their next message is sent though the rep
 });
 
 test("a message that cannot leave the browser says so and goes back in the box", async () => {
-  // An interrupt OpenBot did not raise is still the agent's to resume, so this one holds the run.
+  // An interrupt Principal AI did not raise is still the agent's to resume, so this one holds the run.
   interrupt = {
     id: "call-send",
     reason: "human_input",

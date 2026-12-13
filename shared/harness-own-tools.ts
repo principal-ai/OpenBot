@@ -1,5 +1,5 @@
 /**
- * The tools a harness runs itself, inside its own run, and never hands to OpenBot or the browser.
+ * The tools a harness runs itself, inside its own run, and never hands to Principal AI or the browser.
  *
  * Claude Code's own `ToolSearch` and `Read`, which the Claude Agent SDK harness keeps for a full Bot
  * (`TOOL_SEARCH` and `READ_TOOL` in agent-claude-sdk/src/adapter.py; `harness-own-tools.test.ts`

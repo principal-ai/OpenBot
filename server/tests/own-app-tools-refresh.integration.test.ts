@@ -23,7 +23,7 @@ import { createPluginStore } from "../src/plugins/store";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
- * An upgrade brings the saved tools of OpenBot's own apps up to date with the build that starts.
+ * An upgrade brings the saved tools of Principal AI's own apps up to date with the build that starts.
  *
  * Routines' and Drive's tools are this code, but a deployment keeps the list the build that added the
  * app saved, and only an admin's Refresh used to replace it. So a release that reworded a tool never

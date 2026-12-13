@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { parse, stringify } from "yaml";
 
 /**
- * `redocly lint` with this repository's config refuses a spec that breaks OpenBot's API conventions.
+ * `redocly lint` with this repository's config refuses a spec that breaks Principal AI's API conventions.
  *
  * Run through the CLI CI runs, on a copy of api/openapi.yaml with one break per convention, so a rule
  * that stops firing (a plugin that fails to load, a visitor that never matches) fails here rather

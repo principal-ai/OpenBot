@@ -6,7 +6,7 @@
  * an ordinary headless AG-UI turn through the same turn runner routines use, so governance, audit and
  * Automatic Learning apply unchanged. The restriction is the initiator (see `restriction.ts`), which
  * the turn runner's `buildAgentFor` narrows on; this module adds three tools of its own and nothing
- * that can write outside OpenBot.
+ * that can write outside Principal AI.
  *
  * A CHECK-IN IS USUALLY SILENT. It reads only what is new (`window.ts`) in a thread of its own, and
  * most end with nothing raised: one ledger row, no message, no second turn. Before any of that, the
@@ -26,8 +26,11 @@
  * started and hands it over; it runs no task turns of its own.
  */
 
-import type { HeadlessTool } from "@openbot/toolkit/headless-tools";
-import { EmptyTurnError, type TurnRunner } from "@openbot/toolkit/run-turn";
+import type { HeadlessTool } from "@principal-ai/toolkit/headless-tools";
+import {
+  EmptyTurnError,
+  type TurnRunner,
+} from "@principal-ai/toolkit/run-turn";
 import { z } from "zod";
 import { recordHeadlessUsage } from "../admin/controls";
 import type { AuditInitiator } from "../audit";

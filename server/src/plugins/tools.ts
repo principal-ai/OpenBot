@@ -1,11 +1,17 @@
-import { DESTRUCTIVE_TOOL_NOTE } from "@openbot/shared/bot-prompt";
+import { DESTRUCTIVE_TOOL_NOTE } from "@principal-ai/shared/bot-prompt";
 import {
   addressedTo,
   SHOW_APP_ACCESS_TOOL,
-} from "@openbot/shared/connect-prompt";
-import { RESEARCH_TOOLS, type ResearchRole } from "@openbot/shared/research";
-import { type GrantedTool, parametersFor } from "@openbot/toolkit/granted-tool";
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
+} from "@principal-ai/shared/connect-prompt";
+import {
+  RESEARCH_TOOLS,
+  type ResearchRole,
+} from "@principal-ai/shared/research";
+import {
+  type GrantedTool,
+  parametersFor,
+} from "@principal-ai/toolkit/granted-tool";
+import { HeadlessToolSuspension } from "@principal-ai/toolkit/headless-tools";
 import { SEARCH_TOOLS, systemOf } from "../agents/tool-search";
 import { ApprovalRefusedError } from "../approvals/types";
 import type { AuditInitiator } from "../audit";
@@ -561,7 +567,7 @@ export async function grantedTools(options: {
     searchable: true as const,
     ...(tool.read ? { reads: true as const } : {}),
     initiator,
-    // OpenBot always asks before a tool its app marks destructive, and the Bot is told so here, on
+    // Principal AI always asks before a tool its app marks destructive, and the Bot is told so here, on
     // the tool, since its name needn't say it (ASKING_GUIDANCE names these words).
     description: tool.destructive
       ? [tool.description.trim(), DESTRUCTIVE_TOOL_NOTE]

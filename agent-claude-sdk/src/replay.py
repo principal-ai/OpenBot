@@ -1,6 +1,6 @@
 """Every new SDK query answers from the thread the server sent, never from this process's memory.
 
-OpenBot restores a thread from Intelligence and sends all of it in `input.messages`, on every run.
+Principal AI restores a thread from Intelligence and sends all of it in `input.messages`, on every run.
 Upstream `ag-ui-claude-sdk` reads only `messages[-1]` and keeps the rest in a long-lived worker per
 thread, so a restart, or the 30-minute idle eviction, leaves the Bot answering the newest message
 alone. The worker also builds its options once, so context and grants changed after the first run
@@ -11,7 +11,7 @@ person's first message (see `conversation_content`).
 Client-tool continuations do not take this path: the adapter resolves their PostToolUse hook in the
 same SDK query that emitted the tool use. The exceptions are answered by a fresh query from here: a
 model-endpoint step sent other tools than that query holds, and a result whose query is no longer
-running (it outlived the query's bound, or the process restarted); see `OpenBotClaudeAgentAdapter.run`.
+running (it outlived the query's bound, or the process restarted); see `PrincipalAIClaudeAgentAdapter.run`.
 """
 
 import asyncio
@@ -65,7 +65,7 @@ IMAGE_TOKENS = 4_784
 # `fit_to_budget`. Enough for the head of a listing or a document and the ids in it.
 OLD_RESULT_CHARS = 4_000
 # The most of one tool result a model is shown, in characters: what Claude Code keeps inline for one
-# of OpenBot's tools (`INLINE_RESULT_CHARS` in the adapter). In a running query Claude Code saves a
+# of Principal AI's tools (`INLINE_RESULT_CHARS` in the adapter). In a running query Claude Code saves a
 # larger result to a file and shows a preview; a replay is one prompt, and a result in it was sent
 # whole, however large. One larger than the model's window refused the turn as too long.
 RESULT_CHARS = 100_000
@@ -115,7 +115,7 @@ def conversation_content(messages, model_only=True, fit_results=False):
     meaningless without it.
 
     No tool result is replayed longer than `RESULT_CHARS`. `fit_results` is the retry after the
-    model refused the turn as too long (see `OpenBotClaudeAgentAdapter._pump`): every tool result
+    model refused the turn as too long (see `PrincipalAIClaudeAgentAdapter._pump`): every tool result
     is cut to its first `OLD_RESULT_CHARS`, this turn's included, because the window that refused
     it was smaller than the budget assumes.
     """

@@ -1,4 +1,4 @@
-You are helping somebody set up OpenBot: on their own machine, on a server, or on a Kubernetes
+You are helping somebody set up Principal AI: on their own machine, on a server, or on a Kubernetes
 cluster.
 
 Read this whole file before running anything. Every claim in it was checked against the code in
@@ -9,12 +9,12 @@ ASK THIS BEFORE YOU DO ANYTHING ELSE
 There are three supported paths, and they are different jobs:
 
   A. They want a server/container deployment. Use the published Docker image and an env file.
-  B. They want to try OpenBot on their own machine, change OpenBot itself, or edit a tenant package
+  B. They want to try Principal AI on their own machine, change Principal AI itself, or edit a tenant package
      from source. Use the clone.
-  C. They want OpenBot on a Kubernetes cluster (EKS, GKE, AKS or their own). Use the Helm chart in
+  C. They want Principal AI on a Kubernetes cluster (EKS, GKE, AKS or their own). Use the Helm chart in
      charts/openbot.
 
-There is also a desktop app, OpenBot Personal Edition, for somebody who only wants to use OpenBot
+There is also a desktop app, Principal AI Personal Edition, for somebody who only wants to use Principal AI
 on their own computer, not deploy it or change it. It runs the workspace and CopilotKit
 Intelligence locally. Send them to its installer instead of any path below:
 
@@ -22,7 +22,7 @@ Intelligence locally. Send them to its installer instead of any path below:
   Mac (Intel)          https://downloads.copilotkit.ai/latest/OpenBot-mac-x64.dmg
   Windows (x64)        https://downloads.copilotkit.ai/latest/OpenBot-windows-x64-setup.exe
 
-OpenBot is a template to make your own and white-label, not a hosted product somebody signs up for.
+Principal AI is a template to make your own and white-label, not a hosted product somebody signs up for.
 The container runs it as released, and so does the chart, on a cluster; the clone is for running
 it locally and for changing the product, tenant package, Bots, channels, skills, or branding.
 
@@ -54,7 +54,7 @@ this path. See docs/deployment.md for platform notes, sizing and migrations.
 
 B. CLONE: RUN OPENBOT LOCALLY, CHANGE IT, OR EDIT A TENANT PACKAGE
 
-Use this to run OpenBot from source on their machine, or to edit code or configuration.
+Use this to run Principal AI from source on their machine, or to edit code or configuration.
 
 Requirements for the clone path:
 - Bun 1.4.3. The repository pins it in package.json.
@@ -91,8 +91,8 @@ bun scripts/setup-learning.ts after bun install; skip the managed npx commands. 
 must be installed. Sign in through the isolated browser window and choose an accessible project;
 the helper creates or reuses openbot and writes that project's new runtime key and assignment.
 Existing key-only setups use authenticated Intelligence administration to create a container and
-assign it in OpenBot Admin. Automatic Learning defaults on;
-collection and delivery require an assigned container. OpenBot starts and chats without one. Administrators
+assign it in Principal AI Admin. Automatic Learning defaults on;
+collection and delivery require an assigned container. Principal AI starts and chats without one. Administrators
 can assign a default container, override or exclude individual Bots, or pause Learning at
 Admin → Automatic Learning. Open Intelligence to review and publish proposed skills. Containers
 belong to the same project; changing a mapping applies to new threads and does not move or backfill
@@ -104,14 +104,14 @@ for management (a runtime project key cannot authorize those writes). See docs/a
 To run Intelligence on their own Mac instead of the managed service, point them at
 https://docs.copilotkit.ai/intelligence/self-hosting-local. It is a preview for macOS with Docker
 Desktop, not a production installation, and the free Developer plan qualifies. They run, from the
-OpenBot root where `.env` is:
+Principal AI root where `.env` is:
 
   npx copilotkit@latest login
   npx copilotkit@latest local setup
   npx copilotkit@latest local connect --approve-connection
 
 `local connect` writes INTELLIGENCE_API_URL, INTELLIGENCE_GATEWAY_WS_URL and
-CPK_INTELLIGENCE_API_KEY to `.env`. OpenBot reads those values directly; do not copy or rename
+CPK_INTELLIGENCE_API_KEY to `.env`. Principal AI reads those values directly; do not copy or rename
 the key. INTELLIGENCE_API_KEY remains a legacy fallback when the CLI key is empty or absent.
 When both are set, the non-empty CLI key takes precedence. The local license lasts 30 days;
 `npx copilotkit@latest local renew` renews it as often as needed while the account is in good
@@ -153,15 +153,15 @@ no Helm repository or registry; each GitHub release attaches it as `openbot-<cha
 with its dependencies inside (v1.0.1 attaches openbot-0.2.0.tgz). The steps below use a checkout,
 because `ci/vanilla-values.yaml` is not in that package.
 
-One install is the whole product: OpenBot (two API replicas, one shared Bot computer, and the
+One install is the whole product: Principal AI (two API replicas, one shared Bot computer, and the
 scheduled Jobs) and CopilotKit Intelligence, which the chart installs too (`intelligence.enabled`
-is on by default), self-hosted on its own PostgreSQL, Redis and object storage, wired to OpenBot
+is on by default), self-hosted on its own PostgreSQL, Redis and object storage, wired to Principal AI
 with a project key the chart generates. Nobody signs in to Intelligence.
 
 What the cluster needs first:
 - kubectl and Helm pointed at the cluster they mean. Check `kubectl config current-context` with
   them before installing anything.
-- amd64 nodes. The OpenBot image is published for linux/amd64 only, and so is the embeddings image
+- amd64 nodes. The Principal AI image is published for linux/amd64 only, and so is the embeddings image
   Intelligence runs. On arm64 nodes the pods sit in ImagePullBackOff.
 - A default StorageClass (`kubectl get sc` marks it default). Every volume the install asks for uses
   it unless a `storageClass` value names another. A cluster made with eksctl has none marked
@@ -197,16 +197,16 @@ What the cluster needs first:
     --values ~/openbot-secrets.yaml \
     --timeout 15m
 
-   `ci/vanilla-values.yaml` turns on `config.singleUser` and OpenBot's bundled PostgreSQL
+   `ci/vanilla-values.yaml` turns on `config.singleUser` and Principal AI's bundled PostgreSQL
    (`postgresql.enabled`, which is off in the chart's own defaults). The chart generates the rest:
    the key encryption key and the computer token in the Secret `openbot-secrets`, the database
-   password in `openbot-postgresql`, OpenBot's Intelligence runtime key in `openbot-intel-api-key`
+   password in `openbot-postgresql`, Principal AI's Intelligence runtime key in `openbot-intel-api-key`
    (all three kept on uninstall), and the routines secret in `openbot-worker-secret`, each read back
    on every upgrade. Anybody restoring a backup of this database elsewhere needs the key encryption
    key: tell them it is `key-encryption-key` in `openbot-secrets`, and do not read it out yourself.
 
    A first install takes several minutes. `kubectl -n openbot get pods,jobs` shows it coming up. The
-   `openbot-migrations-1` Job migrates OpenBot's database, the server waits in its
+   `openbot-migrations-1` Job migrates Principal AI's database, the server waits in its
    `wait-for-database` init container until that is done
    (`kubectl -n openbot logs deploy/openbot-server -c wait-for-database` says what it waits for),
    and the log of the `openbot-intelligence-bootstrap-1` Job says what Intelligence set up.
@@ -231,7 +231,7 @@ For a team, leave out `ci/vanilla-values.yaml` and write their own values file w
 - An Ingress (`ingress.enabled`, `ingress.className`, which has no default, `ingress.hosts`,
   `ingress.tls`) or a Gateway API route (`httpRoute.enabled`, `httpRoute.parentRefs`,
   `httpRoute.hostnames`), not both. Either one sends everything to `openbot-server`, and the browser
-  reaches Intelligence's gateway through OpenBot's own address, so one host is enough.
+  reaches Intelligence's gateway through Principal AI's own address, so one host is enough.
 - A database: `postgresql.enabled: true`, or their own (below).
 
 The database. The bundled one is not production-grade: no backups, failover or point-in-time
@@ -256,14 +256,14 @@ a first install with the bundled database). A failed one is kept so its log can 
 Intelligence keeps its own bundled PostgreSQL either way.
 
 Intelligence:
-- The bundled one needs the license; given once as `secrets.licenseToken`, it reaches OpenBot (as
+- The bundled one needs the license; given once as `secrets.licenseToken`, it reaches Principal AI (as
   COPILOTKIT_LICENSE_TOKEN) and Intelligence. With the license in a Secret of their own
   (`secrets.existingSecret`), also set `intelligence.appApi.licenseSecret.existingSecret` to that
   Secret; the chart README lists every key such a Secret holds.
-- Its Secrets have fixed `openbot-intel-*` names, so install one OpenBot release per namespace.
+- Its Secrets have fixed `openbot-intel-*` names, so install one Principal AI release per namespace.
 - Automatic Learning is on and spends their model key: `openai/gpt-5.5` on `secrets.modelApiKey`,
   or `anthropic/claude-sonnet-5-5` on `secrets.anthropicApiKey` when that is the only key.
-  Intelligence's dashboard is not installed; proposed skills are reviewed in OpenBot at Admin →
+  Intelligence's dashboard is not installed; proposed skills are reviewed in Principal AI at Admin →
   Automatic Learning.
 - To use managed Intelligence, or one already running, instead: `intelligence.enabled: false`,
   `config.intelligence.apiUrl` and `config.intelligence.gatewayWsUrl`
@@ -338,19 +338,19 @@ On Kubernetes the chart refuses a bad install before creating anything, and name
 - "Nobody could sign in." Neither `config.singleUser` nor an identity provider is set.
 - "secrets.keyEncryptionKey is required with a database of your own" or "A computer needs a
   token": an external database needs `secrets.keyEncryptionKey` and `secrets.computerToken`.
-- "This chart now installs CopilotKit Intelligence with OpenBot, and this release's values have no
+- "This chart now installs CopilotKit Intelligence with Principal AI, and this release's values have no
   `intelligence` key": a release from before the bundled Intelligence, usually upgraded with
   `--reuse-values`. `--set intelligence.enabled=false` keeps the Intelligence it already uses.
 
 After the install:
 - A pod stays Pending: `kubectl -n openbot describe pod <pod>`. "Insufficient cpu" means another
   node; a volume claim that never binds means no default StorageClass.
-- ImagePullBackOff on the OpenBot or embeddings image: arm64 nodes, a wrong `image.tag`, or a
+- ImagePullBackOff on the Principal AI or embeddings image: arm64 nodes, a wrong `image.tag`, or a
   missing pull secret.
 - The migrations Job fails with "no pg_hba.conf entry for host ... no encryption": add
   `?sslmode=require` to the database URL. With "must be owner of extension vector": another role
   owns the extension; see "Your own database" in the chart README.
-- OpenBot logs `intelligence-entitlement-not-ready`: the self-hosted Intelligence has no valid
+- Principal AI logs `intelligence-entitlement-not-ready`: the self-hosted Intelligence has no valid
   license.
 - An upgrade stops with UPGRADE FAILED and the `openbot-intelligence-learning-queue-migration-<n>`
   Job ran out of time while Intelligence's PostgreSQL restarted: run `helm upgrade` again once that

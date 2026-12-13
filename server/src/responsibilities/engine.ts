@@ -1,5 +1,5 @@
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
-import { isThreadBusy } from "@openbot/toolkit/lease";
+import { HeadlessToolSuspension } from "@principal-ai/toolkit/headless-tools";
+import { isThreadBusy } from "@principal-ai/toolkit/lease";
 import { BOT_PAUSED_REASON, isBotPaused } from "../agents/lifecycle";
 import type { WorkQueue } from "../work/queue";
 import type { ResponsibilityRunContext, ResponsibilityStore } from "./types";

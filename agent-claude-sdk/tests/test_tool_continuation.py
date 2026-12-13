@@ -24,7 +24,7 @@ from claude_agent_sdk import (
 from claude_agent_sdk.types import StreamEvent
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.adapter import OpenBotClaudeAgentAdapter
+from src.adapter import PrincipalAIClaudeAgentAdapter
 
 
 # Under the bound the slow-turn test sets, and three of them over it.
@@ -56,7 +56,7 @@ def request(thread="thread-a", run="run-1", results=(), tool_count=1, tool_name=
                     "parameters": {"type": "object", "properties": {}},
                 }
             ],
-            "context": [{"description": "OpenBot learned skills", "value": "LEARNED_CATALOG_MARKER"}],
+            "context": [{"description": "Principal AI learned skills", "value": "LEARNED_CATALOG_MARKER"}],
             "forwardedProps": {},
         }
     )
@@ -251,7 +251,7 @@ async def events(adapter, input_data):
 @pytest.mark.parametrize("tool_name", ["computer_navigate", "copilotkit_load_skill", "copilotkit_read_skill_file"])
 def test_client_result_resumes_original_sdk_query(sdk, streaming, model_only, tool_name):
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(
+        adapter = PrincipalAIClaudeAgentAdapter(
             name="test",
             options={"include_partial_messages": streaming},
             model_only=model_only,
@@ -315,7 +315,7 @@ def test_parallel_calls_with_identical_arguments_keep_distinct_results(
     sdk, separate_requests, model_only
 ):
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(name="test", model_only=model_only)
+        adapter = PrincipalAIClaudeAgentAdapter(name="test", model_only=model_only)
         try:
             first = await events(adapter, request(tool_count=2))
             assert any(
@@ -360,7 +360,7 @@ def test_parallel_calls_with_identical_arguments_keep_distinct_results(
 @pytest.mark.parametrize("model_only", [False, True])
 def test_unknown_id_cannot_resolve_another_threads_tool(sdk, model_only):
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(name="test", model_only=model_only)
+        adapter = PrincipalAIClaudeAgentAdapter(name="test", model_only=model_only)
         try:
             await events(adapter, request())
             await events(adapter, request(thread="thread-b"))
@@ -396,7 +396,7 @@ def test_unknown_id_cannot_resolve_another_threads_tool(sdk, model_only):
 @pytest.mark.parametrize("model_only", [False, True])
 def test_interrupt_cancels_pending_tool_without_fabricating_a_result(sdk, model_only):
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(name="test", model_only=model_only)
+        adapter = PrincipalAIClaudeAgentAdapter(name="test", model_only=model_only)
         await events(adapter, request())
         await asyncio.wait_for(sdk[0].hooks_entered.wait(), 2)
         await asyncio.wait_for(adapter.interrupt("thread-a"), 2)
@@ -410,7 +410,7 @@ def test_interrupt_cancels_pending_tool_without_fabricating_a_result(sdk, model_
 
 def test_disconnected_event_consumer_cancels_the_sdk_query(sdk):
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(name="test")
+        adapter = PrincipalAIClaudeAgentAdapter(name="test")
         stream = adapter.run(request())
         assert (await anext(stream)).type == "RUN_STARTED"
         assert (await anext(stream)).type == "STATE_SNAPSHOT"
@@ -433,7 +433,7 @@ def test_disconnected_event_consumer_cancels_the_sdk_query(sdk):
 @pytest.mark.parametrize("model_only", [False, True])
 def test_query_timeout_interrupts_sdk_before_abandoning_client_result(sdk, model_only):
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(
+        adapter = PrincipalAIClaudeAgentAdapter(
             name="test", query_timeout_seconds=0.02, model_only=model_only
         )
         try:
@@ -455,7 +455,7 @@ def test_query_timeout_interrupts_sdk_before_abandoning_client_result(sdk, model
 
 @pytest.mark.parametrize("model_only", [False, True])
 def test_a_result_after_its_query_ended_is_answered_from_the_thread(sdk, model_only):
-    """The person decides a step OpenBot asked them about after the query that asked has ended.
+    """The person decides a step Principal AI asked them about after the query that asked has ended.
 
     A query is bounded, and a hand-off or an approval routinely takes longer than the bound. The
     decision still reaches the Bot: a fresh query replays the thread, the call and the person's
@@ -464,7 +464,7 @@ def test_a_result_after_its_query_ended_is_answered_from_the_thread(sdk, model_o
     """
 
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(
+        adapter = PrincipalAIClaudeAgentAdapter(
             name="test", query_timeout_seconds=0.02, model_only=model_only
         )
         try:
@@ -499,7 +499,7 @@ def test_a_query_that_keeps_working_is_not_cut_off_at_the_bound(sdk, model_only)
     """
 
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(
+        adapter = PrincipalAIClaudeAgentAdapter(
             name="test", query_timeout_seconds=0.25, model_only=model_only
         )
         try:
@@ -521,7 +521,7 @@ def test_a_query_that_keeps_working_is_not_cut_off_at_the_bound(sdk, model_only)
 @pytest.mark.parametrize("model_only", [False, True])
 def test_sdk_authentication_signal_is_typed(sdk, model_only):
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(name="test", model_only=model_only)
+        adapter = PrincipalAIClaudeAgentAdapter(name="test", model_only=model_only)
         try:
             result = await events(adapter, request(tool_count="auth-failed"))
             assert result[-1].type == "RUN_ERROR"
@@ -544,7 +544,7 @@ def test_person_message_after_a_pending_tool_is_answered_not_dropped(sdk, model_
     """
 
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(name="test", model_only=model_only)
+        adapter = PrincipalAIClaudeAgentAdapter(name="test", model_only=model_only)
         try:
             first = await events(adapter, request())
             assert any(event.type == "TOOL_CALL_END" for event in first)
@@ -591,7 +591,7 @@ def test_person_message_after_a_pending_tool_is_answered_not_dropped(sdk, model_
 
 def test_model_last_step_replaces_pending_query_with_tool_free_replay(sdk):
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(name="model", model_only=True)
+        adapter = PrincipalAIClaudeAgentAdapter(name="model", model_only=True)
         try:
             first = await events(adapter, request())
             assert any(event.type == "TOOL_CALL_END" for event in first)

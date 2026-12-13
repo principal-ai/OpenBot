@@ -77,9 +77,9 @@ test("a file that cannot be uploaded discards the conversation, opens nothing, a
       ...run,
       upload: async (channelId) => {
         run.calls.push(`upload ${channelId}`);
-        throw new Error("'blob.bin' isn't a file type OpenBot can read.");
+        throw new Error("'blob.bin' isn't a file type Principal AI can read.");
       },
     }),
-  ).rejects.toThrow("'blob.bin' isn't a file type OpenBot can read.");
+  ).rejects.toThrow("'blob.bin' isn't a file type Principal AI can read.");
   expect(run.calls).toEqual(["create", "upload c-1", "discard c-1"]);
 });

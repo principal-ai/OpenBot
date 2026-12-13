@@ -9,15 +9,15 @@ import {
   CopilotKitIntelligence,
   IntelligenceAgentRunner,
 } from "@copilotkit/runtime/v2";
-import { createIntelligenceThreadLock } from "@openbot/toolkit/copilotkit/thread-lock";
-import { stopRecorder } from "@openbot/toolkit/run-stop";
-import { createTurnRunner } from "@openbot/toolkit/run-turn";
+import { createIntelligenceThreadLock } from "@principal-ai/toolkit/copilotkit/thread-lock";
+import { stopRecorder } from "@principal-ai/toolkit/run-stop";
+import { createTurnRunner } from "@principal-ai/toolkit/run-turn";
 import { Observable, type Subscriber } from "rxjs";
 import { createHandoffDelivery } from "../src/agents/handoff-delivery";
 import { createIntelligenceClient } from "../src/intelligence-client";
 
 /**
- * A stop OpenBot makes in a headless turn is recorded with Intelligence before the run's terminal
+ * A stop Principal AI makes in a headless turn is recorded with Intelligence before the run's terminal
  * event, so the run's summary reads `cancelled` rather than `success`.
  *
  * The Intelligence platform is the fake here, on 127.0.0.1: REST and the runner's Phoenix channel,

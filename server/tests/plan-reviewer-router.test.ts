@@ -144,7 +144,7 @@ test("the router on a plan picks the Bot the message is for, not the default", a
   hang = false;
   requests.length = 0;
   const decision = await createIntentRouter({ complete }).route(
-    "Look up the latest OpenBot release on the web.",
+    "Look up the latest Principal AI release on the web.",
     [
       {
         id: "assistant",

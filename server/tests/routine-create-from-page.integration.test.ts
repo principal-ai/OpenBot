@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import type { TurnRunner } from "@openbot/toolkit/run-turn";
+import type { TurnRunner } from "@principal-ai/toolkit/run-turn";
 import { eq } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
 import { Hono } from "hono";
@@ -342,7 +342,7 @@ describe("New routine from the Routines page", () => {
     expect((thrown as RoutineRefusedError).code).toBe("goal_complete");
   });
 
-  test("a time zone OpenBot doesn't know is refused in words a person can read", async () => {
+  test("a time zone Principal AI doesn't know is refused in words a person can read", async () => {
     const owner = await createUser();
     const bot = await createBot(owner, "Lead Desk");
     const channel = await createChannel(owner, [bot]);
@@ -356,7 +356,7 @@ describe("New routine from the Routines page", () => {
     });
     expect(refused.status).toBe(400);
     expect(((await refused.json()) as { error: string }).error).toBe(
-      "Your browser's time zone isn't one OpenBot knows. Ask your Bot to set this up instead.",
+      "Your browser's time zone isn't one Principal AI knows. Ask your Bot to set this up instead.",
     );
     expect(await listed(app)).toEqual([]);
   });
@@ -397,7 +397,7 @@ describe("New routine from the Routines page", () => {
     );
     expect(refused.status).toBe(400);
     expect(((await refused.json()) as { error: string }).error).toBe(
-      "This routine's time zone isn't one OpenBot knows. Ask its Bot to change its schedule.",
+      "This routine's time zone isn't one Principal AI knows. Ask its Bot to change its schedule.",
     );
   });
 

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { HttpAgent, type Message, type RunAgentInput } from "@ag-ui/client";
 import { EventSchemas } from "@ag-ui/core/schemas";
 import type { BuiltInAgentClassicConfig } from "@copilotkit/runtime/v2";
-import { PLAN_RUN_COMPLETED } from "@openbot/toolkit/copilotkit/agents";
+import { PLAN_RUN_COMPLETED } from "@principal-ai/toolkit/copilotkit/agents";
 import type { Subscription } from "rxjs";
 import {
   clearDesktopConnectionFailure,
@@ -443,7 +443,7 @@ export class PlanModel implements PlanLanguageModel {
                     // `provider-refusal.ts`.
                     if (event.code) Object.assign(error, { code: event.code });
                     if (event.code === "OPENBOT_MODEL_AUTH_REQUIRED") {
-                      error.name = "OpenBotModelAuthenticationError";
+                      error.name = "PrincipalAIModelAuthenticationError";
                       recordDesktopConnectionFailure({
                         connection: "model",
                         code: "provider_authentication_failed",

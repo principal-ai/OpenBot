@@ -7,8 +7,11 @@ import {
   type Message,
   type RunAgentInput,
 } from "@ag-ui/client";
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
-import { createTurnRunner, type RunnerLike } from "@openbot/toolkit/run-turn";
+import { HeadlessToolSuspension } from "@principal-ai/toolkit/headless-tools";
+import {
+  createTurnRunner,
+  type RunnerLike,
+} from "@principal-ai/toolkit/run-turn";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { Observable } from "rxjs";

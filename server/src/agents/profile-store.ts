@@ -1,4 +1,4 @@
-import { declaredHarness } from "@openbot/shared/harnesses";
+import { declaredHarness } from "@principal-ai/shared/harnesses";
 import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { capabilityRefusal, DEFAULT_CAPABILITIES } from "../admin/capabilities";
 import { enterpriseControls } from "../admin/controls";
@@ -87,7 +87,7 @@ export type AgentProfileStore = {
   /**
    * The id of this person's principal Bot, made now if they have none.
    *
-   * Null where nobody is given one: OpenBot Personal, whose starter Bot is already that; somebody an
+   * Null where nobody is given one: Principal AI Personal, whose starter Bot is already that; somebody an
    * admin has turned Bots off for; and a deployment with no managed Bot and nothing to run one on.
    * Safe to call on every sign-in and from two at once: the index on `agent_profiles` lets one win.
    */
@@ -205,7 +205,9 @@ async function requireOwnerMayIsolate(
 
 export class ManagedAgentUnavailableError extends Error {
   constructor() {
-    super("OpenBot has no managed Bot. Give this Bot its own AG-UI endpoint.");
+    super(
+      "Principal AI has no managed Bot. Give this Bot its own AG-UI endpoint.",
+    );
     this.name = "ManagedAgentUnavailableError";
   }
 }
@@ -294,7 +296,7 @@ function mapProfile(
   };
 }
 
-/** What runs it, by name, when OpenBot knows. See `AgentProfile.framework`. */
+/** What runs it, by name, when Principal AI knows. See `AgentProfile.framework`. */
 function frameworkField(row: {
   type: "built_in" | "remote_ag_ui" | "remote_mastra";
   configuration: unknown;
@@ -305,7 +307,7 @@ function frameworkField(row: {
 
 /**
  * Where a personal starter keeps its instructions: the prompt a Bot that runs here runs on, or the
- * instructions OpenBot sends a remote one in its standing role, after what it does.
+ * instructions Principal AI sends a remote one in its standing role, after what it does.
  */
 export function starterInstructionsKey(
   type: "built_in" | "remote_ag_ui" | "remote_mastra",

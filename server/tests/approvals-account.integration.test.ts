@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { approvalWords } from "@openbot/shared/tool-name";
+import { approvalWords } from "@principal-ai/shared/tool-name";
 import { and, eq, inArray } from "drizzle-orm";
 import { ruleMatches, strictestRule } from "../src/approvals/policy";
 import { equivalenceOf } from "../src/approvals/service";

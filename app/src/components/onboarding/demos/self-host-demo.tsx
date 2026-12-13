@@ -1,4 +1,4 @@
-import { WEB_HARNESSES } from "@openbot/shared/harnesses";
+import { WEB_HARNESSES } from "@principal-ai/shared/harnesses";
 import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
 import { HarnessMark } from "@/components/agents/harness-mark";
@@ -14,7 +14,7 @@ export const FRAMEWORKS = WEB_HARNESSES.filter(
 
 const PRODUCT = appConfig.brand.productName;
 
-/** The three things somebody running OpenBot themselves is deciding, one picture each. */
+/** The three things somebody running Principal AI themselves is deciding, one picture each. */
 const PANELS: Array<{ id: string; caption: string; picture: () => ReactNode }> =
   [
     {

@@ -11,7 +11,7 @@ import { notificationsAllowed } from "./permission";
 import { conversationTag, inSight, type Notice, showNotice } from "./show";
 
 /**
- * A notification when a Bot replies while OpenBot is out of sight: what the offer to turn them on
+ * A notification when a Bot replies while Principal AI is out of sight: what the offer to turn them on
  * promises with "when your Bot finishes". It comes off the roster's socket, which hears every reply
  * in every conversation the person is in, whoever started the run: this tab, another one, a routine
  * or a hand-off.

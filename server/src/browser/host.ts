@@ -1,7 +1,7 @@
 import {
   type BrowserWindow,
   isPersonBrowserId,
-} from "@openbot/shared/openbot-browser";
+} from "@principal-ai/shared/openbot-browser";
 import {
   botSeat,
   type ComputerKey,
@@ -33,7 +33,7 @@ import type { BrowserComputers, BrowserRouteDeps } from "./routes";
  * (`COMPUTER_PERSON_ID` with `OPENBOT_EDITION`) and allows it for the same reason.
  */
 export const SHARED_COMPUTER =
-  "This OpenBot can't open a browser of your own, because its Bots share one computer.";
+  "This Principal AI can't open a browser of your own, because its Bots share one computer.";
 
 /**
  * Why a person's browser cannot run on these computers, or null where it can: on a host-side computer of people's
@@ -65,7 +65,7 @@ export function personBrowserRefusal(
  * (`COMPUTER_PERSON_ID`, scripts/start.sh) and allows Record for the same reason.
  */
 export const SHARED_COMPUTER_RECORD =
-  "This OpenBot can't record in a Bot's browser, because its Bots share one computer.";
+  "This Principal AI can't record in a Bot's browser, because its Bots share one computer.";
 
 /**
  * Why Record in a Bot's browser cannot run on these computers, or null where it can: a provider that gives every person
@@ -193,7 +193,7 @@ export function gatewayBrowserComputers(
 const REPUSH_MS = 30_000;
 
 /**
- * People's browsers on a host-side computer when this OpenBot has no computer for Bots at all, so there
+ * People's browsers on a host-side computer when this Principal AI has no computer for Bots at all, so there
  * is no gateway to go through. The person's network policy goes ahead of the browser, as the provider's push on wake
  * sends a Bot's: the computer holds it in memory and refuses the browser's connections until one arrives. A failed push
  * is logged, never thrown, for the same reason.

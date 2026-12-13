@@ -623,7 +623,7 @@ cat > "$repo/build/DEBIAN/control" <<'CONTROL'
 Package: openbot-test-tool
 Version: 1.0
 Architecture: all
-Maintainer: OpenBot Tests <test@example.invalid>
+Maintainer: Principal AI Tests <test@example.invalid>
 Description: Local package installation regression fixture
 CONTROL
 cat > "$repo/build/usr/local/bin/openbot-test-tool" <<'TOOL'

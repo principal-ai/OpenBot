@@ -1,5 +1,5 @@
 /**
- * Local stand-in for the few Intelligence-platform methods OpenBot's headless
+ * Local stand-in for the few Intelligence-platform methods Principal AI's headless
  * turn runner uses, for `OPENBOT_RUNTIME_MODE=sse`.
  *
  * Thread history comes from the runtime's in-memory runner, which holds the
@@ -8,7 +8,7 @@
  * is the backstop if a turn never releases one. No network calls are made.
  *
  * What this does not do is outlive the process. The runner keeps threads in
- * memory, so a restart starts every conversation's history empty. OpenBot's
+ * memory, so a restart starts every conversation's history empty. Principal AI's
  * channel store keeps the durable record.
  */
 

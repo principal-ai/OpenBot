@@ -4,7 +4,7 @@ import {
   MAX_FILE_BYTES,
   MAX_IMAGE_BYTES,
   namesNoFormat,
-} from "@openbot/shared/attachments";
+} from "@principal-ai/shared/attachments";
 import {
   and,
   eq,
@@ -814,14 +814,14 @@ export function createChannelAttachmentRoutes(
       const error =
         mimeType === "image/svg+xml"
           ? `'${name}' can't be attached. SVG files aren't accepted.`
-          : `'${name}' can't be attached. OpenBot can't read ${mimeType} images.`;
+          : `'${name}' can't be attached. Principal AI can't read ${mimeType} images.`;
       return context.json({ error }, 415);
     }
 
     if (kind === "unsupported") {
       return context.json(
         {
-          error: `'${name}' isn't a file type OpenBot can read${describeType(mimeType)}.`,
+          error: `'${name}' isn't a file type Principal AI can read${describeType(mimeType)}.`,
         },
         415,
       );

@@ -72,10 +72,10 @@ export function apiTokenDescription(
   ].join(" · ");
 }
 
-/** Why the list did not load: an OpenBot with no sign-in of its own has no tokens to make. */
+/** Why the list did not load: a Principal AI with no sign-in of its own has no tokens to make. */
 export function apiTokensError(error: Error): string {
   return error instanceof ClientError && error.status === 404
-    ? "API tokens aren't available on this OpenBot."
+    ? "API tokens aren't available on this Principal AI."
     : error.message;
 }
 
@@ -394,7 +394,7 @@ function MadeTokenDialog({
             {token?.token}
           </code>
           <p className="text-muted-foreground">
-            OpenBot address: {window.location.origin}
+            Principal AI address: {window.location.origin}
           </p>
         </DialogBody>
         <DialogFooter className="mt-4">

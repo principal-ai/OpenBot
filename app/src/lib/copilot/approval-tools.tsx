@@ -3,7 +3,7 @@ import {
   useCopilotKit,
   useFrontendTool as useSDKFrontendTool,
 } from "@copilotkit/react-core/v2";
-import { withFinishedAt } from "@openbot/shared/computer-control";
+import { withFinishedAt } from "@principal-ai/shared/computer-control";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { InlineApproval } from "@/components/approvals/inline-approval";

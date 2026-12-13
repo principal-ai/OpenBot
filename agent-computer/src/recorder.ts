@@ -1,7 +1,7 @@
 /**
  * The built OpenBot Recorder this computer puts into a person's browser.
  *
- * A person's browser never opens without it: the whole point of the OpenBot Browser is that the
+ * A person's browser never opens without it: the whole point of the Principal AI Browser is that the
  * Recorder is already there and already connected. So the directory is checked before a launch, and
  * a computer whose `OPENBOT_RECORDER_DIR` is unset, relative, or points at something that is not a
  * built Recorder refuses to open one, saying which of those it was. The usual mistake is pointing it
@@ -118,7 +118,7 @@ export function isRecorderPage(url: string, recorderId: string): boolean {
  * The Recorder's setup and connect pages.
  *
  * Both exist for a browser a person installed the Recorder into by hand: setup asks for the
- * microphone and connect asks for an OpenBot. In a browser OpenBot opened, the microphone is granted
+ * microphone and connect asks for a Principal AI. In a browser Principal AI opened, the microphone is granted
  * at launch and the connection is handed in, so neither has anything left to ask, and the browser
  * closes either one the moment it appears.
  */

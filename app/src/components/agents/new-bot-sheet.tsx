@@ -2,7 +2,7 @@ import {
   OPENBOT_HARNESS_NAME,
   summaryFor,
   WEB_HARNESSES,
-} from "@openbot/shared/harnesses";
+} from "@principal-ai/shared/harnesses";
 import {
   IconCheck,
   IconInfoCircle,
@@ -145,8 +145,8 @@ function frameworkName(runtime: Runtime): string {
 }
 
 /**
- * The subtitle under a new Bot's name: what runs it. OpenBot itself for a Bot that runs here, the
- * framework for one picked from the list. Nothing for an agent somebody already runs, since OpenBot
+ * The subtitle under a new Bot's name: what runs it. Principal AI itself for a Bot that runs here, the
+ * framework for one picked from the list. Nothing for an agent somebody already runs, since Principal AI
  * cannot know what is behind its address.
  */
 function poweredBy(runtime: Runtime): string {
@@ -1038,8 +1038,8 @@ function EndpointStep({
             />
           ) : (
             <FieldDescription>
-              Any agent that speaks AG-UI works. OpenBot connects to it, so it
-              has to be reachable from OpenBot's server.
+              Any agent that speaks AG-UI works. Principal AI connects to it, so
+              it has to be reachable from Principal AI's server.
             </FieldDescription>
           )}
         </Field>

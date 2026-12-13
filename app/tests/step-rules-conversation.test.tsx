@@ -8,8 +8,8 @@ import {
 } from "bun:test";
 import type { Message, RunAgentInput } from "@ag-ui/core";
 import { RunAgentInputSchema } from "@ag-ui/core/schemas";
-import { NOT_RUN_AFTER_FAILURE } from "@openbot/shared/approval-outcomes";
-import { NOT_ASKED, NOT_DRAWN } from "@openbot/shared/tool-steps";
+import { NOT_RUN_AFTER_FAILURE } from "@principal-ai/shared/approval-outcomes";
+import { NOT_ASKED, NOT_DRAWN } from "@principal-ai/shared/tool-steps";
 import { CopilotKitProvider } from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { type InfiniteData, QueryClientProvider } from "@tanstack/react-query";

@@ -7,9 +7,9 @@ import {
   test,
 } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { DESTRUCTIVE_TOOL_NOTE } from "@openbot/shared/bot-prompt";
-import { offersStandingRule } from "@openbot/shared/standing-rule";
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
+import { DESTRUCTIVE_TOOL_NOTE } from "@principal-ai/shared/bot-prompt";
+import { offersStandingRule } from "@principal-ai/shared/standing-rule";
+import { HeadlessToolSuspension } from "@principal-ai/toolkit/headless-tools";
 import { and, eq, inArray } from "drizzle-orm";
 import { createApprovalService } from "../src/approvals/service";
 import { createApprovalStore } from "../src/approvals/store";
@@ -957,7 +957,7 @@ describe("a tool its app marks destructive, called through the app", () => {
     }
   });
 
-  test("the Bot is offered it with a description that says OpenBot asks, so it doesn't ask first", async () => {
+  test("the Bot is offered it with a description that says Principal AI asks, so it doesn't ask first", async () => {
     const offered = await grantedTools({
       store: plugins,
       botId: BOT,

@@ -2,7 +2,7 @@ import {
   DEFAULT_USER_PREFERENCES,
   currentSkinId,
   type UserPreferences,
-} from "@openbot/shared/user-preferences";
+} from "@principal-ai/shared/user-preferences";
 import { and, eq, sql } from "drizzle-orm";
 import type { Database } from "./db/client";
 import { users } from "./db/schema";

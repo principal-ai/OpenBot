@@ -1,4 +1,4 @@
-# OpenBot, whole, in one container.
+# Principal AI, whole, in one container.
 #
 # WHAT THIS IS FOR. Everything a laptop runs, minus the database, in one image on one port. Deploy it
 # anywhere that runs a container and you get what `scripts/start.sh` gives you locally: the app, the
@@ -230,9 +230,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # /run/s6/container_environment, which holds BETTER_AUTH_SECRET, KEY_ENCRYPTION_KEY and the
 # database's password, and with those every credential, every session and the audit database.
 #
-# So sudo now runs `openbot-apt` and nothing else. It takes `update`, or `install` and package
-# names, and refuses any other argument; `docker/openbot-apt` says what it refuses and why. Root's,
-# in a directory that is root's, so the Bot cannot change what sudo runs. `sudo openbot-apt install
+# So sudo now runs `principal-ai-apt` and nothing else. It takes `update`, or `install` and package
+# names, and refuses any other argument; `docker/principal-ai-apt` says what it refuses and why. Root's,
+# in a directory that is root's, so the Bot cannot change what sudo runs. `sudo principal-ai-apt install
 # jq` is what the tool description tells a model to run here. `sudo apt-get` is refused.
 #
 # The environment stays sudo's to reset (`env_reset` in Ubuntu's /etc/sudoers) and the helper
@@ -244,19 +244,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # which is why per-Bot computers and gVisor are not optional extras next to this feature. Run the
 # image with `--security-opt no-new-privileges` where the platform allows and the Bots need not
 # install anything: it turns setuid off, sudo with it, so installing stops too.
-COPY docker/openbot-apt /usr/local/sbin/openbot-apt
+COPY docker/principal-ai-apt /usr/local/sbin/principal-ai-apt
 RUN apt-get update && apt-get install -y --no-install-recommends sudo \
   && rm -rf /var/lib/apt/lists/* \
-  && chown root:root /usr/local/sbin /usr/local/sbin/openbot-apt \
-  && chmod 0755 /usr/local/sbin /usr/local/sbin/openbot-apt \
+  && chown root:root /usr/local/sbin /usr/local/sbin/principal-ai-apt \
+  && chmod 0755 /usr/local/sbin /usr/local/sbin/principal-ai-apt \
   && printf '%s\n' \
-    'pwuser ALL=(root) NOPASSWD: /usr/local/sbin/openbot-apt' \
+    'pwuser ALL=(root) NOPASSWD: /usr/local/sbin/principal-ai-apt' \
     > /etc/sudoers.d/pwuser \
   && chmod 0440 /etc/sudoers.d/pwuser \
   && visudo -cf /etc/sudoers.d/pwuser
 
 # git, so a Bot can clone a repository it was asked to work on, ripgrep and python3, which Bots reach for
-# to search it and edit files. Without them a Bot has to run `sudo openbot-apt install` first, and that is lost
+# to search it and edit files. Without them a Bot has to run `sudo principal-ai-apt install` first, and that is lost
 # whenever the container restarts.
 RUN apt-get update && apt-get install -y --no-install-recommends git ripgrep python3 \
   && rm -rf /var/lib/apt/lists/*
@@ -330,7 +330,7 @@ ENV OPENBOT_BUILD_VERSION=${OPENBOT_BUILD_VERSION} \
     OPENBOT_BUILD_REPOSITORY=${OPENBOT_BUILD_REPOSITORY} \
     OPENBOT_BUILD_CHANNEL=${OPENBOT_BUILD_CHANNEL}
 
-# Where this server runs, said by the image so no deployment has to. On a single-user OpenBot outside a
+# Where this server runs, said by the image so no deployment has to. On a single-user Principal AI outside a
 # container only callers on this machine are the administrator; in here every caller arrives through
 # the container engine's network, so that rule would refuse everybody. See `singleUserAccess` in
 # server/src/config.ts.

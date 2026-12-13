@@ -514,7 +514,7 @@ export type CredentialInput = {
  *
  * A model key saved under any other provider or name is stored and never read, and nothing on
  * screen said so: the Vault's form asked for a free-text provider and key ID, and a person who
- * followed its placeholders ("OpenAI", "production") saved a key OpenBot never answered with. So
+ * followed its placeholders ("OpenAI", "production") saved a key Principal AI never answered with. So
  * the form asks only which provider, and a model key that arrives without a name is filed here.
  */
 export type ModelKeyName = {

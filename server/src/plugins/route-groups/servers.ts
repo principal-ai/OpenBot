@@ -249,7 +249,7 @@ export function mountServerRoutes({
    * Anybody signed in, unlike the admin's `/servers/custom` below, because what it adds is held to
    * three things that route leaves to the admin's judgement. The address is held to the same floor.
    * The admin's MCP allowlist decides whether the address may be added at all, where it is on. And
-   * the server itself says how it is reached: OpenBot asks it, with no credential, and an OAuth
+   * the server itself says how it is reached: Principal AI asks it, with no credential, and an OAuth
    * challenge makes it a server each person signs in to (`remote-oauth.ts`), a plain answer makes it
    * one that needs nothing, and a refusal with no sign-in makes it one that needs a key.
    *
@@ -361,7 +361,7 @@ export function mountServerRoutes({
        * so the person can correct what they typed and add it again, and is told what the server said.
        */
       /*
-       * A server that signs people in is introduced to now, rather than at the first Connect: OpenBot
+       * A server that signs people in is introduced to now, rather than at the first Connect: Principal AI
        * registers itself with its authorization server, and a server that only accepts apps it has
        * approved says so here, while the person is still on the form, instead of leaving a server
        * nobody can ever connect.
@@ -814,7 +814,7 @@ export function mountServerRoutes({
 /**
  * The id a server added by URL is stored under, made from the name a person gave it: lower-case
  * letters, numbers and hyphens, as `addCustomServer` requires. A name that would land on a catalogue
- * entry, OpenBot's own memory tools, a screen or a broker's namespace is prefixed `mcp-` out of the
+ * entry, Principal AI's own memory tools, a screen or a broker's namespace is prefixed `mcp-` out of the
  * way, and one already taken gets a number.
  */
 export function serverIdFor(title: string, taken: ReadonlySet<string>): string {
@@ -854,8 +854,8 @@ export function addressRefusalFor(refusal: string): string {
   if (refusal === "That is not a URL.")
     return "Enter the full address, starting with https://.";
   if (refusal === "An MCP server must be reached over https.")
-    return "Use the server's https address. OpenBot doesn't send your data over plain http.";
+    return "Use the server's https address. Principal AI doesn't send your data over plain http.";
   if (refusal.startsWith("Put the credential in the token field"))
     return "Take the key out of the address and put it in the Key field.";
-  return "OpenBot can't reach that address. Use the server's public address, for example https://mcp.example.com/mcp.";
+  return "Principal AI can't reach that address. Use the server's public address, for example https://mcp.example.com/mcp.";
 }

@@ -3,7 +3,7 @@ import {
   ACCEPTED_TEXT_MIME,
   mediaTypeOf,
   namesNoFormat,
-} from "@openbot/shared/attachments";
+} from "@principal-ai/shared/attachments";
 
 /**
  * The text claims this function will hand back under their own name.

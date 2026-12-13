@@ -49,7 +49,7 @@ export const Route = createFileRoute("/sign")({
     search: Record<string, unknown>,
   ): { flow_id?: string; request?: string } => ({
     ...searchTextEntry("flow_id", search.flow_id),
-    // An app that is signing in to OpenBot: the screen it was heading for, once this person is in.
+    // An app that is signing in to Principal AI: the screen it was heading for, once this person is in.
     ...searchTextEntry("request", search.request),
   }),
   beforeLoad: async ({ context, search }) => {

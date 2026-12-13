@@ -6,8 +6,9 @@ const app = { name: "Claude", host: "claude.ai", verified: true, local: false };
 
 test("Claude's own apps ask whether you started it, and any other app says where it will send you", () => {
   expect(describeApp(app)).toEqual({
-    title: "Connect Claude to OpenBot",
-    warning: "Only continue if you just chose to connect OpenBot in Claude.",
+    title: "Connect Claude to Principal AI",
+    warning:
+      "Only continue if you just chose to connect Principal AI in Claude.",
   });
   expect(
     describeApp({ ...app, name: "Helper", host: "x.example", verified: false })

@@ -5,7 +5,7 @@ import ts from "typescript";
 
 /**
  * Guard: no text a person reads names Intelligence. To a person it is all OpenBot, and the part of
- * OpenBot they mean is the backend (see .claude/skills/openbot-copy), one word.
+ * OpenBot they mean is the backend (see .claude/skills/principal-ai-copy), one word.
  *
  * Read are the string literals, template text and JSX text of the desktop window, the app, the
  * server, the Recorder extension and the shared Recorder disclosure, and the string literals of the
@@ -212,7 +212,7 @@ test("no text a person reads says back end in two words", () => {
 /**
  * "CopilotKit" alone, where a person reads it. Product copy says OpenBot, and "OpenBot by
  * CopilotKit" where the company has to be named: the license agreement, a privacy line, the Account
- * step's header (see .claude/skills/openbot-copy). Not caught: an address
+ * step's header (see .claude/skills/principal-ai-copy). Not caught: an address
  * (`github.com/CopilotKit/OpenBot`) or a name inside one (`X-CopilotKit-Telemetry-Id`), which a
  * person follows or never sees.
  */

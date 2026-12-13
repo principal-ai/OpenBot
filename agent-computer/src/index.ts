@@ -385,7 +385,7 @@ const profiles = createProfiles(
 );
 
 /**
- * The OpenBot Browser: a person's own browser with the Recorder in it, opened for them by the
+ * The Principal AI Browser: a person's own browser with the Recorder in it, opened for them by the
  * server. See browser-host.ts, and person-access.ts for what a person's browser id may do here.
  */
 /**

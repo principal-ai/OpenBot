@@ -22,7 +22,7 @@ export type AuthenticatedUser = {
   /** Null means this deployment does not track onboarding, which reads as nothing to finish. */
   onboarding: OnboardingStatus | null;
   /**
-   * The OpenBot release the server runs, such as "v0.3.1", drawn small under this person's name.
+   * The Principal AI release the server runs, such as "v0.3.1", drawn small under this person's name.
    * Not the person's: /api/me carries it beside them, and it rides here so the request the
    * `_authed` gate already makes brings it. Null when the server was built without one.
    */

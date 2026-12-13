@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { DECLINED_BY_PERSON } from "@openbot/shared/approval-outcomes";
+import { DECLINED_BY_PERSON } from "@principal-ai/shared/approval-outcomes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
 import { subjectText } from "../src/components/audit/audit-cells";

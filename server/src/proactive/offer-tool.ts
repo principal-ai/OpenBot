@@ -1,5 +1,5 @@
-import { OFFER_CHECK_IN_TOOL } from "@openbot/shared/check-in-offer";
-import type { GrantedTool } from "@openbot/toolkit/granted-tool";
+import { OFFER_CHECK_IN_TOOL } from "@principal-ai/shared/check-in-offer";
+import type { GrantedTool } from "@principal-ai/toolkit/granted-tool";
 import { z } from "zod";
 import type { ProactiveSetting } from "./types";
 

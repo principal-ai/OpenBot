@@ -1,9 +1,9 @@
 ---
-name: openbot-data-access
-description: Governs how the OpenBot browser app reads and writes server data. An operation in api/openapi.yaml is called only through the client generated from it (app/src/lib/api/generated), anything else through `client` in app/src/lib/client.ts; every read is a queryOptions factory in app/src/lib/<entity>/queries.ts, every write a mutationOptions factory in app/src/lib/<entity>/mutations.ts, consumed through useQuery/useMutation. Use when adding or changing a screen that loads server data, calling a /api/... endpoint from the browser, changing api/openapi.yaml, adding a query key, writing a create/update/delete flow, deciding where a fetch belongs, or reviewing a diff that contains the word fetch under app/src. Don't use for server-side route handlers under server/ (that is not browser code), for form validation schemas (those live in lib/<entity>/form.ts), for page layout and Item rows, or for the AG-UI stream itself, which the runtime carries rather than the client.
+name: principal-ai-data-access
+description: Governs how the Principal AI browser app reads and writes server data. An operation in api/openapi.yaml is called only through the client generated from it (app/src/lib/api/generated), anything else through `client` in app/src/lib/client.ts; every read is a queryOptions factory in app/src/lib/<entity>/queries.ts, every write a mutationOptions factory in app/src/lib/<entity>/mutations.ts, consumed through useQuery/useMutation. Use when adding or changing a screen that loads server data, calling a /api/... endpoint from the browser, changing api/openapi.yaml, adding a query key, writing a create/update/delete flow, deciding where a fetch belongs, or reviewing a diff that contains the word fetch under app/src. Don't use for server-side route handlers under server/ (that is not browser code), for form validation schemas (those live in lib/<entity>/form.ts), for page layout and Item rows, or for the AG-UI stream itself, which the runtime carries rather than the client.
 ---
 
-# OpenBot Data Access
+# Principal AI Data Access
 
 ## When To Use
 
@@ -18,7 +18,7 @@ else.
 
 ## API First
 
-OpenBot's API is described in `api/openapi.yaml` (OpenAPI 3.1), and that file is the single source of
+Principal AI's API is described in `api/openapi.yaml` (OpenAPI 3.1), and that file is the single source of
 truth: the browser's client, its types, the server's types, the docs and the contract tests all come
 from it. It follows CopilotKit Intelligence's v2 conventions so the two read as one API: every
 resource under `/api/v2/organizations/{organizationId}/`, errors as `application/problem+json`, lists
@@ -199,7 +199,7 @@ factories already hold.
    ```
 
    `idempotencyKey()`, never `crypto.randomUUID()`: the latter exists only in a secure context, and a
-   self-hosted OpenBot opened at a plain-HTTP address is not one.
+   self-hosted Principal AI opened at a plain-HTTP address is not one.
 
    Otherwise call `client`. Do **not** write a per-entity request helper — `agentRequest`,
    `componentRequest` and two others each owned a private copy of the same credentials, headers and
@@ -270,7 +270,7 @@ factories already hold.
    )}
    ```
 
-5. **The pending branch renders nothing.** OpenBot has no loading placeholder — no "Loading…"
+5. **The pending branch renders nothing.** Principal AI has no loading placeholder — no "Loading…"
    text, no spinner, no skeleton, no shimmer. The section's heading is already on screen; what
    arrives underneath it is the answer, and a placeholder that appears and vanishes inside a
    local round-trip is a flicker rather than information. A few screens still carry
@@ -347,14 +347,14 @@ factories already hold.
 | `body: JSON.stringify(x)` at a call site | Double-encoded; the client serialises | Pass the object |
 | A one-shot tool call written as a `mutationOptions` factory | Gets a `queryClient` and an invalidation it has no use for | A plain function beside the factories |
 | A `fallback` sentence repeated on every write in a file | The reader cares which entity failed, and that does not change within a file | One `const FALLBACK` per file |
-| `<PageEmpty>Loading …</PageEmpty>`, a spinner, or a `Skeleton` while a query is pending | OpenBot uses no loading placeholder; the flicker costs more than the reassurance buys | Return `null` from the pending branch |
+| `<PageEmpty>Loading …</PageEmpty>`, a spinner, or a `Skeleton` while a query is pending | Principal AI uses no loading placeholder; the flicker costs more than the reassurance buys | Return `null` from the pending branch |
 | The pending branch deleted rather than returning `null` | The empty-state sentence shows for the length of the fetch, asserting something false | Keep the branch, first in the chain, returning `null` |
 | `const queryClient = useQueryClient()` | A hook call and a local binding for an object that is one import away, and unavailable outside a component | `import { queryClient } from "@/query-client"` |
 | `new QueryClient()` anywhere outside `app/src/query-client.ts` | A second cache; queries written by one client are invisible to the other | Import the singleton. A test needing isolation constructs its own and passes it explicitly |
 | `useQuery({ queryKey: ["agents"], ... })` at a call site | An inline key drifts from the factory and silently stops matching invalidations | Call the factory: `useQuery(agentListQueryOptions())` |
 | `queryClient.setQueryData(...)` after a mutation | Guesses at server-derived fields; wrong the moment the server adds a rule | `invalidateQueries({ queryKey: <entity>Keys.all })` |
 | A component computing `user.role === "admin" && thing.ownerId === user.id` | Duplicates an authorization rule that the server already decided | Render the server's flag (`canManage`, `mine`) |
-| A read type carrying a token, key, or `plaintext` | Secrets are write-only in OpenBot | Expose `hasAuth: boolean` or a `revokedAt` timestamp |
+| A read type carrying a token, key, or `plaintext` | Secrets are write-only in Principal AI | Expose `hasAuth: boolean` or a `revokedAt` timestamp |
 | A hand-written `body.error` extraction | `client` already does it, and did it more consistently than the four copies did | Pass `fallback` and let it raise |
 | `queryFn` returning `{ agents: [...] }` | Leaks the transport envelope into every component | Unwrap in the `queryFn`; components see the array |
 | A second `<entity>Keys` object, or keys defined in `mutations.ts` | Two sources of truth for one cache namespace | One factory per entity, in `queries.ts`; `mutations.ts` imports it |

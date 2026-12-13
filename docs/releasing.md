@@ -87,7 +87,7 @@ APPLE_SIGNING_IDENTITY=- bun run tauri build --config src-tauri/tauri.build-vers
 Use `release` instead of `internal` to prepare the plain release version. This only builds an
 artifact; it does not publish a release. macOS keeps numeric system version fields
 (`CFBundleShortVersionString` and `CFBundleVersion`) and stores the full internal identifier in
-`OpenBotBuildVersion` inside the app's `Info.plist`. Windows retains the full identifier in
+`PrincipalAIBuildVersion` inside the app's `Info.plist`. Windows retains the full identifier in
 `ProductVersion` and `FileVersion`; Tauri fills its fixed numeric fields from the same version's
 `major.minor.patch`, with `0` for the fourth part. Both platforms' numbers are the build version's
 `major.minor.patch`: `0.3.4` (Windows `0.3.4.0`) for an internal build after 0.3.3, the same as the
@@ -101,7 +101,7 @@ ones people install, and [Windows signing](windows-signing.md) for signed NSIS b
 
 ## Signed Mac builds and the updater
 
-[Desktop macOS signing](../.github/workflows/desktop-macos-signing.yml) builds OpenBot with the
+[Desktop macOS signing](../.github/workflows/desktop-macos-signing.yml) builds Principal AI with the
 Developer ID certificate, notarizes and staples both the `.app` and the `.dmg`, and produces the
 archive the in-app updater installs. It builds both architectures on the Apple silicon runner
 (`macos-15`), one job each, the Intel one for the Rust target `x86_64-apple-darwin` as
@@ -191,27 +191,27 @@ install reads them the same way, so what the app offers and what it installs com
 `latest.json` attached to the release marked Latest, so the newest non-draft, non-prerelease release
 is always the one offered.
 
-When the feed lists a newer stable version, OpenBot's own window shows a bar, "OpenBot 0.3.2 is
+When the feed lists a newer stable version, Principal AI's own window shows a bar, "Principal AI 0.3.2 is
 available.", with **Update and restart** and a close button, and the setup window offers the same.
 Nothing installs without that click. Closing either hides both until a newer version comes out,
 through reloads and restarts. The click downloads the archive and verifies its signature while
-OpenBot keeps running, installs it, stops OpenBot (the local Intelligence keeps running), and
+Principal AI keeps running, installs it, stops Principal AI (the local Intelligence keeps running), and
 restarts the app; that Start [moves the installation to the app's release](desktop-updates.md#the-upgrade).
 On Windows the order differs, because Windows will not replace a running app: once the installer
-is downloaded and verified, OpenBot is stopped, the installer runs in update mode with a small
+is downloaded and verified, Principal AI is stopped, the installer runs in update mode with a small
 progress window and no questions, and it starts the new version when it is done.
 The shell does all of it (`desktop/src-tauri/src/app_update.rs`); neither page reaches the feed or
-holds the updater's permissions. A self-hosted OpenBot in a browser has no shell, and never reads
+holds the updater's permissions. A self-hosted Principal AI in a browser has no shell, and never reads
 the feed.
 
 To see the bar without a release, build the desktop in debug with `TAURI_CONFIG` set to an overlay
 that gives it its own `identifier` and a `plugins.updater` with the real `pubkey`,
 `"endpoints": ["http://127.0.0.1:<port>/latest.json"]` and
 `"dangerousInsecureTransportProtocol": true`. Serve a `latest.json` there with a newer `version`,
-start an OpenBot of your own (server and app), and run the binary with
+start a Principal AI of your own (server and app), and run the binary with
 `OPENBOT_DESKTOP_TEST_APP_URL` set to that app's address: a debug build shows it in its window as
-its own OpenBot. Give the run its own `HOME` as well, so nothing it does can reach an installed
-OpenBot in `~/OpenBot`. Release builds never read the variable.
+its own Principal AI. Give the run its own `HOME` as well, so nothing it does can reach an installed
+Principal AI in `~/OpenBot`. Release builds never read the variable.
 
 To try the background download of an update (`desktop/src-tauri/src/update_ready.rs`) on a test
 machine, start an **internal** build with `OPENBOT_TEST_UPDATE_FEED` set to a folder holding a
@@ -418,7 +418,7 @@ Each installer is pinned to what the run built:
 - its images are the `sha-<commit>` images of that commit, by digest
 
 A pinned installer never asks for `releases/latest`. Opening it installs that exact build, and it
-replaces whatever deployment is installed on the machine, keeping its data. OpenBot's database does
+replaces whatever deployment is installed on the machine, keeping its data. Principal AI's database does
 not migrate backwards, so switching to a build with older migrations is the tester's risk.
 
 The installers are run artifacts, kept 30 days. Share them by linking to them from the run
@@ -905,7 +905,7 @@ the server reaches the supervisor, the supervisor builds a computer, the gateway
 browser acts, and the trail records it. It cannot run in CI, and this is not a gap to be closed
 later.
 
-OpenBot only runs in Intelligence mode, and `loadConfig` refuses to start without the project's
+Principal AI only runs in Intelligence mode, and `loadConfig` refuses to start without the project's
 Intelligence values, which a hosted runner has no business holding. The `image` check gets around
 this with placeholder values, because nothing is contacted at start-up, but the journey asserts
 `licenseStatus` is `valid`, and no placeholder can make that true.

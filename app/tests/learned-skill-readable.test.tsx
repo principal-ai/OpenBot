@@ -10,7 +10,7 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import type {
   LearnedSkillDetail,
   PersonalLearningSharing,
-} from "@openbot/shared/learning";
+} from "@principal-ai/shared/learning";
 import { environmentManager, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,

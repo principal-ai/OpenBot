@@ -1,13 +1,13 @@
 /**
- * The OpenBot for Business page on the website, which has the same booking calendar inline. In the
- * app every OpenBot for Business entry opens the in-app dialog (`openTeamFeatures`), which embeds
+ * The Principal AI for Business page on the website, which has the same booking calendar inline. In the
+ * app every Principal AI for Business entry opens the in-app dialog (`openTeamFeatures`), which embeds
  * the calendar; this page is where a calendar that can't load in the app sends somebody instead.
  */
 export const BUSINESS_URL = "https://open.bot/business";
 
 /**
- * The OpenBot for Business booking event on Calendly: the same calls the page above books. The
- * onboarding step and the OpenBot for Business dialog embed it, and fall back to
+ * The Principal AI for Business booking event on Calendly: the same calls the page above books. The
+ * onboarding step and the Principal AI for Business dialog embed it, and fall back to
  * {@link BUSINESS_URL} when it can't load.
  */
 export const BOOKING_CALENDAR_URL =

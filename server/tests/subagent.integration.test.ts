@@ -18,8 +18,8 @@ import {
   SUBAGENT_TOOL,
   type SubagentResult,
   subagentThreadId,
-} from "@openbot/shared/subagent";
-import type { RunnerLike } from "@openbot/toolkit/run-turn";
+} from "@principal-ai/shared/subagent";
+import type { RunnerLike } from "@principal-ai/toolkit/run-turn";
 import { and, eq, inArray } from "drizzle-orm";
 import { Observable } from "rxjs";
 import { z } from "zod";
@@ -634,7 +634,7 @@ describe("a Bot gives part of its work to a subagent", () => {
     expect(
       text(sub.messages[0] ?? { role: "system", content: "" }),
     ).toStartWith(
-      `<identity>\nYou are Notes, a Bot in OpenBot. ${selfAddressGuidance("Notes")}\n</identity>\n\n<role>\n${ROLE}`,
+      `<identity>\nYou are Notes, a Bot in Principal AI. ${selfAddressGuidance("Notes")}\n</identity>\n\n<role>\n${ROLE}`,
     );
     expect(offered(sub)).toContain(modelName(SEARCH));
     expect(offered(sub)).toContain(modelName(POST));
@@ -861,7 +861,7 @@ describe("a Bot gives part of its work to a subagent", () => {
           message.content.startsWith("You are a subagent"),
       ),
     );
-    // Both parts ran on OpenBot, at the same time, as the same remote Bot with no nesting.
+    // Both parts ran on Principal AI, at the same time, as the same remote Bot with no nesting.
     expect(subs).toHaveLength(2);
     expect(remoteSubagents.most).toBe(2);
     for (const body of subs)

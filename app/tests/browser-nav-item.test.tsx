@@ -10,8 +10,8 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import {
   type BrowserApiState,
   browserApiPaths,
-} from "@openbot/shared/openbot-browser";
-import type { RecorderActivity } from "@openbot/shared/recorder-api";
+} from "@principal-ai/shared/openbot-browser";
+import type { RecorderActivity } from "@principal-ai/shared/recorder-api";
 import {
   environmentManager,
   QueryClient,
@@ -37,7 +37,7 @@ import { settleReactWork } from "./settle-react-work";
 
 /**
  * The main menu says when a recording is live. Teaching a Bot a task is how a skill is recorded, so while any of the
- * person's Recorders records (the server's `activity`: the OpenBot browser's, or one in their everyday browser), the
+ * person's Recorders records (the server's `activity`: the Principal AI browser's, or one in their everyday browser), the
  * Skills entry carries a red dot named for the recording, and a tooltip saying the same. Nothing extra otherwise.
  *
  * Drawn through the real sidebar, against the server's Browser state route as shared/openbot-browser.ts types it.
@@ -246,7 +246,7 @@ test("while a recording starts the dot shows, and is not yet live", async () => 
   expect(dot.querySelector(".bg-destructive")).toBeNull();
 });
 
-test("nothing recording, or OpenBot unable to run a browser, puts nothing extra on Skills", async () => {
+test("nothing recording, or Principal AI unable to run a browser, puts nothing extra on Skills", async () => {
   const { view, queryClient } = renderSidebar();
   const footer = await footerOf(view);
   await waitFor(() =>

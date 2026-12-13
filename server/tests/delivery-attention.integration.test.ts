@@ -419,7 +419,7 @@ describe("a ping", () => {
       "2 things need you",
       "• Inbox Bot: Reply to Dana about Friday. Dana asked about Friday. (from Mail)",
       "• Calendar Bot: Move the standup. The room is double-booked. (from Mail)",
-      "Start or hide them in OpenBot.",
+      "Start or hide them in Principal AI.",
     ]);
     expect(
       chatSends.find((send) => send.transport === "teams")?.sender,
@@ -470,7 +470,7 @@ describe("a ping", () => {
     // Each phone once.
     expect(new Set(pushSends.map((push) => push.to as string)).size).toBe(2);
 
-    // A Bot's reply still pushes as it always has: titled OpenBot, opening its conversation.
+    // A Bot's reply still pushes as it always has: titled Principal AI, opening its conversation.
     pushSends.length = 0;
     await router.notify(
       {
@@ -489,7 +489,7 @@ describe("a ping", () => {
     await drain();
     expect(pushSends).toHaveLength(2);
     expect(pushSends[0]).toMatchObject({
-      title: "OpenBot",
+      title: "Principal AI",
       body: "Drafted the reply to Dana.",
       data: {
         kind: "reply",

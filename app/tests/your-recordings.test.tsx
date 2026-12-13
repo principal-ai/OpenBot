@@ -10,7 +10,7 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import type {
   RecordingRow,
   RecordingsPage,
-} from "@openbot/shared/recorder-api";
+} from "@principal-ai/shared/recorder-api";
 import { environmentManager, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { YourRecordings } from "@/components/browser/your-recordings";
@@ -304,7 +304,7 @@ test("the list asks again every few seconds while a stopped recording has not re
   ).toBe(RECORDINGS_POLL_MS);
 });
 
-test("starting or stopping a recording from OpenBot refreshes the list", async () => {
+test("starting or stopping a recording from Principal AI refreshes the list", async () => {
   const invalidated: unknown[] = [];
   const invalidate = queryClient.invalidateQueries.bind(queryClient);
   queryClient.invalidateQueries = ((filters: {

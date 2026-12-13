@@ -68,8 +68,8 @@ export function nothingIsFiring(
 /**
  * What the Routines page says when nothing is running them, for whoever reads it.
  *
- * A team member's admin runs OpenBot, so they are pointed at one. The personal edition has no
- * admin: the person reading is the one who runs it, and restarting OpenBot restarts what runs
+ * A team member's admin runs Principal AI, so they are pointed at one. The personal edition has no
+ * admin: the person reading is the one who runs it, and restarting Principal AI restarts what runs
  * routines (OpenBot Desktop and `scripts/start.sh` both start it with the server). There is no
  * restart to press here, so it says what to do. Before the edition is known it says only what is
  * true for both, so a personal owner is never told to ask an admin for a moment.
@@ -82,9 +82,10 @@ export function stoppedRoutinesGuidance(
   edition: "team" | "personal" | undefined,
 ): string {
   const fact = lastSwept
-    ? `OpenBot last checked them ${lastSwept}. None will run until it starts again.`
-    : "OpenBot hasn't started running routines yet, so none of these will run.";
-  if (edition === "personal") return `${fact} Restart OpenBot to start them.`;
+    ? `Principal AI last checked them ${lastSwept}. None will run until it starts again.`
+    : "Principal AI hasn't started running routines yet, so none of these will run.";
+  if (edition === "personal")
+    return `${fact} Restart Principal AI to start them.`;
   if (edition === "team")
     return lastSwept
       ? `${fact} Ask an admin if this keeps happening.`

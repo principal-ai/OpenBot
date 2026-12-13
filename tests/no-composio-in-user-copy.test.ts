@@ -4,9 +4,9 @@ import { join, relative } from "node:path";
 import ts from "typescript";
 
 /**
- * Guard: no text a person reads names Composio. A person connects their work apps through OpenBot,
- * and the company OpenBot connects through is never named on a screen, the admin's included (see
- * .claude/skills/openbot-copy).
+ * Guard: no text a person reads names Composio. A person connects their work apps through Principal AI,
+ * and the company Principal AI connects through is never named on a screen, the admin's included (see
+ * .claude/skills/principal-ai-copy).
  *
  * Read are the string literals, template text and JSX text of the desktop window, the app, the
  * Recorder extension and the shared modules both sides render, the string literals of the

@@ -20,7 +20,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import AgentOrb from "@/components/agents/orb/agent-orb";
 import { BotsNavBadge } from "@/components/bot-profile/attention";
 import { NavigationTarget } from "@/components/edition/team-features-dialog";
-import { OpenBotVersion } from "@/components/layout/openbot-version";
+import { PrincipalAIVersion } from "@/components/layout/openbot-version";
 import { SelfHostBanner } from "@/components/layout/self-host-banner";
 import { UpdateBanner } from "@/components/layout/update-banner";
 import {
@@ -87,7 +87,7 @@ function RailTip({
   );
 }
 
-/** Who is signed in, and the way out, at the foot of the rail as OpenBot keeps it in its sidebar. */
+/** Who is signed in, and the way out, at the foot of the rail as Principal AI keeps it in its sidebar. */
 function RailUserMenu() {
   const user = useQuery(currentUserQueryOptions());
   const navigate = useNavigate();
@@ -113,7 +113,7 @@ function RailUserMenu() {
             {user.data.name?.trim() || user.data.email}
           </DropdownMenuLabel>
           {/* The rail draws only the avatar, so the version sits under the name here. */}
-          <OpenBotVersion className="-mt-1 max-w-56 px-1.5 pb-1 text-[10px] leading-3 text-muted-foreground" />
+          <PrincipalAIVersion className="-mt-1 max-w-56 px-1.5 pb-1 text-[10px] leading-3 text-muted-foreground" />
         </DropdownMenuGroup>
         {signOutOffered ? (
           <>
@@ -138,7 +138,7 @@ function RailUserMenu() {
 }
 
 /** The 48px strip at the far left: the brand, the sidebar toggle, and the few places used most. */
-/** One of OpenBot's destinations as a rail button, with the Bots badge on Bots. */
+/** One of Principal AI's destinations as a rail button, with the Bots badge on Bots. */
 function RailDestination({
   item,
   showBadge,
@@ -156,7 +156,7 @@ function RailDestination({
       >
         <Icon />
         {item.id === "bots" && showBadge ? (
-          // What waits on you across every Bot. OpenBot's own badge, which also sends the
+          // What waits on you across every Bot. Principal AI's own badge, which also sends the
           // browser notification, so exactly one is ever mounted.
           // Ringed in the rail's colour, so a count wide enough to cover the 18px icon reads as
           // cut out of it.
@@ -204,7 +204,7 @@ function Rail({
       data-opendots-chrome
       className="flex w-12 shrink-0 flex-col items-center gap-3 border-r border-(--opendots-line) bg-(--opendots-rail) px-[5px] py-4 max-md:hidden in-data-[desktop-titlebar=overlay]:pt-12"
     >
-      {/* OpenBot's own mark where OpenDots puts its monogram; the deployment owns the identity. */}
+      {/* Principal AI's own mark where OpenDots puts its monogram; the deployment owns the identity. */}
       <Link
         aria-label={`${appConfig.brand.productName} home`}
         className="mb-3 grid size-9 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -250,7 +250,7 @@ function Rail({
           <IconClockHour3 />
         </Link>
       </RailTip>
-      {/* OpenBot's own destinations, from the one list every frame reads. */}
+      {/* Principal AI's own destinations, from the one list every frame reads. */}
       {navigation
         .filter((item) => item.section === "primary")
         .map((item) => (
@@ -269,7 +269,7 @@ function Rail({
 }
 
 /**
- * Pause and resume for the one Bot the page is about. OpenDots pauses every Dot at once; OpenBot
+ * Pause and resume for the one Bot the page is about. OpenDots pauses every Dot at once; Principal AI
  * pauses each Bot on its own, so this is that Bot's switch and only appears where there is one.
  */
 function PauseControl({ botId, name }: { botId: string; name: string }) {
@@ -387,12 +387,12 @@ function Topbar({
 }
 
 /**
- * OpenDots' frame around every OpenBot page: the icon rail, the Dots sidebar, a top bar with
+ * OpenDots' frame around every Principal AI page: the icon rail, the Dots sidebar, a top bar with
  * breadcrumbs and the computer toggle, and the computer pane on the right. The page itself, chat
- * included, is OpenBot's own and renders as `children`.
+ * included, is Principal AI's own and renders as `children`.
  */
 export function OpenDotsFrame({ children }: { children: ReactNode }) {
-  // One socket for the app, opened where the roster is kept live, as OpenBot's own sidebar does.
+  // One socket for the app, opened where the roster is kept live, as Principal AI's own sidebar does.
   useChannelEvents();
   const place = usePlace();
   const navigate = useNavigate();
@@ -403,7 +403,7 @@ export function OpenDotsFrame({ children }: { children: ReactNode }) {
   const [paneOpen, setPaneOpen] = useState(false);
   const href = useRouterState({ select: (state) => state.location.href });
 
-  // OpenBot's own breakpoint, so the drawer and OpenBot's pages agree about what a phone is.
+  // Principal AI's own breakpoint, so the drawer and Principal AI's pages agree about what a phone is.
   const isMobile = useIsMobile();
 
   // A page chosen from the drawer replaces it, as tapping a row in OpenDots' drawer does.
@@ -419,7 +419,7 @@ export function OpenDotsFrame({ children }: { children: ReactNode }) {
       : { to: "/channel/new" };
 
   /*
-   * A conversation draws OpenBot's own Computer pane, opened by its `?watch` flag, and opens it by
+   * A conversation draws Principal AI's own Computer pane, opened by its `?watch` flag, and opens it by
    * itself when the Bot starts using the browser. The toggle drives that pane there rather than
    * opening a second screen beside it; everywhere else it opens the frame's own.
    */
@@ -471,7 +471,7 @@ export function OpenDotsFrame({ children }: { children: ReactNode }) {
               <BotsNavBadge onIcon />
             </span>
           </button>
-          {/* OpenBot's own sheet: it traps focus, closes on Escape and on the scrim. */}
+          {/* Principal AI's own sheet: it traps focus, closes on Escape and on the scrim. */}
           <Sheet onOpenChange={setMobileOpen} open={mobileOpen}>
             <SheetContent
               className="w-[252px] max-w-[85vw] gap-0 border-(--opendots-line) bg-(--opendots-sidebar) p-0 text-foreground"

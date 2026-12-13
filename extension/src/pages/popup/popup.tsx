@@ -1,5 +1,5 @@
-import { installOnDeviceSpeech } from "@openbot/shared/on-device-speech";
-import type { LearningSpaceState } from "@openbot/shared/recorder-api";
+import { installOnDeviceSpeech } from "@principal-ai/shared/on-device-speech";
+import type { LearningSpaceState } from "@principal-ai/shared/recorder-api";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -73,7 +73,7 @@ export function Popup({ deps }: { deps?: Partial<PopupDeps> }) {
       ? deps.Recognition
       : (globalThis as { SpeechRecognition?: unknown }).SpeechRecognition;
   /** On the person's click, while it still counts: the browser downloads (or unmasks) a language for recognition on
-   * their own computer only on one (@openbot/shared/on-device-speech). Not waited for: the Voice row says while it
+   * their own computer only on one (@principal-ai/shared/on-device-speech). Not waited for: the Voice row says while it
    * downloads, and voice starts once it is there. */
   const getSpeech = (language: string) =>
     void installOnDeviceSpeech(Recognition, language);

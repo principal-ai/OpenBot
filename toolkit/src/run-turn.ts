@@ -55,9 +55,9 @@ import type {
   RunAgentInput,
 } from "@ag-ui/client";
 import { EventType } from "@ag-ui/client";
-import { NOT_RUN_WHILE_WAITING } from "@openbot/shared/approval-outcomes";
-import { NOT_SHOWN } from "@openbot/shared/component-markers";
-import { frameFiring } from "@openbot/shared/routine-firing";
+import { NOT_RUN_WHILE_WAITING } from "@principal-ai/shared/approval-outcomes";
+import { NOT_SHOWN } from "@principal-ai/shared/component-markers";
+import { frameFiring } from "@principal-ai/shared/routine-firing";
 import type { ApprovalContinuation } from "./continuation";
 import {
   type HeadlessTool,
@@ -182,7 +182,7 @@ export type IntelligenceLike = {
     learningContainerId?: string;
     /**
      * The run's analytics context, which the platform records with the run. Sent on the wire only
-     * by a runtime that knows the field, as the one OpenBot installs does; `@copilotkit/runtime`
+     * by a runtime that knows the field, as the one Principal AI installs does; `@copilotkit/runtime`
      * 1.83.0 dropped it and locked as before.
      */
     analyticsContext?: Record<string, unknown>;
@@ -197,7 +197,7 @@ export type IntelligenceLike = {
     threadId: string;
     runId: string;
   }): Promise<void>;
-  /** Records a stop OpenBot made; absent before `@copilotkit/runtime` has it. See `run-stop.ts`. */
+  /** Records a stop Principal AI made; absent before `@copilotkit/runtime` has it. See `run-stop.ts`. */
   ɵrecordRunStop?(params: {
     threadId: string;
     runId: string;

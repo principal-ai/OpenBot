@@ -5,7 +5,7 @@
  * canvas with a blue cast, cards one step up, and the sky blue deepened into a night blue so the
  * person's bubble and the primary pill still read as the one warm accent.
  *
- * Every token is set for both. A skin's `:root[data-skin]` outranks OpenBot's `.dark`, so a token set
+ * Every token is set for both. A skin's `:root[data-skin]` outranks Principal AI's `.dark`, so a token set
  * only for light would leak into dark.
  */
 
@@ -166,16 +166,16 @@
 }
 
 /*
- * OpenFuse is set in the device's own system font. `--font-sans` above is the token OpenBot's
- * headings read; the page itself takes it here, because OpenBot names Inter on `html` directly.
+ * OpenFuse is set in the device's own system font. `--font-sans` above is the token Principal AI's
+ * headings read; the page itself takes it here, because Principal AI names Inter on `html` directly.
  */
 :root[data-skin="openfuse"] {
   font-family: var(--font-sans);
 }
 
 /*
- * OpenBot's own pages, worn the OpenFuse way. Every rule below reaches OpenBot's components only
- * through the `data-slot` hooks they publish for this, so restyling a component inside OpenBot cannot
+ * Principal AI's own pages, worn the OpenFuse way. Every rule below reaches Principal AI's components only
+ * through the `data-slot` hooks they publish for this, so restyling a component inside Principal AI cannot
  * silently break the skin.
  */
 
@@ -191,7 +191,7 @@
   letter-spacing: -0.7px;
 }
 
-/* OpenBot's "a Bot needs you" badge, drawn as OpenFuse's small blue dot on the menu button. */
+/* Principal AI's "a Bot needs you" badge, drawn as OpenFuse's small blue dot on the menu button. */
 :root[data-skin="openfuse"] .openfuse-menu-badge [role="img"] {
   position: absolute;
   top: 7px;
@@ -236,7 +236,7 @@
   padding-inline: 0;
 }
 
-/* With the computer or settings beside it on a wide screen, the conversation takes OpenBot's own layout. */
+/* With the computer or settings beside it on a wide screen, the conversation takes Principal AI's own layout. */
 @media (min-width: 1100px) {
   :root[data-skin="openfuse"]
     .openfuse-frame[data-openfuse-tab="chat"]
@@ -340,7 +340,7 @@
 /*
  * In OpenBot Desktop on macOS the window's buttons sit over the page's top-left corner, 20px in
  * and about 21–37px down, ending 81px in (`TRAFFIC_LIGHTS` in the desktop's main.rs), and the
- * desktop marks the page `data-desktop-titlebar="overlay"`. OpenBot's sidebar makes room for them
+ * desktop marks the page `data-desktop-titlebar="overlay"`. Principal AI's sidebar makes room for them
  * (app/src/styles.css); this frame has no sidebar, so it makes its own. In a window narrow enough
  * that the header's column reaches the left edge, the menu button moves along its row to start 88px
  * in, past the buttons. The header sits 20px inside a centred column 40px wider than it, so

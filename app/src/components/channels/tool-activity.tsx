@@ -1,21 +1,21 @@
 import { CopilotKitContext } from "@copilotkit/react-core/v2/context";
-import { outcomeForPerson } from "@openbot/shared/approval-outcomes";
+import { outcomeForPerson } from "@principal-ai/shared/approval-outcomes";
 import {
   readConnectPrompt,
   SHOW_APP_ACCESS_TOOL,
-} from "@openbot/shared/connect-prompt";
-import { researchRoleOfTool } from "@openbot/shared/research";
+} from "@principal-ai/shared/connect-prompt";
+import { researchRoleOfTool } from "@principal-ai/shared/research";
 import {
   readSubagentResult,
   SUBAGENT_TOOL,
   type SubagentResult,
-} from "@openbot/shared/subagent";
+} from "@principal-ai/shared/subagent";
 import {
   answersTheModel,
   connectorName,
   ownToolAttempt,
   readToolName,
-} from "@openbot/shared/tool-name";
+} from "@principal-ai/shared/tool-name";
 import {
   IconFileText,
   IconFolder,
@@ -365,7 +365,7 @@ function inputValue(value: unknown): string {
 /**
  * The arguments a step lists when it is opened, as a person reads them.
  *
- * A folder step's `grantId` is the id OpenBot gave the folder grant ("host-grant-74138-…"), written
+ * A folder step's `grantId` is the id Principal AI gave the folder grant ("host-grant-74138-…"), written
  * for the model; the line already names the file, and Settings > Computer the folder. Listed, an
  * opened "Save a file" read "grantId  host-grant-74138-1794115092137885000" above the file's path.
  */

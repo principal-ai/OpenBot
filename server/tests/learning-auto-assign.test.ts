@@ -536,7 +536,7 @@ describe("what an Intelligence that is up but not learning says, read through th
 });
 
 /*
- * Kink 17 of the Helm bundle build. OpenBot's server is up before Intelligence's migrations and
+ * Kink 17 of the Helm bundle build. Principal AI's server is up before Intelligence's migrations and
  * bootstrap run, by design. The boot check asked once, logged "Intelligence could not be asked about
  * the Learning container" on every first install, and looked again only ten minutes later or when
  * something read the settings. Real HTTP and the real runtime client, on a clock that moves only
@@ -759,7 +759,7 @@ describe("a Learning container the environment names", () => {
 });
 
 /*
- * The same failure from OpenBot's own database. A default container saved while the server talked to
+ * The same failure from Principal AI's own database. A default container saved while the server talked to
  * hosted Intelligence (by Admin, or by automatic assignment there) still won once OpenBot Desktop
  * pointed it at its own local Intelligence, which has no such container, and every message failed
  * with "Failed to initialize thread". Real HTTP and the real runtime client.

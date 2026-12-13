@@ -4,7 +4,7 @@ import {
   SUBSYSTEM_MODEL_TOOLS,
   SUBSYSTEM_MODEL_WALK_STEPS_TOOL,
   SUBSYSTEM_MODEL_WALKTHROUGH_TOOL,
-} from "@openbot/shared/subsystem-model-tools";
+} from "@principal-ai/shared/subsystem-model-tools";
 import { subsystemModelTools } from "../src/subsystem-models/tools";
 
 /**

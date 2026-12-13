@@ -1,8 +1,8 @@
-import { withCurrentFrameworkNames } from "@openbot/shared/harnesses";
+import { withCurrentFrameworkNames } from "@principal-ai/shared/harnesses";
 
 /**
  * A Bot's subtitle as a person reads it: the Personal Assistant's seed shows Atai's wording, and a
- * "Powered by" OpenBot wrote under a framework's earlier name shows its current one.
+ * "Powered by" Principal AI wrote under a framework's earlier name shows its current one.
  *
  * Display only, and so applied where a subtitle is drawn, never where the profile is read. What the
  * server returns is the stored subtitle, which is what the Bot is told (its standing role, a voice

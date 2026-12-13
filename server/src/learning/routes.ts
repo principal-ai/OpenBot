@@ -8,7 +8,7 @@ import {
   type LearningTarget,
   type PeopleProposals,
   type SharingRequest,
-} from "@openbot/shared/learning";
+} from "@principal-ai/shared/learning";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { type AuditStore, recordAuditEvent } from "../audit";
@@ -49,7 +49,7 @@ export type LearningAdminDependencies = {
    * `OPENBOT_LEARNING_MODEL_UNAVAILABLE`. See `learningModelUnavailable`.
    */
   modelUnavailable?: LearningModelUnavailable;
-  /** What admins decided about skills people learned, kept by OpenBot. */
+  /** What admins decided about skills people learned, kept by Principal AI. */
   approvals?: SkillApprovalStore;
   /** The people whose recordings are learned from, each with their own Learning space. */
   people?: () => Promise<
@@ -700,7 +700,7 @@ export function createLearningRoutes(
     );
   }
   /**
-   * Approve or reject a proposal learned from a person's recordings. On approve, OpenBot records the skill as
+   * Approve or reject a proposal learned from a person's recordings. On approve, Principal AI records the skill as
    * admin-approved before Intelligence is asked, and takes that record back if Intelligence refuses.
    */
   for (const action of ["approve", "reject"] as const) {
@@ -799,7 +799,7 @@ export function createLearningRoutes(
   }
   /**
    * Approve (which publishes it to every Bot on the container) or reject a proposal. Intelligence
-   * records the runtime key as the reviewer, so OpenBot's own audit records which admin it was.
+   * records the runtime key as the reviewer, so Principal AI's own audit records which admin it was.
    */
   for (const action of ["approve", "reject"] as const) {
     routes.post(`/proposals/:candidateId/${action}`, async (context) => {

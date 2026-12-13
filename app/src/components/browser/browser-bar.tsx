@@ -1,4 +1,4 @@
-import type { BrowserTab } from "@openbot/shared/openbot-browser";
+import type { BrowserTab } from "@principal-ai/shared/openbot-browser";
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
 
 /*
  * THE BAR ABOVE A BROWSER SHOWN IN THE PAGE: its tabs, then back, forward, reload, Clear browser data and the address.
- * One component for both browsers a person works in through OpenBot, their own (the Browser page, hosted) and a Bot's
+ * One component for both browsers a person works in through Principal AI, their own (the Browser page, hosted) and a Bot's
  * (the Bot's screen), so the two never drift into two different browsers.
  */
 

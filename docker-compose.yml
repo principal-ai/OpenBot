@@ -10,7 +10,7 @@ services:
     # says it plainly: isolation is the container's job, a shell can reach whatever the container
     # can reach.
     #
-    # `migrate` reaches this by name, and so do `server` and `worker` when an installed OpenBot runs
+    # `migrate` reaches this by name, and so do `server` and `worker` when an installed Principal AI runs
     # them; those are all that belong here. In local development the API server and the worker run
     # on the host instead and connect through the published port below.
     environment:
@@ -59,7 +59,7 @@ services:
     # default however its image is named. IMAGE_PULL_POLICY=missing makes it pull instead.
     #
     # Not a guarantee that nothing is built: a pull that fails falls back to building, silently,
-    # which is right for a developer and wrong for an installed OpenBot, where there is no
+    # which is right for a developer and wrong for an installed Principal AI, where there is no
     # toolchain and the honest answer is that the image could not be fetched. Anything shipping
     # these images to a machine that cannot build them overrides the `build` section away rather
     # than relying on this variable.
@@ -80,13 +80,13 @@ services:
     networks:
       - data
 
-  # OpenBot itself, the API and the app it serves, as an installed OpenBot runs it.
+  # Principal AI itself, the API and the app it serves, as an installed Principal AI runs it.
   #
   # BEHIND A PROFILE, BECAUSE A DEVELOPER'S SERVER IS ON THE HOST. `scripts/start.sh` runs the server
   # and the worker as host processes for hot reload, names the services it wants from this file, and
   # owns port 3001 while it does. Without the profile, a plain `docker compose up -d` would start a
   # second server beside that one, fighting it for the port and the routines. Naming `server` on the
-  # command line still starts it, profile or not, which is how an installed OpenBot asks for it.
+  # command line still starts it, profile or not, which is how an installed Principal AI asks for it.
   #
   # The image `migrate` runs, because it is one image: the API, the built app at `APP_DIST_DIR`, and
   # the worker below. A machine with that image needs Docker and nothing else, which is the point.
@@ -95,7 +95,7 @@ services:
     # Same build arguments for every user of this image. No empty runtime override masks its
     # baked identity when a release image is pulled instead of built locally.
     build: *server-build
-    # See migrate above for what pull_policy decides, and why an installed OpenBot overrides the
+    # See migrate above for what pull_policy decides, and why an installed Principal AI overrides the
     # `build` section away rather than trusting it.
     image: ${SERVER_IMAGE:-openbot-server:latest}
     pull_policy: ${IMAGE_PULL_POLICY:-build}
@@ -115,7 +115,7 @@ services:
       PORT: "3001"
       SERVER_PORT: "3001"
       # Not production, as a host server is not. The image says production, and in production the
-      # server refuses `AGENT_COMPUTER_ALLOW_PRIVATE_HOSTS`, which a local OpenBot needs: its
+      # server refuses `AGENT_COMPUTER_ALLOW_PRIVATE_HOSTS`, which a local Principal AI needs: its
       # supervisor, computers and Bots are all at private addresses, on purpose. Empty rather than
       # `development`, because unset is what a host server has, and libraries that look at this
       # treat the two alike.
@@ -323,7 +323,7 @@ services:
       # person's computer never does.
       OPENBOT_EDITION: ${OPENBOT_EDITION:-}
       # The laptop's loopback addresses a browser here is handed, as this container reaches them
-      # (`<port>=<host>:<port>`, comma-separated). The Recorder reaches OpenBot only at https or at
+      # (`<port>=<host>:<port>`, comma-separated). The Recorder reaches Principal AI only at https or at
       # loopback, so on a laptop it is given `http://127.0.0.1:<port>`, which in here is this
       # container. OpenBot Desktop sets it; unset, nothing is relayed (loopback-relay.ts).
       COMPUTER_LOOPBACK_RELAYS: ${COMPUTER_LOOPBACK_RELAYS:-}

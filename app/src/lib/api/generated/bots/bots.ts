@@ -84,7 +84,7 @@ export const getListBotsUrl = (
 };
 
 /**
- * Return one page of the Bots the caller can see: theirs, the ones shared with them, the ones assigned to them and the ones that come with OpenBot, in the order the server keeps them. hidden=true lists only the Bots the caller hid from their own list instead. A missing cursor starts at the first page and nextCursor null ends the list. Today's server returns every Bot on the first page.
+ * Return one page of the Bots the caller can see: theirs, the ones shared with them, the ones assigned to them and the ones that come with Principal AI, in the order the server keeps them. hidden=true lists only the Bots the caller hid from their own list instead. A missing cursor starts at the first page and nextCursor null ends the list. Today's server returns every Bot on the first page.
  * @summary List Bots
  */
 export const listBots = async (
@@ -274,7 +274,7 @@ export const getCreateBotUrl = (organizationId: string) => {
 };
 
 /**
- * Create a Bot owned by the caller. With no endpoint it runs inside OpenBot on its role description; with one, OpenBot sends each turn to that AG-UI address, which the server checks before saving. A key, when given, is stored encrypted and never returned. Asking for isolated needs the caller's Isolated Bots switch and a deployment that can give a Bot a computer of its own. A repeated request with the same Idempotency-Key and body returns the first result.
+ * Create a Bot owned by the caller. With no endpoint it runs inside Principal AI on its role description; with one, Principal AI sends each turn to that AG-UI address, which the server checks before saving. A key, when given, is stored encrypted and never returned. Asking for isolated needs the caller's Isolated Bots switch and a deployment that can give a Bot a computer of its own. A repeated request with the same Idempotency-Key and body returns the first result.
  * @summary Create a Bot
  */
 export const createBot = async (
@@ -601,7 +601,7 @@ export const getUpdateBotUrl = (organizationId: string, botId: string) => {
 };
 
 /**
- * Replace a Bot's name, title, role description and visibility, which are all required, and change any optional field that is present. An absent endpoint, key or isolated leaves that setting as it is, so an edit to a name never drops a key or moves a Bot between computers. Only whoever may manage the Bot may change it, and a Bot that comes with OpenBot cannot be changed. Making a Bot public reports what that means for the shared app accounts it uses.
+ * Replace a Bot's name, title, role description and visibility, which are all required, and change any optional field that is present. An absent endpoint, key or isolated leaves that setting as it is, so an edit to a name never drops a key or moves a Bot between computers. Only whoever may manage the Bot may change it, and a Bot that comes with Principal AI cannot be changed. Making a Bot public reports what that means for the shared app accounts it uses.
  * @summary Change a Bot
  */
 export const updateBot = async (
@@ -744,7 +744,7 @@ export const getDeleteBotUrl = (organizationId: string, botId: string) => {
 };
 
 /**
- * Delete a Bot for everyone and retire its key. Conversations with it stay readable. Only whoever may manage the Bot may delete it, and a Bot that comes with OpenBot cannot be deleted. A Bot that is already deleted is not found.
+ * Delete a Bot for everyone and retire its key. Conversations with it stay readable. Only whoever may manage the Bot may delete it, and a Bot that comes with Principal AI cannot be deleted. A Bot that is already deleted is not found.
  * @summary Delete a Bot
  */
 export const deleteBot = async (

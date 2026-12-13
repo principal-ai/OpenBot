@@ -15,7 +15,7 @@ You need:
 - the GitHub CLI (`gh`), signed in, for the command-line steps;
 - an Apple silicon Mac;
 - an x64 Windows 11 PC, or an x64 cloud VM with nested virtualization. A Windows on ARM VM on an
-  Apple silicon Mac cannot run WSL 2, so it cannot run OpenBot;
+  Apple silicon Mac cannot run WSL 2, so it cannot run Principal AI;
 - a CopilotKit account, to sign in during setup;
 - an AI provider key, such as an OpenAI or Anthropic key.
 
@@ -126,7 +126,7 @@ The script:
 5. builds `OpenBot.app` pinned to that manifest, with the bundled CLI, ad-hoc signed.
 
 **Expected:** it ends by printing each stage's time, the manifest, and the app's path under
-`~/.openbot-local-build/apps/`. To install it, quit OpenBot and copy the app into `/Applications`.
+`~/.openbot-local-build/apps/`. To install it, quit Principal AI and copy the app into `/Applications`.
 
 Set `OPENBOT_LOCAL_IMAGES` to build other images (`OPENBOT_LOCAL_IMAGES="server"`), or to an empty
 string to take every image from the release. The other settings are at the top of the script.
@@ -189,7 +189,7 @@ Start from a clean machine, or the result proves nothing about a first install.
 
 1. Reset the machine. See [Reset a test machine](#5-reset-a-test-machine).
 2. Install:
-   - **Mac:** open the `.dmg` and drag OpenBot to Applications. An unsigned (ad-hoc) build is
+   - **Mac:** open the `.dmg` and drag Principal AI to Applications. An unsigned (ad-hoc) build is
      blocked on the first open: open **System Settings → Privacy & Security** and select
      **Open Anyway**. A signed build opens normally.
    - **Windows:** run the `-setup.exe`. An unsigned build shows SmartScreen: select
@@ -197,17 +197,17 @@ Start from a clean machine, or the result proves nothing about a first install.
 3. Go through setup: **Install** on the first screen, then **Account → AI → Start**. Install runs while you sign in.
    - Sign in to CopilotKit in the browser and accept the evaluation agreement.
    - Install downloads the images and shows each one with its speed. On Windows, the app may set up
-     WSL and ask for one restart; open OpenBot again after the restart.
+     WSL and ask for one restart; open Principal AI again after the restart.
    - Choose the AI provider and enter the key.
 
-   **Expected:** the window becomes OpenBot.
+   **Expected:** the window becomes Principal AI.
 4. Ask a Bot a question. **Expected:** an answer.
-5. Record the time from the first click to the open OpenBot, and anything that went wrong.
+5. Record the time from the first click to the open Principal AI, and anything that went wrong.
 
 Web search needs no setup: Parallel Search is on from the first start. App connections need no key
 either: once you are signed in, the app gets this installation's own Composio project from
 CopilotKit, on the Account step or at the next Start. A `COMPOSIO_API_KEY=...` in `~/OpenBot/.env`
-(`%USERPROFILE%\OpenBot\.env` on Windows) is used instead when there is one. See
+(`%USERPROFILE%\Principal AI\.env` on Windows) is used instead when there is one. See
 [Apps through Composio](desktop-install.md#apps-through-composio).
 
 ## 4. Check a build
@@ -227,12 +227,12 @@ These checks prove that an installer is the build you meant.
    - **Mac:**
 
      ```sh
-     defaults read /Applications/OpenBot.app/Contents/Info OpenBotBuildVersion
-     defaults read /Applications/OpenBot.app/Contents/Info OpenBotSourceRevision
+     defaults read /Applications/OpenBot.app/Contents/Info PrincipalAIBuildVersion
+     defaults read /Applications/OpenBot.app/Contents/Info PrincipalAISourceRevision
      ```
 
      **Expected:** the same `version` and `sourceSha` as `build-version.json`.
-   - **Windows:** right-click `openbot-desktop.exe` in `%LOCALAPPDATA%\OpenBot`, then select
+   - **Windows:** right-click `openbot-desktop.exe` in `%LOCALAPPDATA%\Principal AI`, then select
      **Properties → Details**. **Expected:** **Product version** is that `version`.
 
 3. **The deployment it installed** (internal builds and candidates). After Install:
@@ -253,7 +253,7 @@ These checks prove that an installer is the build you meant.
    docker ps --filter label=com.docker.compose.project=openbot-desktop --format '{{.Names}}\t{{.Image}}'
    ```
 
-   **Expected:** the OpenBot containers are up, and their images are the ones in
+   **Expected:** the Principal AI containers are up, and their images are the ones in
    `container-images.json`.
 
 5. **The Mac signature** (signed builds only):
@@ -277,7 +277,7 @@ agreement and Install again.
   desktop/scripts/reset-test-machine.sh --remove-app
   ```
 
-- **Windows** (PowerShell, as the person who uses OpenBot, not as administrator):
+- **Windows** (PowerShell, as the person who uses Principal AI, not as administrator):
 
   ```powershell
   .\desktop\scripts\reset-test-machine.ps1 -DryRun
@@ -285,8 +285,8 @@ agreement and Install again.
   ```
 
 They remove:
-- OpenBot's containers, volumes and networks, and the Podman machine OpenBot made;
-- the Intelligence stack OpenBot created, and the CopilotKit CLI sign-in;
+- Principal AI's containers, volumes and networks, and the Podman machine Principal AI made;
+- the Intelligence stack Principal AI created, and the CopilotKit CLI sign-in;
 - the evaluation agreement record, `~/OpenBot`, and the app's own data;
 - with `--remove-app` / `-RemoveApp`, the app itself.
 
@@ -339,5 +339,5 @@ results in the PR or the issue for the build.
 | Windows setup stops with a virtualization message | The machine cannot run WSL 2. Use an x64 PC or an x64 VM with nested virtualization. |
 | Setup returns to Install after sign-in | The saved sign-in no longer works. Sign in again. |
 | A step shows **Retry** | Select it once. If it fails again, open **Technical details** and copy them into the issue. |
-| Apps cannot be connected, and `.env` has no `COMPOSIO_API_KEY` | The installation's Composio project may not be provisioned yet. Start OpenBot again: every Start retries until it has a key. See [Install and test](#3-install-and-test). |
-| `copilotkit local delete` says the CLI is busy | The reset script tries again for up to 90 seconds. If it still fails, quit OpenBot and run the reset again. |
+| Apps cannot be connected, and `.env` has no `COMPOSIO_API_KEY` | The installation's Composio project may not be provisioned yet. Start Principal AI again: every Start retries until it has a key. See [Install and test](#3-install-and-test). |
+| `copilotkit local delete` says the CLI is busy | The reset script tries again for up to 90 seconds. If it still fails, quit Principal AI and run the reset again. |

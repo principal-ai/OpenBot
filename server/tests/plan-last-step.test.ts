@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { RunAgentInput } from "@ag-ui/client";
-import { BuiltInAgentWithSaneHistory } from "@openbot/toolkit/copilotkit/agents";
-import { parametersFor } from "@openbot/toolkit/granted-tool";
+import { BuiltInAgentWithSaneHistory } from "@principal-ai/toolkit/copilotkit/agents";
+import { parametersFor } from "@principal-ai/toolkit/granted-tool";
 import { PlanModel } from "../src/agents/plan-model";
 
 for (const provider of ["chatgpt", "claude"] as const) {

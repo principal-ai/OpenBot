@@ -11,15 +11,15 @@ import {
   type BotBrowserApiState,
   type BotBrowserState,
   botBrowserApiPaths,
-} from "@openbot/shared/bot-browser";
-import type { ComputerControlState } from "@openbot/shared/computer-control";
+} from "@principal-ai/shared/bot-browser";
+import type { ComputerControlState } from "@principal-ai/shared/computer-control";
 import {
   browserNarrationRequestSchema,
   browserNavigateRequestSchema,
   browserRecordingRequestSchema,
   browserTabsRequestSchema,
   type LauncherState,
-} from "@openbot/shared/openbot-browser";
+} from "@principal-ai/shared/openbot-browser";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -488,7 +488,7 @@ test("while the Bot holds the wheel the bar shows where the Bot is, read only, a
 
 test("where the Bots share one computer, the screen says why it cannot record, and offers no Record, while the bar still works", async () => {
   recordRefused =
-    "This OpenBot can't record in a Bot's browser, because its Bots share one computer.";
+    "This Principal AI can't record in a Bot's browser, because its Bots share one computer.";
   control = heldBy(ME);
   const { dialog } = await openScreen();
   const panel = within(dialog.getByRole("region", { name: "Record a task" }));

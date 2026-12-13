@@ -2,7 +2,7 @@ import type {
   BrowserApiState,
   BrowserOpenResponse,
   RealBrowserOpenResponse,
-} from "@openbot/shared/openbot-browser";
+} from "@principal-ai/shared/openbot-browser";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
@@ -96,7 +96,7 @@ export function BrowserPage() {
       <PageShell title={TITLE}>
         <PageEmpty>
           {state.data.note ??
-            "OpenBot isn't set up to run a browser for you. Ask an admin."}
+            "Principal AI isn't set up to run a browser for you. Ask an admin."}
         </PageEmpty>
         <YourRecordings action={<LearnedLink />} />
       </PageShell>

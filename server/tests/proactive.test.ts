@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { GrantedTool } from "@openbot/toolkit/granted-tool";
+import type { GrantedTool } from "@principal-ai/toolkit/granted-tool";
 import { z } from "zod";
 import type { ApprovalRecord } from "../src/approvals/types";
 import { repeatOf } from "../src/proactive/engine";
@@ -399,7 +399,7 @@ describe("the ping's words", () => {
         ),
       ]),
     ).toEqual({
-      text: "One thing needs you\n• Inbox Bot: Reply to Rosa. Rosa needs a yes or no on Oat Satin by 4pm. (from Gmail)\nStart or hide it in OpenBot.",
+      text: "One thing needs you\n• Inbox Bot: Reply to Rosa. Rosa needs a yes or no on Oat Satin by 4pm. (from Gmail)\nStart or hide it in Principal AI.",
       // The push is titled "One thing needs you" by delivery; its body names the Bot.
       pushBody: "Inbox Bot: Reply to Rosa",
     });
@@ -422,7 +422,7 @@ describe("the ping's words", () => {
       "• Inbox Bot: Answer supplier 2. They asked. (from Gmail)",
       "• Inbox Bot: Answer supplier 3. They asked. (from Gmail)",
       "and 2 more",
-      "Start or hide them in OpenBot.",
+      "Start or hide them in Principal AI.",
     ]);
     // A line per item naming its Bot, the same five, then how many more.
     expect(pushBody.split("\n")).toEqual([

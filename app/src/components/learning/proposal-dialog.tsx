@@ -1,7 +1,7 @@
 import type {
   LearningEvidence,
   LearningProposalDetail,
-} from "@openbot/shared/learning";
+} from "@principal-ai/shared/learning";
 import {
   type QueryKey,
   type UseQueryOptions,

@@ -9,13 +9,13 @@ import {
   type RunFinishedEvent,
   type ToolCall,
 } from "@ag-ui/client";
-import { HARNESS_OWN_TOOLS } from "@openbot/shared/harness-own-tools";
-import { RUN_ENDED_EARLY } from "@openbot/toolkit/headless-tools";
+import { HARNESS_OWN_TOOLS } from "@principal-ai/shared/harness-own-tools";
+import { RUN_ENDED_EARLY } from "@principal-ai/toolkit/headless-tools";
 import { map, Observable, type Subscription } from "rxjs";
 import type { AcquireLearnedSkills, LearnedSkillInvocation } from "./runtime";
 
 const CATALOG_ID = "openbot:learned-skills";
-const CATALOG_CONTEXT = "OpenBot learned skills";
+const CATALOG_CONTEXT = "Principal AI learned skills";
 const RESERVED_TOOLS = new Set([
   "copilotkit_load_skill",
   "copilotkit_read_skill_file",

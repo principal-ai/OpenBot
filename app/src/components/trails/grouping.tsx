@@ -684,7 +684,7 @@ export function TrailGrouping({
           New model
         </Button>
       }
-      description={`Review how ${repo.trails.length} trails are sorted into ${draft.models.length} subsystem models. OpenBot was unsure about ${unsureCount === 1 ? "1 trail" : `${unsureCount} trails`}.`}
+      description={`Review how ${repo.trails.length} trails are sorted into ${draft.models.length} subsystem models. Principal AI was unsure about ${unsureCount === 1 ? "1 trail" : `${unsureCount} trails`}.`}
       title="Trail groups"
       width={map ? "full" : "prose"}
     >
@@ -847,7 +847,7 @@ function TrailDialog({
               </SelectContent>
             </Select>
             <FieldDescription>
-              {`OpenBot chose ${modelName(trail.model)} and was ${percent(trail.confidence)} sure.`}
+              {`Principal AI chose ${modelName(trail.model)} and was ${percent(trail.confidence)} sure.`}
               {trail.runnerUp
                 ? ` Its second choice was ${modelName(trail.runnerUp.model)} at ${percent(trail.runnerUp.probability)}.`
                 : ""}
@@ -929,8 +929,8 @@ function ModelDialog({
           <DialogTitle>{model ? "Edit model" : "New model"}</DialogTitle>
           <DialogDescription>
             {model
-              ? "The description is what OpenBot reads when it sorts a trail."
-              : "Describe the behaviour this model covers. OpenBot reads the description when it sorts a trail."}
+              ? "The description is what Principal AI reads when it sorts a trail."
+              : "Describe the behaviour this model covers. Principal AI reads the description when it sorts a trail."}
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="mt-4 overflow-y-auto">

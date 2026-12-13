@@ -35,7 +35,7 @@ const READY: RuntimeEntitlementResponse = {
 };
 
 /**
- * Intelligence over real HTTP, as a first install of OpenBot's Helm bundle meets it: until `up`,
+ * Intelligence over real HTTP, as a first install of Principal AI's Helm bundle meets it: until `up`,
  * every request fails on a table its migrations have not made yet, and Express answers 500 with
  * `createErrorResponseBody` (apps/app-api/src/errors/http-error-response.ts); then the entitlement
  * route answers, and memory has nothing stored.
@@ -89,7 +89,7 @@ afterEach(() => {
 });
 
 /*
- * Kink 17 of the Helm bundle build, after the boot check was made to wait. OpenBot's server is up
+ * Kink 17 of the Helm bundle build, after the boot check was made to wait. Principal AI's server is up
  * before Intelligence's migrations finish, and the runtime client prints every failed entitlement
  * read as a multi-line `Runtime entitlement request failed` object. The boot check no longer asked
  * the client too early, but every other reader still did: the setup checklist reads at boot through

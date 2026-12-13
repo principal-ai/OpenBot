@@ -1,5 +1,5 @@
 import { useCopilotChatConfiguration } from "@copilotkit/react-core/v2";
-import { humanise, readToolName } from "@openbot/shared/tool-name";
+import { humanise, readToolName } from "@principal-ai/shared/tool-name";
 import { useQuery } from "@tanstack/react-query";
 import { useContext, useState } from "react";
 import { TurnInFlightContext } from "@/components/gallery/streaming";
@@ -33,7 +33,7 @@ type ToolItem = Extract<VisibleChatItem, { kind: "tool" }>;
  * it ended is in the call's own result, and while it works the folded line says so.
  *
  * Called a subtask on screen, because that is what the person is looking at: part of what they
- * asked for, being done on its own. "Agent" is a word OpenBot keeps for software somebody brings.
+ * asked for, being done on its own. "Agent" is a word Principal AI keeps for software somebody brings.
  */
 export function SubtaskStep({
   step,

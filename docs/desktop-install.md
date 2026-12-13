@@ -1,12 +1,12 @@
 # Desktop install: the flow and why it is built this way
 
 This page is for the people and agents who change the desktop app's setup. It describes what
-happens from the first click to an open OpenBot, which part owns each step, and the decisions
+happens from the first click to an open Principal AI, which part owns each step, and the decisions
 behind the design. The code comments named here hold the details; this page is the map.
 
 ## What the desktop app is
 
-The desktop app installs and runs OpenBot for one person on one computer, with CopilotKit
+The desktop app installs and runs Principal AI for one person on one computer, with CopilotKit
 Intelligence running on the same computer. The person needs no terminal, no developer tools and no
 container engine of their own. The app is standalone: there is no hosted or self-hosted
 Intelligence option, no organization sign-in and no Bot picker. It installs the default Bot.
@@ -46,11 +46,11 @@ sequenceDiagram
   N->>C: local connect, local start / status
   W->>N: start_stack
   W->>N: show_openbot
-  Note over W: The window becomes OpenBot
+  Note over W: The window becomes Principal AI
 ```
 
 1. **Welcome.** The big downloads start as soon as this screen shows, before any click: the
-   engine machine image, Podman's installer and Compose, the deployment and OpenBot's images, each
+   engine machine image, Podman's installer and Compose, the deployment and Principal AI's images, each
    checked against its pin, into a cache Install then uses (`src-tauri/src/early_downloads.rs`).
    The first click starts Install in the default folder, `~/OpenBot`. Install needs no account, so
    it runs while the person signs in.
@@ -66,8 +66,8 @@ sequenceDiagram
    same engine.
 4. **AI.** The person chooses a provider and gives a key or signs in with that provider. If Start
    is later refused because of the model, the person comes back here and changes it.
-5. **Start.** Continue starts everything in order: connect OpenBot to the local Intelligence, start
-   Intelligence, start OpenBot, then open it. The window becomes OpenBot as soon as the stack
+5. **Start.** Continue starts everything in order: connect Principal AI to the local Intelligence, start
+   Intelligence, start Principal AI, then open it. The window becomes Principal AI as soon as the stack
    answers. There is no question step before the handover.
 
 A return visit with a recorded local stack goes straight to Start. Any other saved state,
@@ -77,13 +77,13 @@ first screen and keeps its finished install.
 ## Usage data and account attribution
 
 The last setup screen, Finishing setup, ends with a usage-data checkbox, checked by default. It
-says OpenBot shares diagnostics like errors, hangs, updates and available memory, never any
+says Principal AI shares diagnostics like errors, hangs, updates and available memory, never any
 content, and links [Desktop telemetry](../desktop/TELEMETRY.md). Once the person signs in, the
-data is linked to their OpenBot account (their CopilotKit sign-in), as that document says. The
+data is linked to their Principal AI account (their CopilotKit sign-in), as that document says. The
 checkbox and **Settings > General > Privacy > Share usage data** are one setting, and either turns
 it off. Off is the same opt-out as launching with `COPILOTKIT_TELEMETRY_DISABLED=1`: it is
 kept for the next launch, the desktop's own events and identity are deleted at once, every CLI call
-gets the variable, no `telemetry link` runs, and the server gets it the next time OpenBot starts.
+gets the variable, no `telemetry link` runs, and the server gets it the next time Principal AI starts.
 With `COPILOTKIT_TELEMETRY_DISABLED` or `DO_NOT_TRACK` set at launch, the switch shows off and
 cannot be turned on.
 
@@ -102,7 +102,7 @@ current UUID through `CPK_TELEMETRY_ID` when it starts. Only the native desktop 
 separate telemetry Compose override; shared Compose and Enterprise charts are unchanged. The handoff
 adds no readable PII or user content. Opaque account linking is pseudonymous, not anonymous.
 
-Nothing here can keep OpenBot from opening. Sign-in and Start never wait for `telemetry link`: Start
+Nothing here can keep Principal AI from opening. Sign-in and Start never wait for `telemetry link`: Start
 hands the runtime the identity as it stands and links afterwards, so an account change found then
 reaches the runtime at the next Start. Required CLI calls preempt optional linking, and duplicate
 hooks do not queue. Each of at most two CLI calls has an eight-second budget plus 250 ms kill grace;
@@ -135,7 +135,7 @@ fill a gap. Three rules hold that boundary:
   checked by SHA-256. There is no fallback to `PATH`, `npx` or a global install.
 - **Arguments are fixed.** Only known subcommands, a validated stack id and `--json`, with no
   shell. The CLI's `resumeCommand` text is never executed. The account sign-in adds
-  `--mode openbot`, so the sign-in page explains OpenBot's setup, only when the CLI's own
+  `--mode openbot`, so the sign-in page explains Principal AI's setup, only when the CLI's own
   `login --help` lists it: an older CLI refuses an unknown flag.
 - **Only allowlisted facts cross into the window.** Raw stdout and stderr never reach the window or
   a log. Readiness and license come only from the exact values of `local status`; anything else
@@ -148,51 +148,51 @@ fill a gap. Three rules hold that boundary:
   sign-in waits for nothing: someone who leaves while Podman installs has still signed in.
 - **No password prompt without an explanation first, and no click before one.** On macOS, Podman's
   package needs an administrator, so macOS asks for the person's password. Install downloads the
-  package, says "Your Mac will ask for your password so OpenBot can install what it needs to run.",
+  package, says "Your Mac will ask for your password so Principal AI can install what it needs to run.",
   leaves it a moment to be read (`install::BEFORE_PROMPT`), and raises the prompt by itself. An
-  install step informs the person and moves forward. The prompt says why in OpenBot's words
+  install step informs the person and moves forward. The prompt says why in Principal AI's words
   (`do shell script ... with prompt`). Closing it without a password is said plainly, with Try
   again, and Install asks again by itself after a short wait (`install::GoAhead`,
   `ASK_AGAIN_AFTER`). Windows installs Podman for the person's own account with no prompt. When
   WSL is missing, the Windows blocker says what Windows will ask and starts the change by itself;
   a declined administrator prompt is asked again the same way. The restart after it is the one
-  step that waits for the person's click: OpenBot never restarts the computer on its own, because
+  step that waits for the person's click: Principal AI never restarts the computer on its own, because
   the person may have unsaved work open.
 - **License work after acceptance.** Intelligence setup waits for the evaluation agreement, and
   uses the version of the terms the person accepted.
-- **One engine for both.** OpenBot and Intelligence share one container engine. The app uses, in
+- **One engine for both.** Principal AI and Intelligence share one container engine. The app uses, in
   order: a Docker that answers; on macOS and Windows a stopped Docker Desktop that has run before,
   which it opens; otherwise Podman, which it installs and runs as a rootful machine, because k3d
   needs a rootful engine. The choice is saved with the installation, and later runs use only that
   engine (`src-tauri/src/install.rs`, `acquire.rs`).
 - **The person's own Podman machine is left as it is.** A machine made with `podman machine init`
-  is rootless, which local Intelligence can't run on, and on Windows any machine but OpenBot's lacks
-  the networking OpenBot's containers need to reach Intelligence (user-mode networking and the
-  host-gateway setting). So OpenBot passes such a machine over and makes and uses its own rootful
+  is rootless, which local Intelligence can't run on, and on Windows any machine but Principal AI's lacks
+  the networking Principal AI's containers need to reach Intelligence (user-mode networking and the
+  host-gateway setting). So Principal AI passes such a machine over and makes and uses its own rootful
   machine, `openbot`, as on a computer with none (`engine::passed_over_machine`). On Windows it runs
   beside the person's, which keeps running untouched. While `openbot` starts, the app holds the name
   of Docker's default pipe, `\\.\pipe\docker_engine`, which Podman otherwise gives to the first
   machine that starts, so `openbot` gets only its own pipe (`acquire::DOCKER_PIPE`). On a Mac, where Podman runs one machine at a
-  time, a rootless machine of the person's is the only kind passed over: the window says OpenBot
-  needs its own and offers to pause theirs while OpenBot runs, and nothing is paused until they
+  time, a rootless machine of the person's is the only kind passed over: the window says Principal AI
+  needs its own and offers to pause theirs while Principal AI runs, and nothing is paused until they
   choose **Pause my Podman**. Quit then stops `openbot` and starts theirs again with the containers
   that were running in it (`src-tauri/src/own_machine.rs`). A rootful machine on a Mac, and Docker,
   are used as before. The person's default Podman connection is never changed.
-- **An engine too old to run OpenBot is updated for the person.** At setup and at every Start,
+- **An engine too old to run Principal AI is updated for the person.** At setup and at every Start,
   before Compose reads the project, the app reads the engine's version and its Compose version and
   compares them with the minimums in `src-tauri/src/engine_versions.rs`: Compose 2.27.2 (the first
   with `config --environment`, which Start uses), Docker Engine 20.10 and, on macOS and Windows,
-  Podman 6.1. A Podman that is too old gets OpenBot's own pinned installer run over it, and an old
-  Compose gets OpenBot's own placed in front of it; machines and their data are kept. Every Podman
+  Podman 6.1. A Podman that is too old gets Principal AI's own pinned installer run over it, and an old
+  Compose gets Principal AI's own placed in front of it; machines and their data are kept. Every Podman
   machine running before the update, the person's own included, is running afterwards with its
   Docker API answering: on Windows each is stopped before the MSI and started after it, and any
   whose API does not answer is stopped and started, with the containers that were running in it
   (`install::update_podman`). The row says why: "The Podman on this computer is too old for
-  OpenBot, so OpenBot is updating it." Nothing is called updated until the engine answers. At every
+  Principal AI, so Principal AI is updating it." Nothing is called updated until the engine answers. At every
   check on macOS and Windows, a Podman machine that answers `podman` (over SSH) while its Docker API,
   the pipe or socket Compose uses, does not is stopped and started once ("Restarting the software
-  OpenBot runs on."), and one that still does not answer is a failure with Try again
-  (`engine_versions::ensure`, `acquire::engine_answers`). The machine is the one OpenBot reaches,
+  Principal AI runs on."), and one that still does not answer is a failure with Try again
+  (`engine_versions::ensure`, `acquire::engine_answers`). The machine is the one Principal AI reaches,
   through Podman's default connection when detection found it there (`acquire::machine_reached`). A
   relaunch does the same before the back end is asked (`wake_engine`), whose own check says only
   that Docker is unavailable, and Stop and Quit do it once before both their stops (`compose
@@ -217,7 +217,7 @@ fill a gap. Three rules hold that boundary:
   under the installation folder; everything else, server, app, worker, computer and tenant package,
   runs from the images that release's `container-images.json` names by digest
   (`src-tauri/src/deployment.rs`). Nothing runs on the host: the person's own browser runs on the
-  one computer and is shown in the OpenBot window, as hosted OpenBot shows it.
+  one computer and is shown in the Principal AI window, as hosted Principal AI shows it.
   A new deployment takes the latest release, or the app's own release when the app is newer
   (`src-tauri/src/deployment_release.rs`). An existing one keeps its version through Install
   and Repair; the first Start after the app updates itself upgrades it to the app's own release
@@ -242,7 +242,7 @@ fill a gap. Three rules hold that boundary:
   tokens go to an owner-only file on macOS and Linux and to DPAPI on Windows, and reach processes
   only as environment (`src-tauri/src/vault.rs`). A value never goes on a command line.
 - **Open as soon as it answers.** An earlier design asked the Bot a test question before the
-  handover. It was removed: the stack answering is the signal, and a failure inside OpenBot is
+  handover. It was removed: the stack answering is the signal, and a failure inside Principal AI is
   shown there.
 - **A stale sign-in goes back to Install.** If the saved CopilotKit sign-in no longer works, the
   app returns the person to the step that can fix it instead of stopping on the AI step.
@@ -254,8 +254,8 @@ fill a gap. Three rules hold that boundary:
 
 ## Stop, Quit and uninstall
 
-- **Stop** stops OpenBot first, then the local Intelligence stack that OpenBot created. A stack
-  OpenBot did not create is left alone.
+- **Stop** stops Principal AI first, then the local Intelligence stack that Principal AI created. A stack
+  Principal AI did not create is left alone.
 - **Quit** runs the same order with time limits: host processes, Compose down, then Intelligence,
   with up to 120 seconds for the CLI. The screen reports each part, and a part that did not stop
   always gets its row (`exit_cleanup_reporting` in `src-tauri/src/main.rs`).
@@ -271,7 +271,7 @@ fill a gap. Three rules hold that boundary:
 | `~/OpenBot/.openbot-project.json` | The Compose project this installation runs as |
 | `~/OpenBot/.env` | Settings only. A person's own `COMPOSIO_API_KEY` goes here and always wins |
 | Protected store (see `vault.rs`) | Model keys, service tokens and a provisioned Composio key |
-| `%LOCALAPPDATA%\OpenBot` (Windows) | Recorder host files, and the browser profile earlier versions kept in `local-computer` |
+| `%LOCALAPPDATA%\Principal AI` (Windows) | Recorder host files, and the browser profile earlier versions kept in `local-computer` |
 
 ## Apps through Composio
 
@@ -289,7 +289,7 @@ removes as soon as it has read the key. The key goes to the protected store as
 It runs on the Account step once the person is signed in, where a failure shows Connect apps and
 Continue, and on every Start of an installation with local Intelligence that still has no key. An
 installation signed in under 0.3.0 gets its key on its next Start. Ops replays the same key for an
-installation, so a retry never makes a second project. A failure never stops Start: OpenBot starts
+installation, so a retry never makes a second project. A failure never stops Start: Principal AI starts
 with apps unavailable.
 
 ## Builds

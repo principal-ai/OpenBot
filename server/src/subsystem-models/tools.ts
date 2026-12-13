@@ -2,8 +2,8 @@ import {
   OPEN_SUBSYSTEM_MODEL_TOOL,
   SUBSYSTEM_MODEL_WALK_STEPS_TOOL,
   SUBSYSTEM_MODEL_WALKTHROUGH_TOOL,
-} from "@openbot/shared/subsystem-model-tools";
-import type { GrantedTool } from "@openbot/toolkit/granted-tool";
+} from "@principal-ai/shared/subsystem-model-tools";
+import type { GrantedTool } from "@principal-ai/toolkit/granted-tool";
 import { z } from "zod";
 
 /**

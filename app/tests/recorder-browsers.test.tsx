@@ -10,8 +10,8 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import {
   RECORDER_COLLECTS,
   RECORDER_DISCLOSURE,
-} from "@openbot/shared/recorder-disclosure";
-import { RECORDER_STORE_IDS } from "@openbot/shared/recorder-extension";
+} from "@principal-ai/shared/recorder-disclosure";
+import { RECORDER_STORE_IDS } from "@principal-ai/shared/recorder-extension";
 import { environmentManager, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -60,7 +60,7 @@ let recorder:
   | {
       ping: Record<string, unknown>;
       connect: Record<string, unknown>;
-      /** What the Recorder does with OpenBot as it connects with no Connect page: exchanges the code, which makes the
+      /** What the Recorder does with Principal AI as it connects with no Connect page: exchanges the code, which makes the
        * connection on the server. */
       exchange?: () => void;
       /** Where the connect has got to on its Connect page (`openbot.connect.status`); waiting while unset. */
@@ -212,7 +212,7 @@ test("once the person approves on the Connect page, the install id the Recorder 
     await view.findByRole("button", { name: "Connect this browser" }),
   );
   await view.findByText("Confirm in the OpenBot Recorder tab that opened.");
-  // The person clicks Connect on the Recorder's page: the connection is OpenBot's, and the Recorder's ping says which
+  // The person clicks Connect on the Recorder's page: the connection is Principal AI's, and the Recorder's ping says which
   // copy made it.
   connections = [connection()];
   recorder.ping = { ok: true, version: "1", installId: THIS_COPY };
@@ -258,7 +258,7 @@ for (const [how, sentence] of [
     ).toBeTruthy();
   });
 
-test("a trusted OpenBot's connect, answered connected with no Connect page, reads Connected at once and never asks the person to confirm", async () => {
+test("a trusted Principal AI's connect, answered connected with no Connect page, reads Connected at once and never asks the person to confirm", async () => {
   recorder = {
     ping: { ok: true },
     connect: { ok: true, version: "1", installId: THIS_COPY, connected: true },
@@ -328,7 +328,7 @@ test("a pinned-elsewhere refusal shows its sentence", async () => {
     await view.findByRole("button", { name: "Connect this browser" }),
   );
   await view.findByText(
-    "Your organization set the Recorder to another OpenBot.",
+    "Your organization set the Recorder to another Principal AI.",
   );
 });
 
@@ -375,23 +375,23 @@ test("an answer with no sentence of its own still gets one", async () => {
   await view.findByText("The Recorder didn't accept the request. Try again.");
 });
 
-test("the OpenBot browser's connection says it is the person's OpenBot browser", async () => {
+test("the Principal AI browser's connection says it is the person's Principal AI browser", async () => {
   connections = [
     connection({
       id: "conn-2",
-      label: "OpenBot browser",
+      label: "Principal AI browser",
       via: "openbot-browser",
       installId: "b".repeat(32),
     }),
   ];
   const view = draw(<ConnectedBrowsers />);
-  await view.findByText("OpenBot browser");
+  await view.findByText("Principal AI browser");
   const at = new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(String(connections[0]?.createdAt)));
   expect(
-    view.getByText(`Your OpenBot browser, connected ${at}, never used`),
+    view.getByText(`Your Principal AI browser, connected ${at}, never used`),
   ).toBeTruthy();
 });
 
@@ -419,7 +419,7 @@ test("a browser recording now says so instead of when it was last used, and the 
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(String(connections[0]?.createdAt)));
-    await view.findByText(/^Connected .* from OpenBot, last used /);
+    await view.findByText(/^Connected .* from Principal AI, last used /);
     // The browser starts recording; the screen hears of it on its next ask, with no reload.
     connections = [connection({ lastUsedAt, recording: true })];
     expect(polls.length).toBeGreaterThan(0);
@@ -427,7 +427,7 @@ test("a browser recording now says so instead of when it was last used, and the 
     act(() => {
       for (const poll of polls) poll();
     });
-    await view.findByText(`Connected ${at} from OpenBot, recording now`);
+    await view.findByText(`Connected ${at} from Principal AI, recording now`);
     expect(connectionsFetches).toBeGreaterThan(asked);
     expect(view.queryByText(/last used/)).toBeNull();
   } finally {
@@ -444,7 +444,7 @@ test("Disconnect sends the DELETE and the row disappears", async () => {
     timeStyle: "short",
   }).format(new Date(String(connections[0]?.createdAt)));
   expect(
-    view.getByText(`Connected ${at} from OpenBot, never used`),
+    view.getByText(`Connected ${at} from Principal AI, never used`),
   ).toBeTruthy();
   fireEvent.click(
     view.getByRole("button", { name: "Disconnect Chrome on Mac" }),
@@ -455,7 +455,7 @@ test("Disconnect sends the DELETE and the row disappears", async () => {
   });
   // Named as the row is: it is not known to be this browser, so the dialog does not say it is.
   expect(dialog.textContent).toContain(
-    "OpenBot signs the Recorder in Chrome on Mac out. It records nothing for you until you connect it again, and a recording running there stops.",
+    "Principal AI signs the Recorder in Chrome on Mac out. It records nothing for you until you connect it again, and a recording running there stops.",
   );
   expect(dialog.textContent).not.toContain("this browser");
   expect(sent).toEqual([]);
@@ -505,7 +505,7 @@ test("the Disconnect dialog says this browser only on this browser's row, and na
     }),
     connection({
       id: "conn-3",
-      label: "OpenBot browser",
+      label: "Principal AI browser",
       via: "openbot-browser",
       installId: "e".repeat(32),
     }),
@@ -520,13 +520,13 @@ test("the Disconnect dialog says this browser only on this browser's row, and na
     return text;
   };
   expect(await said("Disconnect Chrome on Mac · This browser")).toStartWith(
-    "OpenBot signs the Recorder in this browser out.",
+    "Principal AI signs the Recorder in this browser out.",
   );
   expect(await said("Disconnect Edge on Windows")).toStartWith(
-    "OpenBot signs the Recorder in Edge on Windows out.",
+    "Principal AI signs the Recorder in Edge on Windows out.",
   );
-  expect(await said("Disconnect OpenBot browser")).toStartWith(
-    "OpenBot signs the Recorder in your OpenBot browser out.",
+  expect(await said("Disconnect Principal AI browser")).toStartWith(
+    "Principal AI signs the Recorder in your Principal AI browser out.",
   );
   expect(sent).toEqual([]);
 });
@@ -676,7 +676,7 @@ test("in the personal edition Settings, Browsers says a recording goes to your o
   }
 });
 
-test("in the team edition Settings, Browsers still says a recording goes to your organization's OpenBot", async () => {
+test("in the team edition Settings, Browsers still says a recording goes to your organization's Principal AI", async () => {
   const view = await browsersPage("team");
   expect(view.getByText(RECORDER_DISCLOSURE)).toBeTruthy();
   expect(view.container.textContent).toContain(
@@ -779,7 +779,7 @@ test("the copy in this browser is marked among connected browsers that share a n
   ).toBeTruthy();
   // Two copies connected two hours ago, a minute apart, read differently.
   const descriptions = view
-    .getAllByText(/^Connected .* from OpenBot, last used /)
+    .getAllByText(/^Connected .* from Principal AI, last used /)
     .map((element) => element.textContent);
   expect(new Set(descriptions).size).toBe(3);
 });

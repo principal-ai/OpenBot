@@ -1,4 +1,4 @@
-import { approvalPhrase } from "@openbot/shared/tool-name";
+import { approvalPhrase } from "@principal-ai/shared/tool-name";
 import { IconCircleCheck } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";

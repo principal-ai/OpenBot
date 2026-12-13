@@ -1,4 +1,4 @@
-import type { TurnAdmission } from "@openbot/toolkit/ports";
+import type { TurnAdmission } from "@principal-ai/toolkit/ports";
 import { headlessTurnRefusal } from "../admin/controls";
 import { guardBotTurn } from "./lifecycle";
 

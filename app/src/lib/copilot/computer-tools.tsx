@@ -1,5 +1,5 @@
-import { outcomeForPerson } from "@openbot/shared/approval-outcomes";
-import { SECRET_FIELD_BY_REF } from "@openbot/shared/computer-control";
+import { outcomeForPerson } from "@principal-ai/shared/approval-outcomes";
+import { SECRET_FIELD_BY_REF } from "@principal-ai/shared/computer-control";
 import { z } from "zod";
 import { ToolLine } from "@/components/channels/tool-line";
 import {
@@ -799,7 +799,7 @@ export function ComputerTools() {
       "opened. `pip install <package>` adds a Python package. " +
       "For package installation, check `id -u` first. As root (0), use " +
       "`apt-get update && apt-get install -y <package>` directly; otherwise use " +
-      "`sudo openbot-apt update && sudo openbot-apt install <package>`, which takes package " +
+      "`sudo principal-ai-apt update && sudo principal-ai-apt install <package>`, which takes package " +
       "names and nothing else, not `sudo apt-get`. If installation is refused, say so rather " +
       "than retrying.",
     parameters: z.object({

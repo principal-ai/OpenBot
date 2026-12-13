@@ -42,11 +42,11 @@ function RouteComponent() {
    */
   return (
     <PageShell
-      description="Set your name, how OpenBot looks, and the instructions every Bot follows."
+      description="Set your name, how Principal AI looks, and the instructions every Bot follows."
       title="General"
     >
       {/*
-       * What OpenBot and every Bot know of the person, first: their name and how they want things done. Both are free
+       * What Principal AI and every Bot know of the person, first: their name and how they want things done. Both are free
        * text, so both are a summary that opens a dialog.
        */}
       <PageSection title="About you">
@@ -69,7 +69,7 @@ function RouteComponent() {
             <ItemContent>
               <ItemTitle>Dark theme</ItemTitle>
               <ItemDescription>
-                Use the dark appearance across OpenBot.
+                Use the dark appearance across Principal AI.
               </ItemDescription>
             </ItemContent>
             <ItemActions>

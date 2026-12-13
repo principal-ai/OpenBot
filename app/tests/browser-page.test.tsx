@@ -11,7 +11,7 @@ import type {
   LearningRunSummary,
   PersonalReview,
   RecordingSkills,
-} from "@openbot/shared/learning";
+} from "@principal-ai/shared/learning";
 import {
   type BrowserApiState,
   type BrowserOpenResponse,
@@ -21,8 +21,8 @@ import {
   browserRecordingRequestSchema,
   browserTabsRequestSchema,
   type LauncherState,
-} from "@openbot/shared/openbot-browser";
-import type { RecordingRow } from "@openbot/shared/recorder-api";
+} from "@principal-ai/shared/openbot-browser";
+import type { RecordingRow } from "@principal-ai/shared/recorder-api";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -579,7 +579,7 @@ const narrationSwitch = (
   user: ReturnType<typeof userEvent.setup>,
 ) => behindRecord(view, user, "switch", "Narration");
 
-test("your recordings show even when OpenBot can't run a browser", async () => {
+test("your recordings show even when Principal AI can't run a browser", async () => {
   state = { available: false, note: "No browser here." } as BrowserApiState;
   recordingRows = [recording("Refund an order")];
   const view = draw(<BrowserPage />);
@@ -923,7 +923,7 @@ test("on OpenBot Desktop a saved recording says what happens next, Learn now sta
   ).toBeTruthy();
   expect(
     view.getByText(
-      "OpenBot learns a skill from it, and you'll find it on the Skills page. Once it's learned, ask any Bot to do it.",
+      "Principal AI learns a skill from it, and you'll find it on the Skills page. Once it's learned, ask any Bot to do it.",
     ),
   ).toBeTruthy();
   expect(await view.findByText("Learning runs on its own")).toBeTruthy();
@@ -990,7 +990,7 @@ test("on OpenBot Desktop a skill learned from the saved recording says so, with 
 
 test("on OpenBot Desktop a saved recording says why Learning can't run, didn't finish, or didn't start", async () => {
   const noModel =
-    "Learning can't run on the model you signed in with. To use it, sign OpenBot in with an OpenAI or Anthropic API key, or a Claude or ChatGPT plan.";
+    "Learning can't run on the model you signed in with. To use it, sign Principal AI in with an OpenAI or Anthropic API key, or a Claude or ChatGPT plan.";
   state = savedMeeting();
   review.modelProblem = noModel;
   let view = draw(<BrowserPage />);
@@ -999,7 +999,7 @@ test("on OpenBot Desktop a saved recording says why Learning can't run, didn't f
   expect(view.queryByRole("button", { name: "Learn now" })).toBeNull();
   expect(
     view.getByText(
-      "Your recording is kept. OpenBot learns a skill from it once Learning can run.",
+      "Your recording is kept. Principal AI learns a skill from it once Learning can run.",
     ),
   ).toBeTruthy();
 
@@ -1024,7 +1024,7 @@ test("on OpenBot Desktop a saved recording says why Learning can't run, didn't f
   expect(view.getByText(noModel)).toBeTruthy();
 });
 
-/** The same saved recording where the browser is drawn in the page (OpenBot Desktop since #1306, and hosted OpenBot). */
+/** The same saved recording where the browser is drawn in the page (OpenBot Desktop since #1306, and hosted Principal AI). */
 function savedMeetingOnScreen(): BrowserApiState {
   const base = screenState();
   return {
@@ -1048,7 +1048,7 @@ test("with the browser in the page, a saved recording says what happens next und
   );
   expect(
     await view.findByText(
-      "OpenBot learns a skill from it, and you'll find it on the Skills page. Once it's learned, ask any Bot to do it.",
+      "Principal AI learns a skill from it, and you'll find it on the Skills page. Once it's learned, ask any Bot to do it.",
     ),
   ).toBeTruthy();
   expect(await view.findByText("Learning runs on its own")).toBeTruthy();
@@ -1267,8 +1267,8 @@ test("a recording Intelligence refused, or one still on its way, is never said t
       [
         { kept: "signed-out" },
         shape === "native"
-          ? "Check example.com headingNot saved to your Learning space. It's kept in this browser until you connect it to OpenBot again."
-          : "“Check example.com heading” wasn't saved to your Learning space. It's kept in this browser until you connect it to OpenBot again.",
+          ? "Check example.com headingNot saved to your Learning space. It's kept in this browser until you connect it to Principal AI again."
+          : "“Check example.com heading” wasn't saved to your Learning space. It's kept in this browser until you connect it to Principal AI again.",
       ],
       [
         { sending: true },
@@ -1276,17 +1276,17 @@ test("a recording Intelligence refused, or one still on its way, is never said t
           ? "Check example.com headingSaving to your Learning space: 1 action."
           : "Saving “Check example.com heading” to your Learning space: 1 action.",
       ],
-      // OpenBot Desktop, 2026-11-07: the capture pass could not reach OpenBot and the Recorder retried it for half an
+      // OpenBot Desktop, 2026-11-07: the capture pass could not reach Principal AI and the Recorder retried it for half an
       // hour, while the page said "Saving" the whole time.
       [
         {
           sending: true,
           retrying:
-            "OpenBot's backend is busy or unreachable. Retrying; nothing is lost.",
+            "Principal AI's backend is busy or unreachable. Retrying; nothing is lost.",
         },
         shape === "native"
-          ? "Check example.com headingNot saved to your Learning space yet. OpenBot's backend is busy or unreachable. Retrying; nothing is lost."
-          : "“Check example.com heading” wasn't saved to your Learning space yet. OpenBot's backend is busy or unreachable. Retrying; nothing is lost.",
+          ? "Check example.com headingNot saved to your Learning space yet. Principal AI's backend is busy or unreachable. Retrying; nothing is lost."
+          : "“Check example.com heading” wasn't saved to your Learning space yet. Principal AI's backend is busy or unreachable. Retrying; nothing is lost.",
       ],
     ] as const) {
       cleanup();
@@ -1342,7 +1342,7 @@ test("an action the page has not read yet when Stop is pressed still counts: the
 });
 
 test("Record is offered while the Recorder is disconnected: the server connects it first", async () => {
-  // Disconnecting the OpenBot browser in Settings leaves the Recorder signed out until something asks again; Record is
+  // Disconnecting the Principal AI browser in Settings leaves the Recorder signed out until something asks again; Record is
   // that ask, and the server reconnects the browser before it starts.
   state = {
     ...nativeState(),
@@ -1382,7 +1382,7 @@ test("while the browser opens, the page's description names the button the page 
   expect(await view.findByRole("button", { name: "Record" })).toBeTruthy();
 });
 
-test("on hosted OpenBot Record's (i) beside Narration says what narration is for, and pressing it records nothing", async () => {
+test("on hosted Principal AI Record's (i) beside Narration says what narration is for, and pressing it records nothing", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   installChrome();
@@ -1404,7 +1404,7 @@ test("on hosted OpenBot Record's (i) beside Narration says what narration is for
   expect(view.getByRole("textbox", { name: "Task name" })).toBeTruthy();
 });
 
-test("on hosted OpenBot the toolbar holds one Record button, which asks for the task's name in a popover", async () => {
+test("on hosted Principal AI the toolbar holds one Record button, which asks for the task's name in a popover", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   installChrome();
@@ -1441,7 +1441,7 @@ test("on hosted OpenBot the toolbar holds one Record button, which asks for the 
   expect(await view.findByRole("button", { name: "Stop" })).toBeTruthy();
 });
 
-test("on hosted OpenBot the page is the browser: its tabs, its address and its live screen, driven at once", async () => {
+test("on hosted Principal AI the page is the browser: its tabs, its address and its live screen, driven at once", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   const view = draw(<BrowserPage />);
@@ -1518,7 +1518,7 @@ test("on hosted OpenBot the page is the browser: its tabs, its address and its l
   );
 });
 
-test("on hosted OpenBot the page narrates a recording, and Stop sends the phrase being said before the recording ends", async () => {
+test("on hosted Principal AI the page narrates a recording, and Stop sends the phrase being said before the recording ends", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   const recognitions = installChrome();
@@ -1775,7 +1775,7 @@ function installDevices(kinds: MediaDeviceKind[]) {
 }
 
 test("in the OpenBot Desktop window on a computer with no microphone, narration says so and reads off after a relaunch, and the choice is kept", async () => {
-  // Windows with no microphone, OpenBot relaunched after a recording fell back to off: the page read "Narration is on."
+  // Windows with no microphone, Principal AI relaunched after a recording fell back to off: the page read "Narration is on."
   // with its switch on, and nothing said there was no microphone.
   state = screenState();
   openAnswer = answerFor("screen");
@@ -1813,7 +1813,7 @@ test("in the OpenBot Desktop window on a computer with no microphone, narration 
   }
 });
 
-test("on hosted OpenBot a narration the Recorder refused says why, beside the narration switch", async () => {
+test("on hosted Principal AI a narration the Recorder refused says why, beside the narration switch", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   refusals = {
@@ -1830,7 +1830,7 @@ test("on hosted OpenBot a narration the Recorder refused says why, beside the na
   ).toBeTruthy();
 });
 
-test("on hosted OpenBot narration that cannot hear the person shows its switch off, and turning it on tries again", async () => {
+test("on hosted Principal AI narration that cannot hear the person shows its switch off, and turning it on tries again", async () => {
   // The fourth end-to-end run: in a browser with no microphone the page said narration was off while its switch read on.
   for (const [error, sentence] of [
     ["not-allowed", "Narration is off."],
@@ -1873,7 +1873,7 @@ test("on hosted OpenBot narration that cannot hear the person shows its switch o
   }
 });
 
-test("on hosted OpenBot narration whose speech service cannot be reached stays on: it tries again by itself", async () => {
+test("on hosted Principal AI narration whose speech service cannot be reached stays on: it tries again by itself", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   const chrome = installRefusingChrome();
@@ -1899,14 +1899,14 @@ test("Record and Stop the server refused say the server's sentence where the per
     openAnswer = answerFor(shape);
     refusals = {
       [browserApiPaths.recording]:
-        "This browser is no longer connected to OpenBot. Open it from OpenBot again.",
+        "This browser is no longer connected to Principal AI. Open it from Principal AI again.",
     };
     const view = draw(<BrowserPage />);
     const user = userEvent.setup({ document });
     await user.type(await taskField(view, user), "Refund an order");
     await pressRecord(view, user);
     expect((await view.findByRole("alert")).textContent).toBe(
-      "This browser is no longer connected to OpenBot. Open it from OpenBot again.",
+      "This browser is no longer connected to Principal AI. Open it from Principal AI again.",
     );
 
     // A recording the Recorder will not stop.
@@ -1934,7 +1934,7 @@ test("Record and Stop the server refused say the server's sentence where the per
   }
 });
 
-test("on hosted OpenBot a refused Record is shown even after a tab that would not close", async () => {
+test("on hosted Principal AI a refused Record is shown even after a tab that would not close", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   refusals = { [browserApiPaths.tabs]: "There is no such tab." };
@@ -1989,7 +1989,7 @@ test("on OpenBot Desktop the narration row says what the Recorder hears, as it r
   }
 });
 
-test("on hosted OpenBot in a browser with no speech recognition, the page says narration is unavailable and Record still works", async () => {
+test("on hosted Principal AI in a browser with no speech recognition, the page says narration is unavailable and Record still works", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   const view = draw(<BrowserPage />);
@@ -2140,7 +2140,7 @@ test("a choice that cannot be read records without narration and asks nothing", 
   expect(preferenceWrites()).toEqual([]);
 });
 
-test("on hosted OpenBot a yes to the narration question listens, on the person's computer, and the bar says it is listening", async () => {
+test("on hosted Principal AI a yes to the narration question listens, on the person's computer, and the bar says it is listening", async () => {
   narrationChoice = null;
   state = screenState();
   openAnswer = answerFor("screen");
@@ -2171,7 +2171,7 @@ test("on hosted OpenBot a yes to the narration question listens, on the person's
   );
 });
 
-test("on hosted OpenBot a person who chose not to narrate is never listened to, and turning the switch on keeps the new choice", async () => {
+test("on hosted Principal AI a person who chose not to narrate is never listened to, and turning the switch on keeps the new choice", async () => {
   narrationChoice = "off";
   state = screenState();
   openAnswer = answerFor("screen");
@@ -2195,7 +2195,7 @@ test("on hosted OpenBot a person who chose not to narrate is never listened to, 
   ]);
 });
 
-test("on hosted OpenBot a language still to be downloaded is asked for on the switch's click, and narration waits for it", async () => {
+test("on hosted Principal AI a language still to be downloaded is asked for on the switch's click, and narration waits for it", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   // Chrome answers downloadable for a language this page has not asked for yet, and downloads only on a click.
@@ -2226,7 +2226,7 @@ test("on hosted OpenBot a language still to be downloaded is asked for on the sw
   });
 }, 15_000);
 
-test("on hosted OpenBot a browser that cannot keep speech on the computer never listens, and says why", async () => {
+test("on hosted Principal AI a browser that cannot keep speech on the computer never listens, and says why", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   const recognitions = installChrome(null);
@@ -2409,7 +2409,7 @@ test("with the live screen connected, the page's controls keep their keys, and t
   expect(document.activeElement).toBe(screen);
 });
 
-/** What the server says of a person's browser that is there and not answering, on an OpenBot with sign-in. */
+/** What the server says of a person's browser that is there and not answering, on a Principal AI with sign-in. */
 const NOT_ANSWERING =
   "Your browser isn't answering. If it doesn't come back soon, ask an admin for help.";
 
@@ -2549,18 +2549,18 @@ test("while the browser's state is first read, the page draws nothing, so a brow
   expect(opens()).toBe(0);
 });
 
-test("where OpenBot cannot run a browser for the person, the page says so and opens nothing", async () => {
+test("where Principal AI cannot run a browser for the person, the page says so and opens nothing", async () => {
   state = { ...nativeState(), available: false, open: false };
   const view = draw(<BrowserPage />);
   expect(
     await view.findByText(
-      "OpenBot isn't set up to run a browser for you. Ask an admin.",
+      "Principal AI isn't set up to run a browser for you. Ask an admin.",
     ),
   ).toBeTruthy();
   expect(opens()).toBe(0);
 });
 
-test("on hosted OpenBot a new tab takes the focus into its address bar, as Chrome does", async () => {
+test("on hosted Principal AI a new tab takes the focus into its address bar, as Chrome does", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   tabsOpen = true;
@@ -2579,7 +2579,7 @@ test("on hosted OpenBot a new tab takes the focus into its address bar, as Chrom
   );
 });
 
-test("on hosted OpenBot narration the person turned off stays off after a reload, kept on their account", async () => {
+test("on hosted Principal AI narration the person turned off stays off after a reload, kept on their account", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   installChrome();
@@ -2589,7 +2589,7 @@ test("on hosted OpenBot narration the person turned off stays off after a reload
   await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
   await user.click(toggle);
   expect(toggle.getAttribute("aria-checked")).toBe("false");
-  // Kept as the person's own preference, which every browser they open OpenBot in reads, not in this browser alone.
+  // Kept as the person's own preference, which every browser they open Principal AI in reads, not in this browser alone.
   await waitFor(() =>
     expect(preferenceWrites().map((write) => write.body)).toEqual([
       { narration: "off" },
@@ -2622,7 +2622,7 @@ test("where the server says why there is no browser of the person's own, the pag
   // Every Bot shares one computer here, which is no place for a person's browser: a Bot's shell there could read the
   // cookies in its profile (server/src/browser/host.ts).
   const why =
-    "This OpenBot can't open a browser of your own, because its Bots share one computer.";
+    "This Principal AI can't open a browser of your own, because its Bots share one computer.";
   state = { ...screenState(), available: false, open: false, note: why };
   const view = draw(<BrowserPage />);
   expect(await view.findByText(why)).toBeTruthy();
@@ -2676,7 +2676,7 @@ function installRefusingChrome(onDevice: OnDeviceModel = everyLanguage()) {
   return chrome;
 }
 
-test("on hosted OpenBot Clear browser data asks first in one sentence, Cancel does nothing, and Clear shows the browser fresh", async () => {
+test("on hosted Principal AI Clear browser data asks first in one sentence, Cancel does nothing, and Clear shows the browser fresh", async () => {
   state = screenState();
   openAnswer = answerFor("screen");
   const view = draw(<BrowserPage />);

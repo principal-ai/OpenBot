@@ -59,7 +59,7 @@ import {
   useLiveRecording,
 } from "../browser/browser-nav-item";
 import { navigationRender } from "../edition/team-features-dialog";
-import { OpenBotVersion } from "../layout/openbot-version";
+import { PrincipalAIVersion } from "../layout/openbot-version";
 import { Button } from "../ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../ui/empty";
 import { Channel } from "./channel";
@@ -579,7 +579,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <span className="truncate text-sm trackint-tight">
                     {currentUser?.name || currentUser?.email}
                   </span>
-                  <OpenBotVersion className="text-right text-[10px] leading-3 text-muted-foreground" />
+                  <PrincipalAIVersion className="text-right text-[10px] leading-3 text-muted-foreground" />
                 </span>
               </DropdownMenuTrigger>
               <DropdownMenuContent

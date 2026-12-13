@@ -89,7 +89,7 @@ test("startup closes updater pipes while its background services remain live", a
     printf '{"licenseStatus":"valid","mode":"test","agents":{"test":{}}}' ;;
   *"http://localhost:3010/"*)
     [ -f "$TEST_ROOT/app.pid" ] || exit 7
-    printf '<title>OpenBot</title>' ;;
+    printf '<title>Principal AI</title>' ;;
 esac`,
   );
   await executable(

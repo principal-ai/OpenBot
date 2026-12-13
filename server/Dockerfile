@@ -61,7 +61,7 @@ COPY --from=deps /app/server/node_modules server/node_modules
 COPY --from=deps /app/toolkit/node_modules toolkit/node_modules
 # shared files import zod at runtime, and the isolated install resolves it from shared/node_modules
 COPY --from=deps /app/shared/node_modules shared/node_modules
-# The worker's own `node_modules` holds one thing, the link to `@openbot/shared`, and without it the
+# The worker's own `node_modules` holds one thing, the link to `@principal-ai/shared`, and without it the
 # first import in `worker/src/env.ts` fails. The install is isolated: each workspace resolves through
 # the folder beside its own manifest, so the server's copy of that link is no use to the worker.
 COPY --from=deps /app/worker/node_modules worker/node_modules
@@ -100,7 +100,7 @@ ENV OPENBOT_BUILD_VERSION=${OPENBOT_BUILD_VERSION} \
     OPENBOT_BUILD_REPOSITORY=${OPENBOT_BUILD_REPOSITORY} \
     OPENBOT_BUILD_CHANNEL=${OPENBOT_BUILD_CHANNEL}
 
-# Where this server runs, said by the image so no deployment has to. On a single-user OpenBot outside a
+# Where this server runs, said by the image so no deployment has to. On a single-user Principal AI outside a
 # container only callers on this machine are the administrator; in here every caller arrives through
 # the container engine's network, so that rule would refuse everybody. See `singleUserAccess` in
 # server/src/config.ts.

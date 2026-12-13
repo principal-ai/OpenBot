@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { answerMessageId } from "@openbot/shared/handoff-markers";
+import { answerMessageId } from "@principal-ai/shared/handoff-markers";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { ConversationView } from "@/components/channels/conversation-view";

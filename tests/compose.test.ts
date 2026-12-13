@@ -787,7 +787,7 @@ test("starts the shared computer as one person's only when told whose it is", ()
  * (agent-computer's person-access.ts): the edition in `.env` has to reach it, as it reaches the server.
  */
 /**
- * A Recorder in the shared computer is handed the laptop's loopback addresses for OpenBot and a local gateway, which in
+ * A Recorder in the shared computer is handed the laptop's loopback addresses for Principal AI and a local gateway, which in
  * that container are the container: OpenBot Desktop names where each is reached instead, and the computer relays them
  * (agent-computer's loopback-relay.ts). The setting, and the host the gateway's relay names, have to reach it.
  */
@@ -853,13 +853,13 @@ test("sends host.docker.internal where OPENBOT_HOST_GATEWAY says", () => {
 });
 
 /**
- * OpenBot's own server and worker, for an installed OpenBot, and out of a developer's way.
+ * Principal AI's own server and worker, for an installed Principal AI, and out of a developer's way.
  *
  * `scripts/start.sh` runs both on the host, so a plain `docker compose up -d` that also started them
  * would put a second server on port 3001 and a second worker on the routines. The profile is what
  * keeps that from happening; naming the service is still enough to start it.
  */
-test("keeps OpenBot's own server and worker behind a profile", () => {
+test("keeps Principal AI's own server and worker behind a profile", () => {
   const services = composeServices();
 
   for (const name of ["server", "worker"]) {
@@ -886,7 +886,7 @@ test("ships the worker in the server image", () => {
   const dockerfile = serverDockerfile();
 
   expect(dockerfile).toContain("COPY worker/src worker/src");
-  // The isolated install's link to `@openbot/shared`. Without it the worker's first import fails.
+  // The isolated install's link to `@principal-ai/shared`. Without it the worker's first import fails.
   expect(dockerfile).toContain(
     "COPY --from=deps /app/worker/node_modules worker/node_modules",
   );
@@ -913,7 +913,7 @@ test("gives the server container addresses, not the host's loopback", () => {
   for (const [name, value] of Object.entries(environment)) {
     expect(`${name}=${value}`).not.toMatch(/localhost|127\.0\.0\.1|\[::1\]/);
   }
-  // Production refuses `AGENT_COMPUTER_ALLOW_PRIVATE_HOSTS`, which a local OpenBot needs.
+  // Production refuses `AGENT_COMPUTER_ALLOW_PRIVATE_HOSTS`, which a local Principal AI needs.
   expect(environment.NODE_ENV).toBe("");
 });
 

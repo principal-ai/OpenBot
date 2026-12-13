@@ -1,4 +1,4 @@
-import { joinedLearningContainer } from "@openbot/shared/recorder-api";
+import { joinedLearningContainer } from "@principal-ai/shared/recorder-api";
 import {
   IconCircleCheck,
   IconCloudUpload,

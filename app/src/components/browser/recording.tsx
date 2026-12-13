@@ -1,7 +1,7 @@
 import type {
   BrowserApiState,
   LauncherState,
-} from "@openbot/shared/openbot-browser";
+} from "@principal-ai/shared/openbot-browser";
 import {
   IconAlertTriangle,
   IconCircleCheck,
@@ -259,7 +259,7 @@ export function stoppedRecording(
 export type Stopped = NonNullable<ReturnType<typeof stoppedRecording>>;
 
 /** What a recording holds, which the person can go by next time: the browser's own pages (a new tab, its settings)
- * and the sites they leave out are never recorded (@openbot/shared/recorder-disclosure says it in full). */
+ * and the sites they leave out are never recorded (@principal-ai/shared/recorder-disclosure says it in full). */
 const WHAT_IT_RECORDS =
   "The Recorder records the pages you open on websites and what you do there, with what each step saves, AI assistant conversations and your narration, in every tab you use while it records, except sites you leave out.";
 
@@ -278,7 +278,7 @@ function heldIn(stopped: Stopped): string {
 const NOT_SAVED: Record<NonNullable<Stopped["kept"]>, string> = {
   refused: "It's kept in this browser and sent again later.",
   "signed-out":
-    "It's kept in this browser until you connect it to OpenBot again.",
+    "It's kept in this browser until you connect it to Principal AI again.",
 };
 
 /** What the page says once Stop ended a recording, naming it. */
@@ -367,7 +367,7 @@ export function StoppedRow({
   );
 }
 
-/** The same, as a line under the bar above a browser shown in the page (hosted OpenBot). */
+/** The same, as a line under the bar above a browser shown in the page (hosted Principal AI). */
 export function StoppedNotice({ stopped }: { stopped: Stopped }) {
   return (
     <p
@@ -489,7 +489,7 @@ export function RecordingRow({
 }
 
 /**
- * The same controls for the toolbar of a browser shown in the page (hosted OpenBot). Idle, they are one Record button at
+ * The same controls for the toolbar of a browser shown in the page (hosted Principal AI). Idle, they are one Record button at
  * the toolbar's end, where a browser keeps its own actions, and Record opens a small popover with the task's name and
  * `children` (the narration switch), so the toolbar stays one line and never shows a second field beside the address.
  * While recording, the toolbar itself holds the recording's name, its time and actions, `children` and Stop.

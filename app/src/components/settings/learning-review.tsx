@@ -1,7 +1,7 @@
 import type {
   LearningProposal,
   LearningRunSummary,
-} from "@openbot/shared/learning";
+} from "@principal-ai/shared/learning";
 import { IconChevronRight, IconSparkles } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useRef, useState } from "react";

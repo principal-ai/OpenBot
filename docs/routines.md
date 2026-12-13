@@ -102,7 +102,7 @@ else the goal its firing first runs with `run_goal`. Never a goal its instructio
 before 0.3.3 (`goal_by_title`) is read from its instruction, by the goal's id or its whole title in
 quotes. See `routineRunsGoal`.
 
-Its tools are OpenBot's own code, so the server brings the saved list up to date with the running
+Its tools are Principal AI's own code, so the server brings the saved list up to date with the running
 release at every start, before it gives them out: a tool a release renames, rewords or adds reaches an
 existing installation without anybody pressing Refresh. A start where nothing changed writes nothing.
 

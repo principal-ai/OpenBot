@@ -20,7 +20,11 @@ const container = (action: string, projectId = "12") => ({
   command: `learning containers ${action}`,
   status: "success",
   projectId,
-  container: { id: "openbot", projectId: Number(projectId), name: "OpenBot" },
+  container: {
+    id: "openbot",
+    projectId: Number(projectId),
+    name: "Principal AI",
+  },
 });
 const missing = {
   schemaVersion: 1,
@@ -110,7 +114,7 @@ async function fixture(
   };
 }
 
-test("fresh managed setup creates and verifies the selected project's container before configuring OpenBot", async () => {
+test("fresh managed setup creates and verifies the selected project's container before configuring Principal AI", async () => {
   const f = await fixture();
   expect(await setupLearning({ ...f.options, runCli: f.runCli })).toBe(
     "configured",
@@ -125,7 +129,7 @@ test("fresh managed setup creates and verifies the selected project's container 
       "--id",
       "openbot",
       "--name",
-      "OpenBot",
+      "Principal AI",
       "--json",
     ],
   ]);
@@ -259,7 +263,7 @@ test("an existing key without openbot gets it created in the key's own project, 
       "--id",
       "openbot",
       "--name",
-      "OpenBot",
+      "Principal AI",
       "--json",
     ],
   ]);
@@ -327,7 +331,7 @@ test("a CLI login with no project selected creates the container in the key's pr
       "--id",
       "openbot",
       "--name",
-      "OpenBot",
+      "Principal AI",
       "--json",
     ],
   ]);
@@ -655,7 +659,7 @@ test("a partial key provision does not create a container", async () => {
   expect(await readFile(f.envPath, "utf8")).toBe(before);
 });
 
-test("wrong-project or failed container results leave OpenBot unassigned", async () => {
+test("wrong-project or failed container results leave Principal AI unassigned", async () => {
   for (const response of [
     container("create", "99"),
     { status: "error", error: { code: "FORBIDDEN" } },

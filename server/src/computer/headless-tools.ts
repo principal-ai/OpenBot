@@ -1,11 +1,11 @@
 import {
   type HeadlessTool,
   HeadlessToolSuspension,
-} from "@openbot/toolkit/headless-tools";
+} from "@principal-ai/toolkit/headless-tools";
 import {
   SECRET_FIELD_BY_REF,
   withFinishedAt,
-} from "@openbot/shared/computer-control";
+} from "@principal-ai/shared/computer-control";
 import { z } from "zod";
 import { currentApprovalContext } from "../approvals/types";
 import { type AuditStore, recordAuditEvent } from "../audit";
@@ -244,7 +244,7 @@ export function createHeadlessComputerTools(options: {
     ),
     tool(
       "computer_run_command",
-      "Run a bash shell command in your workspace. Pipes and && work; long output is truncated and long commands are stopped. For package installation check id -u first: as root (0), use apt-get directly; otherwise use sudo openbot-apt update && sudo openbot-apt install <package>, which takes package names and nothing else, not sudo apt-get. If installation is refused, say so rather than retrying.",
+      "Run a bash shell command in your workspace. Pipes and && work; long output is truncated and long commands are stopped. For package installation check id -u first: as root (0), use apt-get directly; otherwise use sudo principal-ai-apt update && sudo principal-ai-apt install <package>, which takes package names and nothing else, not sudo apt-get. If installation is refused, say so rather than retrying.",
       z.strictObject({ command: text }),
       async (input, { signal }) => ({
         ok: true,

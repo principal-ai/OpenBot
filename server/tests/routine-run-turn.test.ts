@@ -4,18 +4,18 @@ import { AbstractAgent, EventType } from "@ag-ui/client";
 import {
   HeadlessToolSuspension,
   OPENBOT_WAITING_METADATA,
-} from "@openbot/toolkit/headless-tools";
+} from "@principal-ai/toolkit/headless-tools";
 import {
   DECLINED_BY_PERSON,
   NOT_RUN_WHILE_WAITING,
-} from "@openbot/shared/approval-outcomes";
-import type { TurnAdmission } from "@openbot/toolkit/ports";
+} from "@principal-ai/shared/approval-outcomes";
+import type { TurnAdmission } from "@principal-ai/toolkit/ports";
 import {
   createTurnRunner,
   drawnComponents,
   frameFiring,
   sanitizeSeededHistory,
-} from "@openbot/toolkit/run-turn";
+} from "@principal-ai/toolkit/run-turn";
 import { EMPTY } from "rxjs";
 import { serverTurnAdmission } from "../src/agents/turn-admission";
 import { HEADLESS_COMPONENTS } from "../src/components/headless";

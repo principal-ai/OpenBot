@@ -989,7 +989,7 @@ test("a key app's dialog explains the key and links to the provider's page for i
 
   const guide = await view.findByTestId("key-guide");
   expect(guide.textContent).toContain(
-    "OpenBot connects to Gmail with a key from your Gmail account, not a sign-in.",
+    "Principal AI connects to Gmail with a key from your Gmail account, not a sign-in.",
   );
   expect(guide.textContent).toContain("Connect server");
   const link = view.getByRole("link", { name: /Get a key from Gmail/ });
@@ -1004,21 +1004,21 @@ test("a key app's dialog explains the key and links to the provider's page for i
 /**
  * THE DIALOG SAYS HOW OPENBOT CONNECTS, AND NEVER THAT THE APP HAS NO SIGN-IN.
  *
- * Reported from OpenBot 1.0.2: Connect on Fireflies said "Fireflies doesn't offer a sign-in here",
+ * Reported from Principal AI 1.0.2: Connect on Fireflies said "Fireflies doesn't offer a sign-in here",
  * and Fireflies does offer one, with OAuth, on its own MCP server. Composio publishes only `API_KEY`
- * for it, so the form is right. The row knows only how OpenBot connects, so that is all the
+ * for it, so the form is right. The row knows only how Principal AI connects, so that is all the
  * sentence may say. The field is Fireflies' own, as `server/tests/key-only-apps.test.ts` pins it
  * from Composio's captured answer.
  */
 const FIREFLIES_KEY: BrokerField = {
   name: "generic_api_key",
   label: "API key",
-  help: "Your Fireflies API key — a secret token that lets OpenBot access your meetings and transcripts. Find it at app.fireflies.ai → Integrations → Fireflies API.",
+  help: "Your Fireflies API key — a secret token that lets Principal AI access your meetings and transcripts. Find it at app.fireflies.ai → Integrations → Fireflies API.",
   required: true,
   secret: true,
 };
 
-test("a key app's dialog says OpenBot connects it with a key, not that the app has no sign-in", async () => {
+test("a key app's dialog says Principal AI connects it with a key, not that the app has no sign-in", async () => {
   installDeployment({
     authScheme: "API_KEY",
     composioConfigured: true,
@@ -1033,7 +1033,7 @@ test("a key app's dialog says OpenBot connects it with a key, not that the app h
 
   const guide = await view.findByTestId("key-guide");
   expect(guide.textContent).toContain(
-    "OpenBot connects to Fireflies with a key from your Fireflies account, not a sign-in.",
+    "Principal AI connects to Fireflies with a key from your Fireflies account, not a sign-in.",
   );
   expect(guide.textContent).not.toMatch(/doesn't offer a sign-in/);
   // And the box is still Fireflies' own, so the connect itself is unchanged.

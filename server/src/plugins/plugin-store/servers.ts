@@ -218,7 +218,7 @@ export function serverMethods(context: StoreContext) {
         eventType: "configuration.changed",
         targetType: "mcp_server",
         targetId: resolved.entry.key,
-        // OpenBot adds Routines at its first start, and the personal edition's web search.
+        // Principal AI adds Routines at its first start, and the personal edition's web search.
         ...initiatedBy(input.by),
         payload: {
           actor: input.by,
@@ -318,14 +318,14 @@ export function serverMethods(context: StoreContext) {
       }
 
       /*
-       * Nor the name OpenBot's own memory tools are spelled under. Their refs are `memory/<tool>`,
+       * Nor the name Principal AI's own memory tools are spelled under. Their refs are `memory/<tool>`,
        * so a server at `memory` would list `memory/recall_personal_memory` beside them: two tools
        * one name, and the one an admin typed could be taken for the person's own memory by
        * anything that reads a ref.
        */
       if (input.id === MEMORY_TOOLS_SERVER) {
         throw new CustomServerRefusedError(
-          `${input.id} is the name of OpenBot's own memory tools. Choose another.`,
+          `${input.id} is the name of Principal AI's own memory tools. Choose another.`,
         );
       }
 
@@ -346,7 +346,7 @@ export function serverMethods(context: StoreContext) {
       for (const [screen] of BROKERED_SCREEN_NAMES) {
         if (input.id === screen) {
           throw new CustomServerRefusedError(
-            `${screen} is the name of one of OpenBot's own screens, so a server added there could never be opened. Choose another.`,
+            `${screen} is the name of one of Principal AI's own screens, so a server added there could never be opened. Choose another.`,
           );
         }
       }
@@ -378,7 +378,7 @@ export function serverMethods(context: StoreContext) {
       for (const { idPrefix } of BROKERED_ID_PREFIXES) {
         if (input.id.startsWith(idPrefix)) {
           throw new CustomServerRefusedError(
-            `Names beginning ${idPrefix} are kept for the apps people connect through OpenBot, so ${input.id} can't be used for a server added by URL. Choose another.`,
+            `Names beginning ${idPrefix} are kept for the apps people connect through Principal AI, so ${input.id} can't be used for a server added by URL. Choose another.`,
           );
         }
       }

@@ -1,4 +1,4 @@
-import { currentSkinId, SKIN_IDS } from "@openbot/shared/user-preferences";
+import { currentSkinId, SKIN_IDS } from "@principal-ai/shared/user-preferences";
 import { Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod";
 import type { AppVariables } from "./auth/guards";

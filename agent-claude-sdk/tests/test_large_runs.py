@@ -35,7 +35,7 @@ from claude_agent_sdk import (
 from claude_agent_sdk._internal.transport.subprocess_cli import SubprocessCLITransport
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.adapter import START_FAILED, OpenBotClaudeAgentAdapter
+from src.adapter import START_FAILED, PrincipalAIClaudeAgentAdapter
 from test_tool_continuation import started_with
 
 # Linux `MAX_ARG_STRLEN`: the most bytes one argv string may hold, its NUL included.
@@ -90,8 +90,8 @@ def large_run(names, run="run-1"):
             "context": [
                 {"description": "Generative UI component schema", "value": "s" * 36_573},
                 {"description": "Generative UI guidelines", "value": "g" * 13_198},
-                {"description": "OpenBot personal memory", "value": json.dumps([{"content": "m" * 24_000}])},
-                {"description": "OpenBot learned skills", "value": "LEARNED_SKILLS_MARKER " + "k" * 40_000},
+                {"description": "Principal AI personal memory", "value": json.dumps([{"content": "m" * 24_000}])},
+                {"description": "Principal AI learned skills", "value": "LEARNED_SKILLS_MARKER " + "k" * 40_000},
             ],
             "forwardedProps": {},
         }
@@ -164,7 +164,7 @@ async def events(adapter, input_data):
 )
 def test_a_bot_holding_many_apps_still_starts(started, model_only, per_app):
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(name="large", model_only=model_only)
+        adapter = PrincipalAIClaudeAgentAdapter(name="large", model_only=model_only)
         try:
             names = tool_names(per_app)
             finished = await events(adapter, large_run(names))
@@ -209,7 +209,7 @@ def test_a_bot_that_cannot_start_says_so_in_the_conversation(monkeypatch, model_
     monkeypatch.setattr(claude_agent_sdk, "ClaudeSDKClient", Client)
 
     async def scenario():
-        adapter = OpenBotClaudeAgentAdapter(name="unstartable", model_only=model_only)
+        adapter = PrincipalAIClaudeAgentAdapter(name="unstartable", model_only=model_only)
         try:
             finished = await events(adapter, large_run(tool_names()))
             assert [event.type for event in finished][0] == "RUN_STARTED"

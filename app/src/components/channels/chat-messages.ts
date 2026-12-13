@@ -1,5 +1,5 @@
 import type { ActivityMessage, Message, ToolCall } from "@ag-ui/core";
-import { leftOutOfTranscript } from "@openbot/shared/tool-steps";
+import { leftOutOfTranscript } from "@principal-ai/shared/tool-steps";
 import { classifyAttachment } from "@/lib/channels/attachments";
 
 /**

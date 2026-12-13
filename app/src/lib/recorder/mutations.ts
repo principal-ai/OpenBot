@@ -1,10 +1,10 @@
-import type { ConnectCodeResponse } from "@openbot/shared/recorder-api";
-import { recorderPaths } from "@openbot/shared/recorder-api";
+import type { ConnectCodeResponse } from "@principal-ai/shared/recorder-api";
+import { recorderPaths } from "@principal-ai/shared/recorder-api";
 import {
   RECORDER_PAGE_MESSAGES,
   type RecorderPageMessage,
   type RecorderPageState,
-} from "@openbot/shared/recorder-page";
+} from "@principal-ai/shared/recorder-page";
 import { mutationOptions, type QueryClient } from "@tanstack/react-query";
 import { client } from "@/lib/client";
 import {
@@ -41,8 +41,8 @@ export async function mintRecorderConnectCode(): Promise<ConnectCodeResponse> {
 }
 
 /**
- * Connects the Recorder `id` in this browser to this OpenBot as the signed-in person, as Settings, Browsers does: a code
- * minted here, handed to the Recorder with `openbot.connect`. A trusted OpenBot (the one the organization's policy pins,
+ * Connects the Recorder `id` in this browser to this Principal AI as the signed-in person, as Settings, Browsers does: a code
+ * minted here, handed to the Recorder with `openbot.connect`. A trusted Principal AI (the one the organization's policy pins,
  * or OpenBot Desktop's own address) is connected at once; any other shows the Recorder's Connect page, where the person
  * confirms it (`awaitingConfirmation`). A refusal is thrown in its sentence, which the Browser button says.
  */
@@ -57,7 +57,7 @@ export function connectRecorderHereMutationOptions(queryClient: QueryClient) {
         throw new Error(
           connectRefusalSentence(answer.error, answer.retryAfterMs),
         );
-      // Connected at once (a trusted OpenBot), or waiting on the Recorder's Connect page.
+      // Connected at once (a trusted Principal AI), or waiting on the Recorder's Connect page.
       return {
         awaitingConfirmation:
           answer.connected !== true && answer.awaitingConfirmation === true,
@@ -83,7 +83,7 @@ async function askRecorderHere(
   return answer.state;
 }
 
-/** Record, from OpenBot, in the browser it is open in: the Recorder starts on this tab and follows every tab the person
+/** Record, from Principal AI, in the browser it is open in: the Recorder starts on this tab and follows every tab the person
  * uses. Then the Recorder is asked again, so the red dot and the popover read what it is doing now. */
 /** A recording that starts or stops changes the list of recordings (a new "Still sending" row, a final state). */
 function invalidateRecorderHere(queryClient: QueryClient) {

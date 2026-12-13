@@ -1,7 +1,7 @@
 import {
   type BotBrowserApiState,
   botBrowserApiPaths,
-} from "@openbot/shared/bot-browser";
+} from "@principal-ai/shared/bot-browser";
 import { queryOptions } from "@tanstack/react-query";
 import { BROWSER_POLL_MS } from "@/lib/browser/queries";
 import { client } from "@/lib/client";

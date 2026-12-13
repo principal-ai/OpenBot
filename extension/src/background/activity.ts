@@ -10,9 +10,9 @@
 import {
   type RecorderActivity,
   recorderPaths,
-} from "@openbot/shared/recorder-api";
+} from "@principal-ai/shared/recorder-api";
 import type { RecorderState } from "../protocol/messages";
-import { OpenBotError, openbotJson } from "../shared/openbot-client";
+import { PrincipalAIError, openbotJson } from "../shared/openbot-client";
 
 /** How often a running recording reports, well inside the 90 s after which OpenBot treats a report as stale. */
 export const ACTIVITY_REPORT_MS = 30_000;
@@ -77,12 +77,12 @@ export function createActivityReport(deps: ActivityDeps): ActivityReport {
         signal: AbortSignal.timeout(REPORT_WAIT_MS),
       });
     } catch (error) {
-      if (error instanceof OpenBotError && error.signedOut)
+      if (error instanceof PrincipalAIError && error.signedOut)
         await deps.signedOut(error.body?.reason ?? "revoked", target);
       // OpenBot refusing the report itself (400, or 415 for a body that is not JSON) is the Recorder's own mistake: said
       // in the worker's console, and the next report goes as usual.
       else if (
-        error instanceof OpenBotError &&
+        error instanceof PrincipalAIError &&
         (error.status === 400 || error.status === 415)
       )
         console.error("Recorder: OpenBot refused its activity report", error);

@@ -8,7 +8,7 @@ export function matchesToken(expected: string, offered: string): boolean {
   return difference === 0;
 }
 
-/** The one header accepted from OpenBot's server when it calls a managed Bot. */
+/** The one header accepted from Principal AI's server when it calls a managed Bot. */
 export function hasManagedAgentToken(
   request: Request,
   expected: string,

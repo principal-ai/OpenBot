@@ -110,7 +110,7 @@ describe("runtime capabilities", () => {
     expect((await response.json()).generativeUi).toBe(false);
   });
 
-  // A fork running OpenBot for its own people turns the banner off, and the browser has to hear it.
+  // A fork running Principal AI for its own people turns the banner off, and the browser has to hear it.
   test("reports the self-host banner as off when the deployment opts out", async () => {
     const disabled = createApp(
       loadConfig(testEnvironment({ OPENBOT_SELF_HOST_BANNER: "false" })),

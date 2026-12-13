@@ -308,8 +308,8 @@ type RefusalRoute = "create" | "enable" | "run" | "runs" | "delete";
  *
  * KEYED BY ROUTE, THEN CODE, because the same refusal asks for different things on different
  * screens. Only the create form offers a goal to choose again, and its time zone is the browser's,
- * so a time zone OpenBot doesn't know is set up by asking a Bot instead; the enable switch
- * offers nothing to choose, and there is no edit endpoint, so a routine with a time zone OpenBot
+ * so a time zone Principal AI doesn't know is set up by asking a Bot instead; the enable switch
+ * offers nothing to choose, and there is no edit endpoint, so a routine with a time zone Principal AI
  * doesn't know can only be replaced. A code a route can't raise has no entry there, and an entry
  * missing for a coded refusal falls back to the store's own sentence.
  *
@@ -326,13 +326,13 @@ const PERSON_REFUSALS: Record<
       "That goal is complete, so a routine can't run it. Choose another one.",
     // The time zone is the browser's own, and New routine has nothing to choose it with.
     unknown_timezone:
-      "Your browser's time zone isn't one OpenBot knows. Ask your Bot to set this up instead.",
+      "Your browser's time zone isn't one Principal AI knows. Ask your Bot to set this up instead.",
   },
   enable: {
     goal_complete:
       "Its goal is complete, so this schedule can't be switched on. To do it again, make a new routine.",
     unknown_timezone:
-      "This routine's time zone isn't one OpenBot knows. Ask its Bot to change its schedule.",
+      "This routine's time zone isn't one Principal AI knows. Ask its Bot to change its schedule.",
   },
   run: {},
   runs: {},

@@ -12,7 +12,7 @@ import type {
   PersonalReview,
   RecordingSkills,
   SharingRequest,
-} from "@openbot/shared/learning";
+} from "@principal-ai/shared/learning";
 import { queryOptions } from "@tanstack/react-query";
 import { client } from "@/lib/client";
 

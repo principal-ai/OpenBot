@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import type { TrajectoryGrant } from "@openbot/shared/recorder-api";
-import type { CapturedEvent } from "@openbot/shared/recorder-masking";
+import type { TrajectoryGrant } from "@principal-ai/shared/recorder-api";
+import type { CapturedEvent } from "@principal-ai/shared/recorder-masking";
 import { IDBKeyRange as FakeIDBKeyRange, IDBFactory } from "fake-indexeddb";
 import {
   currentConnection,
@@ -40,12 +40,12 @@ test("with no policy the Recorder is unpinned and unrestricted", async () => {
 });
 
 test("a valid OpenBot address is read as its origin", async () => {
-  fake.storage.setManaged({ OpenBotUrl: "https://openbot.example.test" });
+  fake.storage.setManaged({ PrincipalAIUrl: "https://openbot.example.test" });
   expect((await readPolicy()).openbotUrl).toBe("https://openbot.example.test");
 });
 
 test("an http address that is not loopback is invalid and the bad string is never returned", async () => {
-  fake.storage.setManaged({ OpenBotUrl: "http://openbot.example.test" });
+  fake.storage.setManaged({ PrincipalAIUrl: "http://openbot.example.test" });
   const policy = await readPolicy();
   expect(policy).toEqual({
     openbotUrl: null,
@@ -70,9 +70,9 @@ test("the managed schema keeps to what Chrome loads: an object root, and exactly
   expect(schema.additionalProperties).toBeUndefined();
   expect(Object.keys(schema.properties).sort()).toEqual([
     "AllowedIntelligenceUrls",
-    "OpenBotUrl",
+    "PrincipalAIUrl",
   ]);
-  expect(schema.properties.OpenBotUrl?.type).toBe("string");
+  expect(schema.properties.PrincipalAIUrl?.type).toBe("string");
   expect(schema.properties.AllowedIntelligenceUrls?.type).toBe("array");
   for (const property of Object.values(schema.properties))
     expect(property.description).toContain("chrome://policy");
@@ -80,7 +80,7 @@ test("the managed schema keeps to what Chrome loads: an object root, and exactly
 
 test("an empty or non-string OpenBot address is invalid", async () => {
   for (const value of ["", "   ", 7, "https://x.test/path"]) {
-    fake.storage.setManaged({ OpenBotUrl: value });
+    fake.storage.setManaged({ PrincipalAIUrl: value });
     expect(await readPolicy()).toMatchObject({
       openbotUrl: null,
       openbotUrlInvalid: true,
@@ -204,12 +204,12 @@ test("onPolicyChanged reports the new policy on a managed change, ignores other 
   const seen: RecorderPolicy[] = [];
   const stop = onPolicyChanged((policy) => seen.push(policy));
   await chrome.storage.local.set({
-    OpenBotUrl: "https://ignored.example.test",
+    PrincipalAIUrl: "https://ignored.example.test",
   });
   await new Promise((resolve) => setTimeout(resolve, 10));
   expect(seen).toEqual([]);
 
-  fake.storage.setManaged({ OpenBotUrl: "https://openbot.example.test" });
+  fake.storage.setManaged({ PrincipalAIUrl: "https://openbot.example.test" });
   await new Promise((resolve) => setTimeout(resolve, 10));
   expect(seen).toEqual([
     {
@@ -220,13 +220,13 @@ test("onPolicyChanged reports the new policy on a managed change, ignores other 
   ]);
 
   stop();
-  fake.storage.setManaged({ OpenBotUrl: "https://other.example.test" });
+  fake.storage.setManaged({ PrincipalAIUrl: "https://other.example.test" });
   await new Promise((resolve) => setTimeout(resolve, 10));
   expect(seen).toHaveLength(1);
 });
 
 test("a policy pinning another address refuses a connect from elsewhere through handleExternalConnect", async () => {
-  fake.storage.setManaged({ OpenBotUrl: "https://pinned.example.test" });
+  fake.storage.setManaged({ PrincipalAIUrl: "https://pinned.example.test" });
   const opened: string[] = [];
   const answer = await handleExternalConnect(
     { type: "openbot.connect", code: "obc_a" },
@@ -244,7 +244,7 @@ test("a policy pinning another address refuses a connect from elsewhere through 
 });
 
 test("an invalid policy refuses every connect with policy-invalid", async () => {
-  fake.storage.setManaged({ OpenBotUrl: "http://openbot.example.test" });
+  fake.storage.setManaged({ PrincipalAIUrl: "http://openbot.example.test" });
   expect(
     await handleExternalConnect(
       { type: "openbot.connect", code: "obc_a" },
@@ -273,7 +273,7 @@ test("a policy change to another origin forgets the stored connection and says t
   await settle();
   expect(await currentConnection()).not.toBeNull();
 
-  fake.storage.setManaged({ OpenBotUrl: "https://moved.example.test" });
+  fake.storage.setManaged({ PrincipalAIUrl: "https://moved.example.test" });
   await settle();
   expect(await currentConnection()).toBeNull();
   expect(await readLocal("notice")).toMatchObject({
@@ -284,7 +284,7 @@ test("a policy change to another origin forgets the stored connection and says t
 
 test("a policy that pinned another origin while the browser was closed is reconciled at start", async () => {
   await storeConnection("https://openbot.example.test");
-  fake.storage.setManaged({ OpenBotUrl: "https://moved.example.test" });
+  fake.storage.setManaged({ PrincipalAIUrl: "https://moved.example.test" });
   installConnection({ readPolicy });
   await settle();
   expect(await currentConnection()).toBeNull();
@@ -297,12 +297,12 @@ test("a policy that pinned another origin while the browser was closed is reconc
 test("an invalid policy forgets the connection with an empty origin, and a matching policy keeps it", async () => {
   await storeConnection("https://openbot.example.test");
   installConnection({ readPolicy });
-  fake.storage.setManaged({ OpenBotUrl: "https://openbot.example.test" });
+  fake.storage.setManaged({ PrincipalAIUrl: "https://openbot.example.test" });
   await settle();
   expect(await currentConnection()).not.toBeNull();
   expect(await readLocal("notice")).toBeUndefined();
 
-  fake.storage.setManaged({ OpenBotUrl: "http://openbot.example.test" });
+  fake.storage.setManaged({ PrincipalAIUrl: "http://openbot.example.test" });
   await settle();
   expect(await currentConnection()).toBeNull();
   expect(await readLocal("notice")).toMatchObject({

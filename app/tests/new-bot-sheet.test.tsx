@@ -260,14 +260,14 @@ test("Create fills in what was left blank, then hands over", async () => {
 
   expect(await view.findByText("Expense Review is ready")).toBeTruthy();
   expect(creates).toHaveLength(1);
-  // Its subtitle says what runs it: OpenBot itself.
+  // Its subtitle says what runs it: Principal AI itself.
   expect(creates[0]).toMatchObject({
     name: "Expense Review",
-    title: "Powered by OpenBot",
+    title: "Powered by Principal AI",
     visibility: "private",
     endpoint: "",
   });
-  // It runs on OpenBot, which the server knows without being told.
+  // It runs on Principal AI, which the server knows without being told.
   expect(creates[0]).not.toHaveProperty("harness");
   // For a Bot that runs here this is its system prompt, so it has to be something it can act on.
   expect(String(creates[0]?.roleDescription)).toStartWith(
@@ -480,15 +480,15 @@ test("personal Bot creation hides team visibility and isolation controls and lin
   await view.findByLabelText("Name");
   expect(view.queryByText("Who can see it")).toBeNull();
   expect(view.queryByRole("checkbox", { name: "Isolated" })).toBeNull();
-  // It opens the OpenBot for Business dialog over the sheet, never the website.
+  // It opens the Principal AI for Business dialog over the sheet, never the website.
   expect(
     view.queryByRole("link", {
-      name: "Give each Bot its own computer with OpenBot for Business.",
+      name: "Give each Bot its own computer with Principal AI for Business.",
     }),
   ).toBeNull();
   expect(
     view.getByRole("button", {
-      name: "Give each Bot its own computer with OpenBot for Business.",
+      name: "Give each Bot its own computer with Principal AI for Business.",
     }),
   ).toBeTruthy();
   const user = userEvent.setup({ document: view.baseElement.ownerDocument });

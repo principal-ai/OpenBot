@@ -1,4 +1,4 @@
-import type { HeadlessWaiting } from "@openbot/toolkit/headless-tools";
+import type { HeadlessWaiting } from "@principal-ai/toolkit/headless-tools";
 import { z } from "zod";
 
 export const responsibilitySources = [
@@ -169,7 +169,7 @@ export type ResponsibilityContinuation = {
  * event wakes it (a subscription or an enabled trigger). A goal made `endsWhenMet` never repeats,
  * whatever runs it or wakes it, so its runs may complete it.
  *
- * FOUND ON WINDOWS: asked to "check the latest OpenBot release every morning and tell me what
+ * FOUND ON WINDOWS: asked to "check the latest Principal AI release every morning and tell me what
  * changed, and run it now", a Bot made a goal and a daily routine that runs it. The goal's first run
  * met its success criteria, as every run of it would, and completed the goal. The next morning's
  * routine would have found nothing to run. A goal that repeats is ended by the person, never by one

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { DECLINED_BY_PERSON } from "@openbot/shared/approval-outcomes";
+import { DECLINED_BY_PERSON } from "@principal-ai/shared/approval-outcomes";
 import {
   AbstractAgent,
   type BaseEvent,

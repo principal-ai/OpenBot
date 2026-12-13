@@ -20,7 +20,7 @@ import {
 import {
   answerOpenBotPage,
   isOpenBotPageMessage,
-  type OpenBotPageControls,
+  type PrincipalAIPageControls,
 } from "./openbot-page";
 
 export type RouterHandlers = {
@@ -37,7 +37,7 @@ export type RouterHandlers = {
 };
 
 type RouterDeps = RouterHandlers &
-  OpenBotPageControls & {
+  PrincipalAIPageControls & {
     connected(): Promise<void>;
     disconnected(): Promise<void>;
     /** The recording controller's, for a connection an approved Connect (or OpenBot Desktop's connect) replaces. */

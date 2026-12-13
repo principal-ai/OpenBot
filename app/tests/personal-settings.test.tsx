@@ -313,10 +313,10 @@ describe("the Computer page", () => {
     });
     const browsers = view.getByRole("heading", { name: "Your Bots' browsers" })
       .parentElement?.parentElement as HTMLElement;
-    await within(browsers).findByText("Your OpenBot browser");
+    await within(browsers).findByText("Your Principal AI browser");
     expect(browsers.textContent).not.toContain("A Bot no longer here");
 
-    const own = browserRow(view, "Your OpenBot browser");
+    const own = browserRow(view, "Your Principal AI browser");
     expect(own.textContent).toContain("You record in it with Teach a Bot.");
     expect(
       within(own).getByRole("button", { name: "Stop browser" }),
@@ -333,23 +333,23 @@ describe("the Computer page", () => {
     const text = view.container.textContent ?? "";
     expect(text).not.toContain("closes a Bot's browser");
     expect(text).toContain(
-      "Clear browser data does the same for your OpenBot browser.",
+      "Clear browser data does the same for your Principal AI browser.",
     );
   });
 
-  test("in the personal edition says a stopped OpenBot browser opens when you record", async () => {
+  test("in the personal edition says a stopped Principal AI browser opens when you record", async () => {
     const view = await renderPage("personal", hostAccess, {
       ...fleet,
       computers: [{ ...teachBrowser, running: false, startedAt: null }],
     });
-    const own = browserRow(view, "Your OpenBot browser");
+    const own = browserRow(view, "Your Principal AI browser");
     expect(own.textContent).toContain(
       "No browser running. It opens when you record with Teach a Bot.",
     );
     expect(own.textContent).not.toContain("when the Bot next needs it");
   });
 
-  test("in the team edition names whose OpenBot browser it is, never a Bot that is gone", async () => {
+  test("in the team edition names whose Principal AI browser it is, never a Bot that is gone", async () => {
     const view = await renderPage("team", hostAccess, {
       isolation: "per-person",
       computers: [
@@ -364,15 +364,15 @@ describe("the Computer page", () => {
         },
       ],
     });
-    const ada = browserRow(view, "Ada's OpenBot browser");
+    const ada = browserRow(view, "Ada's Principal AI browser");
     expect(ada.textContent).toContain("Their own browser for Teach a Bot");
     expect(ada.textContent).not.toContain("Isolated");
-    expect(view.getByText("A person's OpenBot browser")).toBeTruthy();
+    expect(view.getByText("A person's Principal AI browser")).toBeTruthy();
     expect(view.container.textContent).not.toContain("A Bot no longer here");
 
     within(ada).getByRole("button", { name: "Reset" }).click();
     const dialog = await view.findByRole("dialog");
-    expect(dialog.textContent).toContain("Reset Ada's OpenBot browser?");
+    expect(dialog.textContent).toContain("Reset Ada's Principal AI browser?");
     expect(dialog.textContent).toContain(
       "The person is signed out of every site they signed in to in it.",
     );
@@ -408,7 +408,7 @@ describe("the Computer page", () => {
   }
 
   // OpenBot Desktop gives its server a host, and the personal edition allows it, so a Bot's row
-  // offers the picker. It answered "isn't part of OpenBot Personal".
+  // offers the picker. It answered "isn't part of Principal AI Personal".
   test("in OpenBot Desktop offers each Bot a folder", async () => {
     const view = await renderPage("personal", {
       ...hostAccess,

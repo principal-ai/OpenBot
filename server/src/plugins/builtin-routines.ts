@@ -1,5 +1,5 @@
-import { runTimeZone } from "@openbot/shared/person-time-zone";
-import { currentApprovalContext } from "@openbot/toolkit/continuation";
+import { runTimeZone } from "@principal-ai/shared/person-time-zone";
+import { currentApprovalContext } from "@principal-ai/toolkit/continuation";
 import { cutAtCodeUnits } from "../channels/text";
 import { appsPage } from "../edition";
 import {
@@ -141,13 +141,13 @@ const TOOLS: readonly McpTool[] = Object.freeze([
       "and pass the id they choose.",
       "",
       'When the person gives the routine a name ("call it Morning briefing", "a daily routine called Inbox',
-      'sweep"), pass that name as `title`, in their words. The Routines page and your own page in OpenBot',
+      'sweep"), pass that name as `title`, in their words. The Routines page and your own page in Principal AI',
       "show the routine by it. Pass a title only when the person named the routine, and never make one up.",
       "Without one, a routine that runs one of your goals carries that goal's title, and any other is",
       "named by its instruction.",
       "",
       "To run one of your goals on a schedule, pass the goal's id, from `create_goal` or `list_goals`, as",
-      '`goalId`, and write the `instruction` as running it (`Run the goal "Track OpenBot releases"`). The',
+      '`goalId`, and write the `instruction` as running it (`Run the goal "Track Principal AI releases"`). The',
       "routine is then the goal's: the goal repeats, so none of its runs completes it, and the Bot's page lists",
       "the two together. Leave `title` out unless the person named the routine.",
       "",

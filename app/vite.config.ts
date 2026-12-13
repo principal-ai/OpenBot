@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
-import { listenPort } from "@openbot/shared/listen-port";
-import { appListenHosts, isLoopbackHost } from "@openbot/shared/this-machine";
+import { listenPort } from "@principal-ai/shared/listen-port";
+import {
+  appListenHosts,
+  isLoopbackHost,
+} from "@principal-ai/shared/this-machine";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -102,7 +105,7 @@ export function thisMachineOnly(
     response.statusCode = 403;
     response.setHeader("content-type", "text/plain; charset=utf-8");
     response.end(
-      "This OpenBot only answers on the computer it runs on. Open it there.",
+      "This Principal AI only answers on the computer it runs on. Open it there.",
     );
   };
   return {

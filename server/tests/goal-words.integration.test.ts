@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { buildResponsibilityTurn } from "@openbot/shared/responsibility-turn";
-import { readToolName } from "@openbot/shared/tool-name";
+import { buildResponsibilityTurn } from "@principal-ai/shared/responsibility-turn";
+import { readToolName } from "@principal-ai/shared/tool-name";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { createDatabase } from "../src/db/client";

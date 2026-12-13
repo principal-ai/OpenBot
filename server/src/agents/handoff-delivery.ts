@@ -17,15 +17,18 @@ import {
   EventType,
   type RunAgentInput,
 } from "@ag-ui/client";
-import { answeredBy, answerMessageId } from "@openbot/shared/handoff-markers";
-import { THREAD_LOCK_TTL_SECONDS } from "@openbot/toolkit/copilotkit/thread-lock";
-import { keepLease } from "@openbot/toolkit/lease";
-import type { ThreadLock, TurnAdmission } from "@openbot/toolkit/ports";
+import {
+  answeredBy,
+  answerMessageId,
+} from "@principal-ai/shared/handoff-markers";
+import { THREAD_LOCK_TTL_SECONDS } from "@principal-ai/toolkit/copilotkit/thread-lock";
+import { keepLease } from "@principal-ai/toolkit/lease";
+import type { ThreadLock, TurnAdmission } from "@principal-ai/toolkit/ports";
 import {
   observeDetachedRun,
   type PlatformRun,
   type StopRecorder,
-} from "@openbot/toolkit/run-stop";
+} from "@principal-ai/toolkit/run-stop";
 import { from, type Observable } from "rxjs";
 import type { AuditInitiator } from "../audit";
 import type { HandoffDelivery, HandoffWork } from "./handoff-runner";

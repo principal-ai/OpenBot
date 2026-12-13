@@ -44,7 +44,7 @@ export function connectedAppDescription(
 }
 
 /**
- * Apps that signed in to OpenBot, such as Claude, and what each may reach. Ending one stops it at
+ * Apps that signed in to Principal AI, such as Claude, and what each may reach. Ending one stops it at
  * once: its tokens end and it cannot refresh. Hidden while there are none.
  */
 export function ConnectedApps() {

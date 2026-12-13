@@ -6,8 +6,8 @@ import {
   type RunAgentInput,
 } from "@ag-ui/client";
 import { ɵGLOBAL_STORE } from "@copilotkit/runtime/v2";
-import type { TurnAdmission } from "@openbot/toolkit/ports";
-import { createTurnRunner } from "@openbot/toolkit/run-turn";
+import type { TurnAdmission } from "@principal-ai/toolkit/ports";
+import { createTurnRunner } from "@principal-ai/toolkit/run-turn";
 import { Observable } from "rxjs";
 import { serverTurnAdmission } from "../src/agents/turn-admission";
 import { createLocalIntelligence } from "../src/sse-local-intelligence";

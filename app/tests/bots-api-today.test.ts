@@ -59,7 +59,7 @@ function profile(overrides: Partial<AgentProfile> & { id: string }) {
 /** Today's routes, on a store holding three kinds of Bot, answering the app's fetch. */
 function today() {
   const rows: AgentProfile[] = [
-    // One that comes with OpenBot, running inside it, isolated though this deployment can't.
+    // One that comes with Principal AI, running inside it, isolated though this deployment can't.
     profile({
       id: "general-assistant",
       name: "General Assistant",
@@ -68,7 +68,7 @@ function today() {
       systemOwned: true,
       endpoint: null,
       isolated: true,
-      framework: "OpenBot",
+      framework: "Principal AI",
     }),
     // A person's own, at its own address behind a key, with a callback credential.
     profile({

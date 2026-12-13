@@ -122,7 +122,7 @@ export function connectionMethods(context: StoreContext) {
 
       const { entry, row } = await requireServer(serverId);
       /*
-       * A server added by URL that signs people in registers OpenBot at the registration endpoint its
+       * A server added by URL that signs people in registers Principal AI at the registration endpoint its
        * own authorization server published, through the MCP SDK (`remote-oauth.ts`). Its refusal is a
        * sentence for the person pressing Connect, so it is thrown rather than flattened to null.
        */
@@ -1937,7 +1937,7 @@ export function connectionMethods(context: StoreContext) {
           outcome: "unreachable",
           probe: null,
           attempted: candidate.name,
-          sentence: `OpenBot can't check this kind of connection yet. Nothing was asked about it, so nothing is recorded about it.`,
+          sentence: `Principal AI can't check this kind of connection yet. Nothing was asked about it, so nothing is recorded about it.`,
         };
       }
 

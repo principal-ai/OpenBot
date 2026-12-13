@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { AuditInitiator } from "../audit";
 import { type AuditStore, recordAuditEvent } from "../audit";
 import { createRoleRepository } from "../auth/guards";
-import type { OpenBotRole } from "../auth/roles";
+import type { PrincipalAIRole } from "../auth/roles";
 import type { Database } from "../db/client";
 import {
   agentProfiles,
@@ -537,7 +537,7 @@ export function createSharedUseStore(
       .limit(1);
     const held = await roles
       .rolesForUser(actorId)
-      .catch((): OpenBotRole[] => []);
+      .catch((): PrincipalAIRole[] => []);
     return {
       actorId,
       isAdmin: held.includes("admin"),

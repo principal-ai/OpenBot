@@ -1,4 +1,4 @@
-import type { DrawnComponent } from "@openbot/toolkit/run-turn";
+import type { DrawnComponent } from "@principal-ai/toolkit/run-turn";
 import {
   resolveUpdateRoute,
   type UpdateRoute,
@@ -607,7 +607,7 @@ export function createDeliveryRouter(deps: {
         const [title, body] =
           row.kind === "attention"
             ? headedText(row.text)
-            : ["OpenBot", row.text];
+            : ["Principal AI", row.text];
         result = await deps.providers.push.send({
           token: device.token,
           title,

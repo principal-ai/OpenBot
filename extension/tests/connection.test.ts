@@ -1465,7 +1465,7 @@ test("a policy that moves the Recorder away tells the recording controller, then
   });
   await settle();
   policy = { ...policy, openbotUrl: "https://moved.example.test" };
-  fake.storage.setManaged({ OpenBotUrl: "https://moved.example.test" });
+  fake.storage.setManaged({ PrincipalAIUrl: "https://moved.example.test" });
   await settle();
   expect(await currentConnection()).toBeNull();
   expect(lost).toEqual([

@@ -42,7 +42,7 @@ import { type ModelCall, measureCalls } from "./measured-calls";
 import { oneMessagePerStep } from "./step-messages";
 
 /**
- * The CopilotKit agents OpenBot runs its Bots as: a built-in Bot that will not send a broken
+ * The CopilotKit agents Principal AI runs its Bots as: a built-in Bot that will not send a broken
  * conversation, one whose tools are chosen when its run starts, a remote Bot that survives being
  * cloned, a Bot that is no longer there, and the platform client with its expected answers kept quiet.
  *

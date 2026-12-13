@@ -470,7 +470,7 @@ export type BotRecorder = {
 type HeldRecorder = BotRecorder & { session: CDPSession };
 
 /** A Bot's running browser, for the bar a person holding its wheel works (`bot-browser-host.ts`). */
-export type OpenBotBrowser = {
+export type PrincipalAIBrowser = {
   context: BrowserContext;
   /** Absent where this computer has no Recorder, or runs Bots in local Chrome. */
   recorder?: BotRecorder;
@@ -555,7 +555,7 @@ export function createProfiles(
       recorder?: BotRecorder;
       /** Whether a page is one of the Bot's own, rather than one of the Recorder's. */
       own(page: Page): boolean;
-      /** Put a page in front, and keep it there (see `OpenBotBrowser.activate`). */
+      /** Put a page in front, and keep it there (see `PrincipalAIBrowser.activate`). */
       pin(page: Page): void;
       session(): Promise<CDPSession>;
       fitWindows(): Promise<void>;
@@ -960,7 +960,7 @@ export function createProfiles(
       dir,
       runtime,
       recorder: open.recorder,
-      // A hosted browser runs on OpenBot's network, so it goes through the egress filter like any
+      // A hosted browser runs on Principal AI's network, so it goes through the egress filter like any
       // other browser here. A native window is the person's own browser on their own machine, and
       // reaches the network the way their everyday browser does.
       proxy: window === "screen" ? egressFor(botId, process.env) : null,
@@ -1519,7 +1519,7 @@ export function createProfiles(
      * A Bot's browser when it is running, for the bar. Never starts it, and does not count as a use: the app reads the
      * bar's state while the Bot's screen is open, and that alone must not keep an idle browser from being closed.
      */
-    bot(botId: string): OpenBotBrowser | undefined {
+    bot(botId: string): PrincipalAIBrowser | undefined {
       const running = live.get(botId);
       const bot = running?.bot;
       if (!running || !bot) return undefined;

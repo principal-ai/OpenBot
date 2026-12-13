@@ -2,7 +2,7 @@ import {
   DOESNT_UPDATE_ITSELF,
   type UpdateReadiness,
   updateOffered,
-} from "@openbot/shared/desktop-updates";
+} from "@principal-ai/shared/desktop-updates";
 import {
   IconBox,
   IconCpu,
@@ -90,7 +90,7 @@ export function ThisComputerSections() {
   const isMeasured = measured.data !== undefined;
   return (
     <>
-      <OpenBotSection measured={isMeasured} status={data} />
+      <PrincipalAISection measured={isMeasured} status={data} />
       {data.intelligenceStack && (
         <IntelligenceSection
           measured={isMeasured}
@@ -103,7 +103,7 @@ export function ThisComputerSections() {
   );
 }
 
-function OpenBotSection({
+function PrincipalAISection({
   measured,
   status,
 }: {

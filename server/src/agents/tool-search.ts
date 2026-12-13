@@ -1,11 +1,11 @@
 import type { BuiltInAgentClassicConfig } from "@copilotkit/runtime/v2";
-import { MODEL_TOOL_LIMIT } from "@openbot/shared/model-tool-limit";
+import { MODEL_TOOL_LIMIT } from "@principal-ai/shared/model-tool-limit";
 import {
   SEARCH_TOOLS,
   TOOLS_FOUND_LINE,
   toolsFound,
-} from "@openbot/shared/tool-search";
-import type { GrantedTool } from "@openbot/toolkit/granted-tool";
+} from "@principal-ai/shared/tool-search";
+import type { GrantedTool } from "@principal-ai/toolkit/granted-tool";
 import { z } from "zod";
 import { researchRoleFor } from "../plugins/catalogue";
 import { isAlwaysOn } from "../plugins/personal-defaults";
@@ -139,7 +139,7 @@ export function planToolSearch(
 }
 
 /**
- * Whether a tool is one a Bot needs on every step: anything OpenBot gives it itself, Routines, and
+ * Whether a tool is one a Bot needs on every step: anything Principal AI gives it itself, Routines, and
  * the tools that search and read the web. Only an app's other tools can wait, or be left out.
  */
 function staysInFront(tool: GrantedTool): boolean {
@@ -156,7 +156,7 @@ function staysInFront(tool: GrantedTool): boolean {
  * A Bot at another endpoint (the harness OpenBot Desktop installs, or one somebody runs) cannot wait
  * behind a search the way a built-in one does: whatever it is sent reaches its model in one request,
  * and a provider refuses a request past its count. FOUND ON WINDOWS: the starter Bot on LangGraph,
- * with an OpenAI key and no app turned on, was sent 92 tools of OpenBot's and 43 of the browser's,
+ * with an OpenAI key and no app turned on, was sent 92 tools of Principal AI's and 43 of the browser's,
  * and OpenAI refused all 135 ("array too long ... maximum length 128"), so it could not answer
  * anything. With a 64-action app on, it was 202.
  *

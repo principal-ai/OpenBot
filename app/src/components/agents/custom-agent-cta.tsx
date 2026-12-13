@@ -1,4 +1,4 @@
-import { WEB_HARNESSES } from "@openbot/shared/harnesses";
+import { WEB_HARNESSES } from "@principal-ai/shared/harnesses";
 import { IconChevronRight } from "@tabler/icons-react";
 import { HarnessMark } from "@/components/agents/harness-mark";
 import { cn } from "@/lib/utils";

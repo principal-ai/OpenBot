@@ -3,7 +3,7 @@
  *
  * It is a thin front on the conversation routes (`/api/delivery/conversations`), called with an API
  * token the person made for the Bots they want reached (delivery/api-tokens.ts). Run it where the
- * calling agent runs, not on the OpenBot server:
+ * calling agent runs, not on the Principal AI server:
  *
  *     OPENBOT_URL=https://openbot.example OPENBOT_TOKEN=obt_... bun server/scripts/bot-chat-mcp.ts
  *
@@ -62,7 +62,7 @@ if (import.meta.main) {
   const token = process.env.OPENBOT_TOKEN?.trim();
   if (!url || !token) {
     console.error(
-      "Set OPENBOT_URL to the OpenBot address and OPENBOT_TOKEN to an API token.",
+      "Set OPENBOT_URL to the Principal AI address and OPENBOT_TOKEN to an API token.",
     );
     process.exit(1);
   }

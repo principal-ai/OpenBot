@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { FIRING_FRAME, frameFiring } from "@openbot/shared/routine-firing";
+import { FIRING_FRAME, frameFiring } from "@principal-ai/shared/routine-firing";
 import { eq, sql } from "drizzle-orm";
 import postgres from "postgres";
 import {

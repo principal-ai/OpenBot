@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { connectAppRefusal } from "@openbot/shared/connect-prompt";
+import { connectAppRefusal } from "@principal-ai/shared/connect-prompt";
 import { and, eq, inArray } from "drizzle-orm";
 import { createBotReset } from "../src/agents/lifecycle-reset";
 import { createAuditStore } from "../src/audit";

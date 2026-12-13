@@ -3,18 +3,18 @@
  * for durable threads and memory. Configuration the product cannot function without belongs at the
  * boot boundary.
  */
-import { intelligenceApiKey } from "@openbot/shared/intelligence-key";
+import { intelligenceApiKey } from "@principal-ai/shared/intelligence-key";
 import {
   isLearningContainerId,
   type LearningTarget,
-} from "@openbot/shared/learning";
-import { listenPort } from "@openbot/shared/listen-port";
-import { BROWSER_URL_ENV } from "@openbot/shared/openbot-browser";
+} from "@principal-ai/shared/learning";
+import { listenPort } from "@principal-ai/shared/listen-port";
+import { BROWSER_URL_ENV } from "@principal-ai/shared/openbot-browser";
 import {
   addressesBeyondThisMachine,
   deploymentAddresses,
   isLoopbackHost,
-} from "@openbot/shared/this-machine";
+} from "@principal-ai/shared/this-machine";
 import { singleUserEnabled } from "./auth/dev-actor";
 import { normalizeDomain } from "./auth/email-domain";
 import { organizationAuthority } from "./auth/organization";
@@ -157,13 +157,13 @@ export type AuthConfig = {
    * account including personal ones, `organizations` any work or school account anywhere, and a GUID
    * admits one directory. A deployment that wants only its own company needs the GUID.
    *
-   * `apiScope` is OpenBot's own API in Entra, as a scope: what a person's app asks for a token to
-   * OpenBot with, and what OpenBot asks for from a person's stored sign-in before exchanging it on
+   * `apiScope` is Principal AI's own API in Entra, as a scope: what a person's app asks for a token to
+   * Principal AI with, and what Principal AI asks for from a person's stored sign-in before exchanging it on
    * their behalf (`auth/entra.ts`). `api://<client id>/.default` unless MICROSOFT_OAUTH_API_SCOPE says
    * otherwise.
    *
-   * `allowedClients` is which apps may call OpenBot with a person's token, by application (client)
-   * id, lower-cased: a token's `azp` must be one of them. Entra issues a token for OpenBot's API to
+   * `allowedClients` is which apps may call Principal AI with a person's token, by application (client)
+   * id, lower-cased: a token's `azp` must be one of them. Entra issues a token for Principal AI's API to
    * any app a person or an admin consents to, so the token alone does not say the app is one this
    * company meant. Empty, from MICROSOFT_OAUTH_ALLOWED_CLIENTS unset, no app's token is taken.
    */
@@ -244,14 +244,14 @@ export type SingleUserAccess = {
 
 export type DeploymentConfig = {
   /**
-   * Browser extension ids OpenBot trusts as the Recorder besides its own fixed id, for a fork or a
+   * Browser extension ids Principal AI trusts as the Recorder besides its own fixed id, for a fork or a
    * build signed with another key. From OPENBOT_RECORDER_EXTRA_EXTENSION_IDS, never from NODE_ENV.
    */
   recorder: { extraExtensionIds: string[] };
   /** Optional environment default. A saved Admin setting takes precedence. */
   learning?: LearningTarget;
   /**
-   * Whether OpenBot assigns the Intelligence project's `openbot` Learning container as the default
+   * Whether Principal AI assigns the Intelligence project's `openbot` Learning container as the default
    * when nobody has chosen one (learning/auto-assign.ts). On unless OPENBOT_LEARNING_AUTO_ASSIGN is
    * "false" or "0". A container CPK_INTELLIGENCE_LEARNING_CONTAINER_ID names stands it aside once
    * Intelligence confirms it has that container; one it does not have is ignored, and this assigns
@@ -270,7 +270,7 @@ export type DeploymentConfig = {
    */
   learningSetup?: { serviceToken: string; projectId: string };
   /**
-   * Memory sources and background research OpenBot switches on for each person (memory/defaults.ts).
+   * Memory sources and background research Principal AI switches on for each person (memory/defaults.ts).
    * Both on unless OPENBOT_MEMORY_SOURCE_DEFAULTS or OPENBOT_PROACTIVE_DEFAULTS is "false" or "0".
    * Switching either off stops new defaults and leaves every existing row as it is.
    */
@@ -319,7 +319,7 @@ export type DeploymentConfig = {
    */
   deploymentId: string | undefined;
   /**
-   * The OpenBot release this server runs, such as `v0.3.1`, from OPENBOT_BUILD_VERSION: release CI
+   * The Principal AI release this server runs, such as `v0.3.1`, from OPENBOT_BUILD_VERSION: release CI
    * bakes it into the image, and OpenBot Desktop sets it from the release it installed. Absent in
    * development and in a local image build.
    */
@@ -408,7 +408,7 @@ export type DeploymentConfig = {
     google?: { clientId: string; clientSecret: string };
   };
   auth?: AuthConfig;
-  /** Customer OpenBot authority for employee desktop sessions, separate from Intelligence. */
+  /** Customer Principal AI authority for employee desktop sessions, separate from Intelligence. */
   organizationAuthUrl?: string;
   /**
    * Admit everybody as one fixed administrator instead of requiring sign-in.
@@ -436,7 +436,7 @@ export type DeploymentConfig = {
   browserOrigins: string[];
   /** Which product this is. `personal` requires single-user mode and the one shared computer. */
   edition: Edition;
-  /** Names OpenBot on the analytics the runtime already sends. Off with OPENBOT_ACCESSIBILITY_DISABLED. */
+  /** Names Principal AI on the analytics the runtime already sends. Off with OPENBOT_ACCESSIBILITY_DISABLED. */
   accessibility: boolean;
   /**
    * Whether a Bot may answer with an interface it wrote itself.
@@ -463,10 +463,10 @@ export type DeploymentConfig = {
    */
   generativeUi: boolean;
   /**
-   * Whether the signed-in app shows the banner offering help self-hosting OpenBot.
+   * Whether the signed-in app shows the banner offering help self-hosting Principal AI.
    *
    * On by default, because a fresh clone is somebody evaluating the template. A fork that runs
-   * OpenBot for its own organization turns it off with OPENBOT_SELF_HOST_BANNER=false or
+   * Principal AI for its own organization turns it off with OPENBOT_SELF_HOST_BANNER=false or
    * OPENBOT_SELF_HOST_BANNER=0, since its people have nothing to self-host. This is the operator's
    * switch only; a deployment on a paid Intelligence plan hides the bar too (self-host-banner.ts).
    */
@@ -484,7 +484,7 @@ export type DeploymentConfig = {
    */
   computer?: ComputerConfig;
   /**
-   * The computer that runs people's own OpenBot browsers here when it is not the Bots' (`OPENBOT_BROWSER_URL`): a
+   * The computer that runs people's own Principal AI browsers here when it is not the Bots' (`OPENBOT_BROWSER_URL`): a
    * host-side local Chrome computer (`scripts/start-local-chrome-computer.ts`), so a person's browser is a window on
    * their own desktop while Bots' computers stay where they are. Called with the same COMPUTER_TOKEN as every computer.
    * Absent, the Bots' computer provider runs people's browsers too, shown in the page.
@@ -1059,7 +1059,7 @@ function authConfig(
   /*
    * A list this deployment cannot enforce is worse than no list.
    *
-   * `common` is multi-tenant, and OpenBot never sets `requireEmailVerification` or reads
+   * `common` is multi-tenant, and Principal AI never sets `requireEmailVerification` or reads
    * `users.emailVerified`, so the address a rule is applied to is one the signing-in tenant's own
    * administrator wrote. Anybody may create a tenant. So an allowlist under `common` refuses the
    * honest and admits the rest, while reading on the Boundaries page as though it were a control.
@@ -1135,7 +1135,7 @@ const ENTRA_CLIENT_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
- * The apps whose tokens OpenBot takes, from MICROSOFT_OAUTH_ALLOWED_CLIENTS.
+ * The apps whose tokens Principal AI takes, from MICROSOFT_OAUTH_ALLOWED_CLIENTS.
  *
  * Refused at start-up when an entry is not a client id, because the likely mistake is pasting the
  * app's `api://` URI or its name, which no token's `azp` will ever equal: every app would then be
@@ -1267,9 +1267,9 @@ function runtimeCapabilities(environment: Environment): RuntimeCapabilities {
   );
 
   /*
-   * Or OpenBot carries the browser's socket itself, for an Intelligence that only OpenBot can reach:
+   * Or Principal AI carries the browser's socket itself, for an Intelligence that only Principal AI can reach:
    * one in the same cluster, behind a `kubectl port-forward` or a single Ingress host. The browser
-   * is then told OpenBot's own address for it, so naming a second one as well is a contradiction.
+   * is then told Principal AI's own address for it, so naming a second one as well is a contradiction.
    */
   const gatewayProxy = onOrOff(environment, "INTELLIGENCE_GATEWAY_PROXY");
   if (gatewayProxy && browserGatewayWsUrl) {

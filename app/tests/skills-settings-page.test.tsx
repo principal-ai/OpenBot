@@ -182,7 +182,7 @@ test("in the personal edition, New skill opens the form whose skill has a switch
   );
 });
 
-test("no Teach a Bot row where OpenBot can't run a browser for you", async () => {
+test("no Teach a Bot row where Principal AI can't run a browser for you", async () => {
   const view = draw("team");
   await view.findByRole("heading", { name: "Skills" });
   expect(view.queryByRole("heading", { name: "Teach a Bot" })).toBeNull();

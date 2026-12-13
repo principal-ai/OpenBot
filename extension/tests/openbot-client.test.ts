@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import {
-  OpenBotError,
+  PrincipalAIError,
   openbotJson,
   openbotRaw,
 } from "../src/shared/openbot-client";
@@ -8,11 +8,11 @@ import {
 type Seen = { auth: string | null; cookie: string | null; method: string };
 let seen: Seen | null = null;
 
-async function failure(path: string): Promise<OpenBotError> {
+async function failure(path: string): Promise<PrincipalAIError> {
   try {
     await openbotJson({ openbotUrl, token: "t" }, path);
   } catch (error) {
-    if (error instanceof OpenBotError) return error;
+    if (error instanceof PrincipalAIError) return error;
     throw error;
   }
   throw new Error(`${path} did not fail`);
@@ -93,9 +93,9 @@ test("sends no Authorization header without a token and posts a JSON body", asyn
   expect(seen?.method).toBe("POST");
 });
 
-test("throws OpenBotError with the status and the server's message on a 4xx", async () => {
+test("throws PrincipalAIError with the status and the server's message on a 4xx", async () => {
   const error = await failure("/bad");
-  expect(error).toBeInstanceOf(OpenBotError);
+  expect(error).toBeInstanceOf(PrincipalAIError);
   expect(error.status).toBe(400);
   expect(error.message).toBe("Bad batch.");
   expect(error.body).toEqual({ error: "Bad batch." });
@@ -110,7 +110,7 @@ test("signedOut is true only for a 401 carrying RECORDER_SIGNED_OUT", async () =
   expect(identity.status).toBe(401);
   expect(identity.signedOut).toBe(false);
   const plain = await failure("/plain-401");
-  expect(plain).toBeInstanceOf(OpenBotError);
+  expect(plain).toBeInstanceOf(PrincipalAIError);
   expect(plain.body).toBeNull();
   expect(plain.signedOut).toBe(false);
 });

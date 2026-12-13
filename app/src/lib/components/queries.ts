@@ -139,12 +139,12 @@ export async function callComponentFunction(
     }
     return {
       allowed: false,
-      reason: "OpenBot couldn't be asked for that data.",
+      reason: "Principal AI couldn't be asked for that data.",
     };
   } catch {
     return {
       allowed: false,
-      reason: "OpenBot couldn't be reached to read that data.",
+      reason: "Principal AI couldn't be reached to read that data.",
     };
   }
 }
@@ -169,7 +169,7 @@ export async function decideComponent(
       return {
         allowed: false,
         reason:
-          "OpenBot couldn't be asked whether that component is allowed, so it wasn't shown.",
+          "Principal AI couldn't be asked whether that component is allowed, so it wasn't shown.",
       };
     }
     return await response.json();
@@ -177,7 +177,7 @@ export async function decideComponent(
     return {
       allowed: false,
       reason:
-        "OpenBot couldn't be reached to check whether that component is allowed, so it wasn't shown.",
+        "Principal AI couldn't be reached to check whether that component is allowed, so it wasn't shown.",
     };
   }
 }

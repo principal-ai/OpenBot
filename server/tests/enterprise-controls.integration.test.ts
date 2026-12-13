@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { AbstractAgent } from "@ag-ui/client";
-import { createTurnRunner } from "@openbot/toolkit/run-turn";
+import { createTurnRunner } from "@principal-ai/toolkit/run-turn";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { Hono } from "hono";
 import { EMPTY } from "rxjs";

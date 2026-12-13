@@ -480,7 +480,7 @@ export function createProactiveStore(database: Database) {
      */
     update,
 
-    /** Removing research is turning it down for this Bot: OpenBot never switches it back on. */
+    /** Removing research is turning it down for this Bot: Principal AI never switches it back on. */
     async remove(owner: string, id: string) {
       const { agentId } = await get(owner, id);
       await database.transaction(async (transaction) => {

@@ -49,7 +49,7 @@ describe("the id a server added by URL is stored under", () => {
     expect(serverIdFor("DeepWiki", new Set(["deepwiki"]))).toBe("deepwiki-2");
   });
 
-  test("keeps clear of names OpenBot already uses", () => {
+  test("keeps clear of names Principal AI already uses", () => {
     expect(serverIdFor("Notion", new Set())).toBe("mcp-notion");
     expect(serverIdFor("Memory", new Set())).toBe("mcp-memory");
     expect(serverIdFor("Composio Gmail", new Set())).toBe("mcp-composio-gmail");

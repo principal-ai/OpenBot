@@ -1,10 +1,10 @@
-# The addresses CopilotKit Intelligence's v2 API owns, so OpenBot never takes one.
+# The addresses CopilotKit Intelligence's v2 API owns, so Principal AI never takes one.
 #
-# OpenBot's resources sit beside Intelligence's under the same organization address, and a client sees
-# one API. That only holds while no OpenBot path names a resource Intelligence already serves: two
+# Principal AI's resources sit beside Intelligence's under the same organization address, and a client sees
+# one API. That only holds while no Principal AI path names a resource Intelligence already serves: two
 # servers answering `/api/v2/organizations/{organizationId}/threads` is a routing fight, and two
 # different shapes under one name is a client that cannot tell which it got. Threads, memory, Learning
-# and trajectories come from Intelligence's spec, never a copy in OpenBot's.
+# and trajectories come from Intelligence's spec, never a copy in Principal AI's.
 #
 # `redocly lint` enforces this list (rule `openbot/no-intelligence-collision`, api/redocly/rules.mjs).
 #

@@ -1,4 +1,4 @@
-import type { RecorderConnectVia } from "@openbot/shared/recorder-api";
+import type { RecorderConnectVia } from "@principal-ai/shared/recorder-api";
 import {
   IconBuildingSkyscraper,
   IconLink,

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import type { SaveVoiceSessionInput } from "@openbot/shared/voice-session";
+import type { SaveVoiceSessionInput } from "@principal-ai/shared/voice-session";
 import { eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { createAgentProfileStore } from "../src/agents/profile-store";

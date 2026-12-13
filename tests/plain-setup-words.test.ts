@@ -288,7 +288,7 @@ test("what OpenBot Desktop says while it sets up, starts or updates, when that s
 
 /**
  * The company alone. Product copy says OpenBot, and OpenBot by CopilotKit where the company has to
- * be named (see .claude/skills/openbot-copy). An address is not read: `github.com/CopilotKit/...`.
+ * be named (see .claude/skills/principal-ai-copy). An address is not read: `github.com/CopilotKit/...`.
  */
 const COMPANY_ALONE = /(?<!OpenBot\s+by\s+)(?<![\w/.-])CopilotKit(?![\w/-])/;
 

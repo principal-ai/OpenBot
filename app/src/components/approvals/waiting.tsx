@@ -1,5 +1,5 @@
-import { offersStandingRule } from "@openbot/shared/standing-rule";
-import { approvalDetails, approvalWords } from "@openbot/shared/tool-name";
+import { offersStandingRule } from "@principal-ai/shared/standing-rule";
+import { approvalDetails, approvalWords } from "@principal-ai/shared/tool-name";
 import {
   IconDots,
   IconHandStop,

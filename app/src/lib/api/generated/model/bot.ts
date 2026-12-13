@@ -23,22 +23,22 @@ export interface Bot {
   hidden: boolean;
   /** Whether the caller pinned it to the top of their own list. */
   pinned: boolean;
-  /** Whether it comes with OpenBot rather than belonging to a person. */
+  /** Whether it comes with Principal AI rather than belonging to a person. */
   systemOwned: boolean;
   /**
-   * The AG-UI address it runs at. Null for a Bot that runs inside OpenBot.
+   * The AG-UI address it runs at. Null for a Bot that runs inside Principal AI.
    * @nullable
    */
   endpoint: string | null;
   /** Whether a key is set for its address. Never the key. */
   hasAuth: boolean;
-  /** Whether it holds a credential for calling OpenBot's tools back. Never the credential. */
+  /** Whether it holds a credential for calling Principal AI's tools back. Never the credential. */
   hasCallbackToken: boolean;
   /** Whether its owner asked for it to have a computer of its own. isolationActive says whether it has one now. */
   isolated: boolean;
   /** What the starter Bot is told, kept apart from its role description. Only the starter Bot has instructions. */
   instructions?: string;
-  /** What runs it, by the name a person reads ("LangChain", "OpenBot"). Absent when OpenBot doesn't know. */
+  /** What runs it, by the name a person reads ("LangChain", "Principal AI"). Absent when Principal AI doesn't know. */
   framework?: string;
   /** Whether the caller may change and delete it. */
   canManage: boolean;
@@ -48,9 +48,9 @@ export interface Bot {
   assignedToMe: boolean;
   /** Whether it runs at the deployment's own managed address, so it needs no callback credential of its own. */
   builtIn: boolean;
-  /** Whether it runs on OpenBot's model, so a person can pick the model per conversation. */
+  /** Whether it runs on Principal AI's model, so a person can pick the model per conversation. */
   runsOnOpenBotModel: boolean;
-  /** Whether OpenBot gives it a key for its tools on every run, because OpenBot runs it. */
+  /** Whether Principal AI gives it a key for its tools on every run, because Principal AI runs it. */
   keyFromOpenBot: boolean;
   /** Whether its next run gets a computer of its own. */
   isolationActive: boolean;

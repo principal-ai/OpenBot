@@ -1,7 +1,7 @@
 import type {
   BrowserChallenge,
   ComputerControlState,
-} from "@openbot/shared/computer-control";
+} from "@principal-ai/shared/computer-control";
 /**
  * The computer-use contract.
  *

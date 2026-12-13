@@ -2,11 +2,11 @@ import {
   type ExchangeResponse,
   type RecorderMe,
   recorderPaths,
-} from "@openbot/shared/recorder-api";
+} from "@principal-ai/shared/recorder-api";
 import {
   RECORDER_CONNECT_STATUS,
   type TrustedConnectRule,
-} from "@openbot/shared/recorder-page";
+} from "@principal-ai/shared/recorder-page";
 import type {
   ExternalResponse,
   ExternalToBackground,
@@ -14,7 +14,7 @@ import type {
   PageToBackground,
 } from "../protocol/messages";
 import { defaultBrowserName } from "../shared/browser-name";
-import { OpenBotError, openbotJson } from "../shared/openbot-client";
+import { PrincipalAIError, openbotJson } from "../shared/openbot-client";
 import { normaliseOpenBotOrigin } from "../shared/origin";
 import {
   allowsOpenBot,
@@ -182,7 +182,7 @@ async function keepAlive(deps: ConnectionDeps): Promise<void> {
   try {
     await openbotJson<RecorderMe>(connection, recorderPaths.me);
   } catch (error) {
-    if (error instanceof OpenBotError && error.signedOut)
+    if (error instanceof PrincipalAIError && error.signedOut)
       await deps.connectionLost({
         kind: "signed-out",
         reason: error.body?.reason ?? "revoked",
@@ -315,7 +315,7 @@ async function approve(
     return {
       ok: false,
       error:
-        error instanceof OpenBotError
+        error instanceof PrincipalAIError
           ? (EXCHANGE_REFUSED[error.status] ?? EXCHANGE_FAILED)
           : UNREACHABLE,
     };
@@ -594,7 +594,7 @@ async function trustedConnect(
     return {
       ok: false,
       error:
-        error instanceof OpenBotError
+        error instanceof PrincipalAIError
           ? "exchange-refused"
           : "openbot-unreachable",
     };
@@ -843,7 +843,7 @@ async function desktopConnect(
     );
   } catch (error) {
     return refused(
-      error instanceof OpenBotError
+      error instanceof PrincipalAIError
         ? "exchange-refused"
         : "openbot-unreachable",
     );

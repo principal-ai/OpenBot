@@ -1,6 +1,6 @@
 """Every new Antigravity session answers from the thread the server sent, in the Bot's role.
 
-OpenBot restores a thread from Intelligence and sends all of it in `input.messages`, on every run,
+Principal AI restores a thread from Intelligence and sends all of it in `input.messages`, on every run,
 behind two system messages: the Bot's standing role and the summary of the tools it holds.
 `ag_ui_antigravity` (0.2.1) keeps the conversation inside the Go harness instead, and forwards to
 it only the newest user message it has not sent before (`AntigravityAgent._extract_prompt`). It
@@ -414,7 +414,7 @@ class _FreshSessions(SessionManager):
     """Sessions that start from the thread the server sent, never from what a harness kept.
 
     A new session is built with no conversation id to resume and no record of prompts already
-    forwarded, which is how `OpenBotAntigravityAgent._extract_prompt` knows to send the thread.
+    forwarded, which is how `PrincipalAIAntigravityAgent._extract_prompt` knows to send the thread.
     The instructions are folded into the signature the integration already rebuilds on.
     """
 
@@ -461,7 +461,7 @@ class _FreshSessions(SessionManager):
                 await self._close_locked(thread_id)
 
 
-class OpenBotAntigravityAgent(AntigravityAgent):
+class PrincipalAIAntigravityAgent(AntigravityAgent):
     """`AntigravityAgent`, answering from the whole thread and in this run's role."""
 
     def __init__(self, **kwargs):

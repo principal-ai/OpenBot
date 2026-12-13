@@ -1,12 +1,12 @@
 # Windows desktop signing
 
-Builds use the release after the root OpenBot release number plus `-internal.<commits>.g<commit>`
+Builds use the release after the root Principal AI release number plus `-internal.<commits>.g<commit>`
 (`0.3.4-internal.…` after 0.3.3), or the plain release number when the run is on a release tag. The workflow verifies
 that both the packaged app and installer embed that version, and includes `build-version.json`
 with the binaries. See [desktop build versions](releasing.md#desktop-build-versions).
 
 The [Desktop Windows signing workflow](../.github/workflows/desktop-signing.yml)
-builds OpenBot and its NSIS installer with the existing DigiCert certificate in
+builds Principal AI and its NSIS installer with the existing DigiCert certificate in
 Azure Key Vault. It retains verified binaries and signature evidence as Actions
 artifacts for 14 days. It does not create a release, but it can attach its signed
 installer to one that exists: see [Sign a release](#sign-a-release).
@@ -77,8 +77,8 @@ is the attach step.
 ## Updates
 
 A signed Windows app updates itself the way a signed Mac app does: it reads the same `latest.json`
-at launch and every six hours, shows **OpenBot X is available** with **Update and restart** in
-OpenBot's window and the setup window, and installs only on that click. See
+at launch and every six hours, shows **Principal AI X is available** with **Update and restart** in
+Principal AI's window and the setup window, and installs only on that click. See
 [The updater](releasing.md#the-updater). `tauri.windows-signing.conf.json` carries the same
 `plugins.updater` block as the Mac overlay (public key and endpoints), plus
 `windows.installMode: passive`.
@@ -94,8 +94,8 @@ for a `macos-signing` reviewer. The attach job then uploads `OpenBot_<version>_x
 and lists the installer in `latest.json` as `windows-x86_64`, beside the Mac archives. A candidate
 or beta is pinned, has no updater, and skips that job.
 
-**Update and restart** downloads and verifies the installer while OpenBot keeps running, then stops
-OpenBot (the local Intelligence keeps running). The updater starts the installer in update mode and
+**Update and restart** downloads and verifies the installer while Principal AI keeps running, then stops
+Principal AI (the local Intelligence keeps running). The updater starts the installer in update mode and
 the app exits at once; the installer stops anything still running from the bundled CLI, replaces the
 app, and starts the new version, whose Start moves the installation to its release. The installer
 is per user, so no administrator prompt appears, and update mode never runs the uninstaller, so the
@@ -125,7 +125,7 @@ az ad app federated-credential create \
 ```
 
 Check existing credentials first; do not duplicate or replace another repository's
-credential. The subject in the checked-in JSON is OpenBot's verified immutable
+credential. The subject in the checked-in JSON is Principal AI's verified immutable
 subject, including owner and repository IDs, scoped to this environment. An
 `Insufficient privileges` response requires an authorized app owner/administrator
 to run the command; GitHub environment approval does not grant Entra permissions.

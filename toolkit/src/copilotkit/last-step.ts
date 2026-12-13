@@ -3,12 +3,12 @@ import {
   type BuiltInAgentConfiguration,
   resolveModel,
 } from "@copilotkit/runtime/v2";
-import { openParts } from "@openbot/shared/routine-checklist";
+import { openParts } from "@principal-ai/shared/routine-checklist";
 import {
   LAST_STEP_NOTICE,
   openPartsNudge,
   promiseNudge,
-} from "@openbot/shared/run-notices";
+} from "@principal-ai/shared/run-notices";
 import { unkeptPromise } from "./unkept-promise";
 
 // Use the model contract of the runtime we actually ship, without a second AI SDK version.

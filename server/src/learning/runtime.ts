@@ -14,13 +14,13 @@ import type {
   LearningDeliveryStatus,
   LearningSettings,
   LearningTarget,
-} from "@openbot/shared/learning";
+} from "@principal-ai/shared/learning";
 import { z } from "zod";
 import type { LearningSettingsStore } from "./settings";
 import type { OpenSkillSource } from "./sharing";
 
 // This published internal export is pinned with @copilotkit/runtime in server/package.json. Keep its use here: the SDK owns
-// archive verification, refresh, revocation and stale-cache policy for every OpenBot framework.
+// archive verification, refresh, revocation and stale-cache policy for every Principal AI framework.
 export type LearnedSkillInvocation = {
   readonly catalog: string;
   readonly tools: readonly Tool[];

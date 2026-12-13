@@ -2,10 +2,10 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import type { RunAgentInput } from "@ag-ui/client";
 import { type ChatCompletionRequest, LLMock } from "@copilotkit/aimock";
-import { SUBAGENT_TOOL } from "@openbot/shared/subagent";
-import { RUNTIME_STATE_TOOLS } from "@openbot/toolkit/copilotkit/agents";
-import type { GrantedTool } from "@openbot/toolkit/granted-tool";
-import type { RunnerLike } from "@openbot/toolkit/run-turn";
+import { SUBAGENT_TOOL } from "@principal-ai/shared/subagent";
+import { RUNTIME_STATE_TOOLS } from "@principal-ai/toolkit/copilotkit/agents";
+import type { GrantedTool } from "@principal-ai/toolkit/granted-tool";
+import type { RunnerLike } from "@principal-ai/toolkit/run-turn";
 import { Observable } from "rxjs";
 import { z } from "zod";
 import { createActorAgentResolver } from "../src/agents/agent-resolver";
@@ -503,7 +503,7 @@ afterAll(async () => {
  * A NEW CONVERSATION'S FIRST MESSAGE IS ONE RUN. The runtime used to name a new thread by running
  * the conversation's Bot again on a title prompt, beside the person's run. On a harness this
  * deployment runs, that was a second run on the harness at the same moment, on every first message,
- * and the person's answer came back garbled where the two overlapped. OpenBot names conversations
+ * and the person's answer came back garbled where the two overlapped. Principal AI names conversations
  * itself (`channels/summary.ts`), so the runtime's naming is off: no title run reaches any Bot.
  */
 test("a harness Bot's first message reaches the harness exactly once: no title run beside it", async () => {

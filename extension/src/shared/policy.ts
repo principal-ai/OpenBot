@@ -37,7 +37,7 @@ function allowedUrlsFrom(value: unknown): string[] | null {
 
 function policyFrom(managed: Record<string, unknown>): RecorderPolicy {
   return {
-    ...openbotUrlFrom(managed.OpenBotUrl),
+    ...openbotUrlFrom(managed.PrincipalAIUrl),
     allowedIntelligenceUrls: allowedUrlsFrom(managed.AllowedIntelligenceUrls),
   };
 }

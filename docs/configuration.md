@@ -1,6 +1,6 @@
 # Configuration
 
-OpenBot is configured with environment variables and a tenant package. The API server validates both at startup.
+Principal AI is configured with environment variables and a tenant package. The API server validates both at startup.
 
 ## Environment setup
 
@@ -40,12 +40,12 @@ it. Set one of the two, not both; `off` or unset is neither, and any other value
 `INTELLIGENCE_GATEWAY_PROXY` refuses to start. With the proxy on and no
 `OPENBOT_PUBLIC_URL`, the page is told the socket as a path and resolves it against itself. The
 OpenBot Recorder is not on the page, so its capture pass names the socket on the address the
-Recorder reached OpenBot at, and only where that is this machine's loopback, as over
-`kubectl port-forward`. A Recorder that reaches OpenBot any other way needs `OPENBOT_PUBLIC_URL`.
+Recorder reached Principal AI at, and only where that is this machine's loopback, as over
+`kubectl port-forward`. A Recorder that reaches Principal AI any other way needs `OPENBOT_PUBLIC_URL`.
 
 ### Running without Intelligence
 
-Set `OPENBOT_RUNTIME_MODE=sse` and OpenBot starts with no `INTELLIGENCE_*` or `CPK_INTELLIGENCE_*`
+Set `OPENBOT_RUNTIME_MODE=sse` and Principal AI starts with no `INTELLIGENCE_*` or `CPK_INTELLIGENCE_*`
 values at all. The default, `intelligence`, still refuses to start without them. In SSE mode the
 runtime streams each turn to the browser itself.
 
@@ -67,7 +67,7 @@ What that means in practice:
   and says so in the log (`sse-threads-preload-failed`), as it did before they were kept.
 - **Learning is off.** It is a hosted Intelligence feature, so nothing is configured and nothing tries
   to reach Intelligence on a turn.
-- **Memory uses OpenBot's own tables** from the start.
+- **Memory uses Principal AI's own tables** from the start.
 - **Routines, goals and wake-ups run in the server.** A scheduled turn runs as the person it belongs
   to, joins the conversation they already have with that Bot, and sees what was said in it.
 
@@ -77,9 +77,9 @@ this mode.
 `COPILOTKIT_LICENSE_TOKEN` is optional: managed Intelligence issues no license token, and a
 self-hosted Intelligence that has one sets this and has it forwarded to the runtime. That
 Intelligence needs the same license on its own deployment as well, or it refuses memory and the
-other licensed features while conversations carry on. OpenBot asks Intelligence at boot and logs
+other licensed features while conversations carry on. Principal AI asks Intelligence at boot and logs
 `intelligence-entitlement-not-ready`, naming the fix, when the answer is not ready. An
-Intelligence still starting, as one installed beside OpenBot is while its migrations run, is asked
+Intelligence still starting, as one installed beside Principal AI is while its migrations run, is asked
 again for up to ten minutes, with one `intelligence-entitlement-waiting` line; only one still not
 answering then is logged as `intelligence-entitlement-unreadable`. A refused key is logged at once.
 
@@ -96,7 +96,7 @@ at `agent-langgraph` on a laptop.
 | Variable             | Default                            | Meaning                                                             |
 | -------------------- | ---------------------------------- | ------------------------------------------------------------------- |
 | `PORT`               | `3001`                             | API server port. `SERVER_PORT` names the same port; set either, or both to the same value, or the server refuses to start. |
-| `OPENBOT_EDITION`    | `team`                             | `personal` runs OpenBot for one person with no sign-in and one computer, who is its admin. See [personal-edition.md](personal-edition.md). Any value other than `team` or `personal` refuses to start. `personal` also refuses to start with a sign-in provider or `OPENBOT_ORGANIZATION_AUTH_URL` configured, without `OPENBOT_SINGLE_USER=true`, or without one shared computer (`AGENT_COMPUTER_URL`, with no `COMPUTER_SUPERVISOR_URL` or `COMPUTER_SANDBOX_NAMESPACE`). |
+| `OPENBOT_EDITION`    | `team`                             | `personal` runs Principal AI for one person with no sign-in and one computer, who is its admin. See [personal-edition.md](personal-edition.md). Any value other than `team` or `personal` refuses to start. `personal` also refuses to start with a sign-in provider or `OPENBOT_ORGANIZATION_AUTH_URL` configured, without `OPENBOT_SINGLE_USER=true`, or without one shared computer (`AGENT_COMPUTER_URL`, with no `COMPUTER_SUPERVISOR_URL` or `COMPUTER_SANDBOX_NAMESPACE`). |
 | `NODE_ENV`           | unset                              | `production` refuses the example `KEY_ENCRYPTION_KEY` and `AGENT_COMPUTER_ALLOW_PRIVATE_HOSTS=true`. It does not decide whether sign-in is required; see `OPENBOT_SINGLE_USER`. |
 | `TENANT_PACKAGE_DIR` | `../examples/fintech`              | Tenant package directory, resolved from `server/`.                  |
 | `DEPLOYMENT_ID`      | the tenant package's id            | Names this deployment inside a shared Intelligence project, and prefixes the identity a Shared app's account is held under at the vendor. That identity is fixed when the app is made Shared, so changing this later does not move it. |
@@ -123,10 +123,10 @@ at `agent-langgraph` on a laptop.
 | `AUDIT_RETENTION_DAYS` | unset                            | Whole number of days to keep audit rows, at least `1`; older ones are removed. Unset keeps the trail forever. Any other value refuses to start. |
 | `WORKER_SHARED_SECRET` | unset; `start.sh` uses a fixed local default; the Helm chart generates one | The secret the routines worker presents to fire a due routine. Without it the server refuses every handoff, whether or not a worker exists to send one. |
 | `OPENBOT_GENERATIVE_UI` | unset (capability on)               | Set `false` or `0` to stop Bots from answering with generated interfaces. |
-| `OPENBOT_SELF_HOST_BANNER` | unset (banner on)               | Set `false` or `0` to hide the bar offering help self-hosting OpenBot, for everybody. It never shows on a paid Intelligence plan, and each person can also close it for themselves. |
-| `OPENBOT_ACCESSIBILITY_DISABLED` | unset | `true` or `1` stops naming OpenBot on the analytics the runtime already sends. |
-| `OPENBOT_PRODUCT_TELEMETRY` | unset (off; on for OpenBot Desktop) | `1` or `true` sends OpenBot's product usage events; `0` turns them off. `DO_NOT_TRACK` or `COPILOTKIT_TELEMETRY_DISABLED` set to `1` or `true` turns them off whatever this says. See [TELEMETRY.md](TELEMETRY.md). |
-| `OPENBOT_ALLOW_LOOPBACK_MCP` | unset                      | `1` lets an MCP server on this machine's loopback address (`http://127.0.0.1:<port>` or `[::1]`) be added by its address, for developing an MCP server against OpenBot and for the end-to-end tests. Leave it unset everywhere people use OpenBot: every other private, local or plain-http address stays refused either way. |
+| `OPENBOT_SELF_HOST_BANNER` | unset (banner on)               | Set `false` or `0` to hide the bar offering help self-hosting Principal AI, for everybody. It never shows on a paid Intelligence plan, and each person can also close it for themselves. |
+| `OPENBOT_ACCESSIBILITY_DISABLED` | unset | `true` or `1` stops naming Principal AI on the analytics the runtime already sends. |
+| `OPENBOT_PRODUCT_TELEMETRY` | unset (off; on for OpenBot Desktop) | `1` or `true` sends Principal AI's product usage events; `0` turns them off. `DO_NOT_TRACK` or `COPILOTKIT_TELEMETRY_DISABLED` set to `1` or `true` turns them off whatever this says. See [TELEMETRY.md](TELEMETRY.md). |
+| `OPENBOT_ALLOW_LOOPBACK_MCP` | unset                      | `1` lets an MCP server on this machine's loopback address (`http://127.0.0.1:<port>` or `[::1]`) be added by its address, for developing an MCP server against Principal AI and for the end-to-end tests. Leave it unset everywhere people use Principal AI: every other private, local or plain-http address stays refused either way. |
 | `COMPOSIO_API_KEY`   | provisioned during desktop sign-in or local setup when no broker is configured | One project key for the whole deployment. Desktop sign-in saves a provisioned key in native protected storage and supplies it on Start/restart. A key in `.env` or the environment always wins and is never moved. `start.sh` / `bun run setup:composio` uses the existing CLI login; supplied keys and Arcade are preserved. Direct server/container launches still need the prepared key. See [Composio](plugins/composio.md). |
 | `COMPOSIO_<SLUG>_CLIENT_ID`, `COMPOSIO_<SLUG>_CLIENT_SECRET` | unset | This deployment's own OAuth client for one Composio app that connects with a server-to-server grant (`S2S_OAUTH2`), such as `COMPOSIO_SHOPIFY_CLIENT_ID`. Both or neither. Set, the app can be enabled and connected as one shared account; unset, it stays hidden. Read only when the app is enabled; see [rotating the client](#rotating-a-composio-apps-own-client). See [Composio](plugins/composio.md#the-56-that-are-not-offered). |
 | `OPENBOT_INSTALLATION_ID` | a fresh private UUID in `.env.openbot-installation-id` | Stable Composio provisioning identity, persisted before a request. Optional explicit UUID for first setup; later values must match the saved file. Retain it for retries and restarts, and generate a fresh identity for a new installation. It never falls back to `DEPLOYMENT_ID`. |
@@ -135,7 +135,7 @@ at `agent-langgraph` on a laptop.
 
 **`OPENBOT_GENERATIVE_UI`** enables generated interfaces by default: streamed HTML/CSS/JavaScript
 in a sandboxed iframe, and A2UI 1.0 interfaces built from CopilotKit's standard catalog (every
-standard component except Map, Favicon, LinkCard and Citation), plus OpenBot's own Breakdown:
+standard component except Map, Favicon, LinkCard and Citation), plus Principal AI's own Breakdown:
 editable amounts that add up to a total, each in its own color, with a bar of how the total splits.
 Their buttons send their named action and the values entered back to the current conversation's Bot.
 Set `OPENBOT_GENERATIVE_UI=false` or `0` to disable both. `true`, `1`, an empty value, or an unset
@@ -143,10 +143,10 @@ value leave the capability on. The server configures both runtime renderers and 
 setting through `/api/capabilities` to the browser.
 
 **`OPENBOT_SELF_HOST_BANNER`** shows a slim bar at the top of the signed-in app offering
-CopilotKit's help self-hosting OpenBot, linking to the OpenBot for Business page,
+CopilotKit's help self-hosting Principal AI, linking to the Principal AI for Business page,
 `https://open.bot/business`, where a call can be booked. Closing it is saved to that person's
 preferences, so it stays closed on every device they sign in from. Set `false` or `0` to hide it for everybody, which suits a fork running
-OpenBot for its own organization. Any other value, or none, leaves it on.
+Principal AI for its own organization. Any other value, or none, leaves it on.
 
 Left on, it still never shows on a deployment that pays for Intelligence. The server reads the
 deployment's Intelligence entitlement and hides the bar when it is active on a paid plan (`pro`,
@@ -218,14 +218,14 @@ in-cluster Service address. The worker refuses to start without it, or with a va
 
 `COMPOSIO_<SLUG>_CLIENT_ID` and `COMPOSIO_<SLUG>_CLIENT_SECRET` are read when an administrator
 enables the app. Enabling creates an authorization config at Composio named after the app with
-`(OpenBot)` at the end, such as `Shopify (OpenBot)`, and saves the client on it. Composio then uses
+`(Principal AI)` at the end, such as `Shopify (Principal AI)`, and saves the client on it. Composio then uses
 that saved client for every token. While that config stands, enabling never replaces it, so changing
 either variable later and restarting changes nothing at Composio.
 
 To rotate the secret, do one of these:
 
 - **Update the config at Composio.** In the Composio dashboard, under Auth Configs, open the
-  `(OpenBot)` config for the app and replace the client secret. The shared account, its grants and
+  `(Principal AI)` config for the app and replace the client secret. The shared account, its grants and
   every Bot that uses it stay as they are. Set the new value in the environment as well, so a config
   created later carries it.
 - **Turn the app off and on again.** Set the new values, restart, then on the app's page under Apps
@@ -302,7 +302,7 @@ has never read `BOT_PROVIDER`, and `bots.agent-bot` supplies only its model.
 
 It moves the whole deployment rather than one Bot. The API server reads it for package built-in agents, `agent-bot` reads it for the client it constructs, and `agent-langgraph` reads it for `BOT_PROVIDER=openai`.
 
-`OPENAI_CONTAINER_BASE_URL` overrides that value inside Compose's containers only (the Bots, and the `server` service when OpenBot itself runs in Compose), for an endpoint the containers reach by a different route than the host does. Unset, the containers use `OPENAI_BASE_URL` like everything else. Compose's `server` service takes `INTELLIGENCE_CONTAINER_API_URL` and `INTELLIGENCE_CONTAINER_GATEWAY_WS_URL` the same way, in place of `INTELLIGENCE_API_URL` and `INTELLIGENCE_GATEWAY_WS_URL`; the browser is still given `INTELLIGENCE_GATEWAY_WS_URL`.
+`OPENAI_CONTAINER_BASE_URL` overrides that value inside Compose's containers only (the Bots, and the `server` service when Principal AI itself runs in Compose), for an endpoint the containers reach by a different route than the host does. Unset, the containers use `OPENAI_BASE_URL` like everything else. Compose's `server` service takes `INTELLIGENCE_CONTAINER_API_URL` and `INTELLIGENCE_CONTAINER_GATEWAY_WS_URL` the same way, in place of `INTELLIGENCE_API_URL` and `INTELLIGENCE_GATEWAY_WS_URL`; the browser is still given `INTELLIGENCE_GATEWAY_WS_URL`.
 
 The other two providers work the same way under their own names, because they are different APIs rather than different URLs for this one: `ANTHROPIC_BASE_URL` and `GOOGLE_GENERATIVE_AI_BASE_URL`. All three are the names the API server already reads, so one line moves the built-in agents and the Bots together and a deployment cannot end up with half of itself pointed somewhere else.
 
@@ -329,11 +329,11 @@ Most gateways publish a model list, which is the way to check a name before conf
 
 Two things are worth knowing before pointing a deployment at any gateway. Not every catalogue entry accepts tools, and a Bot without tool calling cannot drive its computer; the model list says which do. And `BOT_RESPONSES_API=true` needs an endpoint that implements the Responses API, not only chat completions.
 
-The built-in Bots call a gateway's Chat Completions API (`/chat/completions`), which every OpenAI-compatible endpoint serves, unless their model takes tools only through the Responses API: `gpt-5.6` and later, the `-pro` models and `gpt-5.3-codex`, under a gateway's `openai/` name too. For those they call `/responses`, which a gateway or a proxy in front of OpenAI also serves. `COPILOTKIT_OPENAI_API=responses` or `chat` picks one API for every model instead. When OpenBot picks `/responses` itself, the server logs `openai-api` once at start-up, naming the model; a value you set is never changed, `chat` included, and any other value is an error when a built-in Bot runs.
+The built-in Bots call a gateway's Chat Completions API (`/chat/completions`), which every OpenAI-compatible endpoint serves, unless their model takes tools only through the Responses API: `gpt-5.6` and later, the `-pro` models and `gpt-5.3-codex`, under a gateway's `openai/` name too. For those they call `/responses`, which a gateway or a proxy in front of OpenAI also serves. `COPILOTKIT_OPENAI_API=responses` or `chat` picks one API for every model instead. When Principal AI picks `/responses` itself, the server logs `openai-api` once at start-up, naming the model; a value you set is never changed, `chat` included, and any other value is an error when a built-in Bot runs.
 
 ## The model list
 
-The model picker in a Bot's composer offers the models the deployment's credential can use, and how hard each one can think, per conversation and turn by turn: a change applies to the next message. It applies to built-in Bots and to the harness picked in setup when it is OpenBot's own LangGraph or Claude Agent SDK harness; a Bot on any other framework picks its own model.
+The model picker in a Bot's composer offers the models the deployment's credential can use, and how hard each one can think, per conversation and turn by turn: a change applies to the next message. It applies to built-in Bots and to the harness picked in setup when it is Principal AI's own LangGraph or Claude Agent SDK harness; a Bot on any other framework picks its own model.
 
 Who decides what is offered depends on who uses the deployment. With `OPENBOT_SINGLE_USER=true` (OpenBot Desktop among them), the one person is offered every model the credential lists, and no allowlist narrows it. In a team, people pick among the models an admin allows in Admin, Providers; until an admin allows one, people get the default and see no picker. An allowed model the provider stops listing drops out on its own, and a pick saved on it runs on the default. "Only allowed models" in the same place also refuses runs on any other model, a remote Bot's own included.
 
@@ -347,9 +347,9 @@ Who decides what is offered depends on who uses the deployment. With `OPENBOT_SI
 | Claude plan | `GET https://api.anthropic.com/v1/models` with the plan's token | Anthropic's own `capabilities.effort` |
 | Any other `OPENAI_BASE_URL` | the endpoint's `/models`, as it is | models.dev, for names it knows |
 
-The default, when nobody has picked, is the operator's model: `BOT_MODEL`, or the model chosen on the Desktop setup screen, while the credential lists it. When nobody named one, or the named one is not in the credential's list (a ChatGPT plan given `gpt-5.5`, say), the default is the middle of the provider's current line: the newest model of each line still current, ordered by price, and the one in the middle (GPT-6.1 Terra, Claude Sonnet, Gemini Flash). A gateway keeps the model its operator named while it lists it. Nothing in OpenBot names a model on the operator's behalf: `docker-compose.yml` leaves `BOT_MODEL` empty when unset, and the Desktop writes it only for a model the person chose. A model nothing describes yet is still listed, and runs on its own default effort.
+The default, when nobody has picked, is the operator's model: `BOT_MODEL`, or the model chosen on the Desktop setup screen, while the credential lists it. When nobody named one, or the named one is not in the credential's list (a ChatGPT plan given `gpt-5.5`, say), the default is the middle of the provider's current line: the newest model of each line still current, ordered by price, and the one in the middle (GPT-6.1 Terra, Claude Sonnet, Gemini Flash). A gateway keeps the model its operator named while it lists it. Nothing in Principal AI names a model on the operator's behalf: `docker-compose.yml` leaves `BOT_MODEL` empty when unset, and the Desktop writes it only for a model the person chose. A model nothing describes yet is still listed, and runs on its own default effort.
 
-Nothing in this is a table OpenBot ships. The listing and the capability data are read at start-up and then every six hours in the background, never on a message. A refresh that fails keeps the last good list. When a provider refuses a model as unknown or unsupported, the list is read again at once, at most once a minute, so a retired model drops out without waiting. Set `OPENBOT_MODEL_CAPABILITIES_URL` to a mirror of models.dev, or `off`.
+Nothing in this is a table Principal AI ships. The listing and the capability data are read at start-up and then every six hours in the background, never on a message. A refresh that fails keeps the last good list. When a provider refuses a model as unknown or unsupported, the list is read again at once, at most once a minute, so a retired model drops out without waiting. Set `OPENBOT_MODEL_CAPABILITIES_URL` to a mirror of models.dev, or `off`.
 
 ## Voice dictation
 
@@ -381,7 +381,7 @@ The browser stops recording at two minutes. Uploads are limited to 10 MiB, and p
 time out after 60 seconds. There is at most one active transcription per user and eight per server
 process. These are concurrency limits, not a distributed usage quota; deployments requiring spend
 quotas should also enforce them at their audio gateway. Provider failures never switch to another
-service. OpenBot keeps audio in memory only, retaining a failed recording in the browser for retry
+service. Principal AI keeps audio in memory only, retaining a failed recording in the browser for retry
 until cancellation or navigation. Your configured provider's retention policy still applies.
 
 Dictation is separate from live voice calls and does not enable them automatically.
@@ -408,7 +408,7 @@ separately from AG-UI messages; ordinary voice conversation does not trigger an 
 
 The browser temporarily keeps unconfirmed transcripts in a local outbox scoped to the signed-in
 user, so a failed save or closing the tab can be recovered on returning to the channel. Confirmed
-saves are removed from that outbox. No call audio is recorded by OpenBot.
+saves are removed from that outbox. No call audio is recorded by Principal AI.
 
 | Variable | Meaning |
 | --- | --- |
@@ -417,8 +417,8 @@ saves are removed from that outbox. No call audio is recorded by OpenBot.
 | `VOICE_API_KEY` | Required server credential. Set explicitly; no chat or dictation credential is inherited. Bun `.env` files can explicitly reference `$OPENAI_API_KEY` or `$XAI_API_KEY`. |
 | `VOICE_NAME` | Provider voice name; defaults to `marin` for OpenAI or `ara` for Grok. |
 
-OpenAI uses WebRTC, with an authenticated OpenBot endpoint exchanging the browser's SDP offer
-using server-owned session configuration. Grok uses WebSocket PCM audio at 24 kHz; OpenBot mints
+OpenAI uses WebRTC, with an authenticated Principal AI endpoint exchanging the browser's SDP offer
+using server-owned session configuration. Grok uses WebSocket PCM audio at 24 kHz; Principal AI mints
 a short-lived client credential and returns the configured session. Permanent keys stay on the
 server. Microphone audio travels directly between the browser and the chosen voice provider.
 These are separate transports behind one call interface; an OpenAI-compatible transcription API
@@ -436,7 +436,7 @@ calls after fifteen minutes; this is a UX limit, not an enforceable provider spe
 
 Configuration enables the voice call button but does not prove provider/model availability. Connection
 failures appear in the widget while text chat remains available. The call endpoint verifies channel
-membership and limits connection attempts. OpenBot does not record call audio; provider retention
+membership and limits connection attempts. Principal AI does not record call audio; provider retention
 policies apply. See [OpenAI WebRTC](https://developers.openai.com/api/docs/guides/voice-webrtc) and
 [Grok Voice](https://docs.x.ai/developers/model-capabilities/audio/speech-to-speech).
 
@@ -450,8 +450,8 @@ policies apply. See [OpenAI WebRTC](https://developers.openai.com/api/docs/guide
 | `MICROSOFT_OAUTH_CLIENT_ID`  | Microsoft Entra ID application id.                                                     |
 | `MICROSOFT_OAUTH_CLIENT_SECRET` | Microsoft Entra ID client secret.                                                   |
 | `MICROSOFT_OAUTH_TENANT_ID`  | Directory to admit. `common` by default, which admits personal accounts too; a GUID admits one directory. |
-| `MICROSOFT_OAUTH_API_SCOPE`  | OpenBot's own API in Entra, as a scope. `api://<client id>/.default` by default. See [Company systems behind Microsoft Entra](#company-systems-behind-microsoft-entra). |
-| `MICROSOFT_OAUTH_ALLOWED_CLIENTS` | The apps that may call OpenBot with a person's Entra token, as client ids separated by commas. Unset, no app may. An entry that is not a client id (a GUID) refuses to start. See [Company systems behind Microsoft Entra](#company-systems-behind-microsoft-entra). |
+| `MICROSOFT_OAUTH_API_SCOPE`  | Principal AI's own API in Entra, as a scope. `api://<client id>/.default` by default. See [Company systems behind Microsoft Entra](#company-systems-behind-microsoft-entra). |
+| `MICROSOFT_OAUTH_ALLOWED_CLIENTS` | The apps that may call Principal AI with a person's Entra token, as client ids separated by commas. Unset, no app may. An entry that is not a client id (a GUID) refuses to start. See [Company systems behind Microsoft Entra](#company-systems-behind-microsoft-entra). |
 | `OKTA_OAUTH_CLIENT_ID`       | Okta client id.                                                                        |
 | `OKTA_OAUTH_CLIENT_SECRET`   | Okta client secret.                                                                    |
 | `OKTA_OAUTH_ISSUER`          | Which Okta, for example `https://example.okta.com/oauth2/default`.                     |
@@ -462,8 +462,8 @@ policies apply. See [OpenAI WebRTC](https://developers.openai.com/api/docs/guide
 | `OPENBOT_PUBLIC_URL`         | Public address of this API. Defaults to `BETTER_AUTH_URL`.                              |
 | `OPENBOT_APP_URL`            | Where the browser app is served. Defaults to the first `TRUSTED_ORIGINS` entry, then the public address. |
 | `SIGNIN_ALLOWED_EMAIL_DOMAINS` | Comma-separated email domains admitted at sign-in. Empty means no opinion. Exact, no wildcards. |
-| `OPENBOT_ORGANIZATION_AUTH_URL` | An OpenBot deployment that verifies employee identity and roles. Decides sign-in ahead of `OPENBOT_SINGLE_USER`. |
-| `OPENBOT_RECORDER_EXTRA_EXTENSION_IDS` | Extra extension ids OpenBot trusts besides the Recorder's own, for a fork or a build signed with another key. Comma separated, each 32 letters from a to p, or the server refuses to start. Unset trusts only the Recorder's own id. |
+| `OPENBOT_ORGANIZATION_AUTH_URL` | A Principal AI deployment that verifies employee identity and roles. Decides sign-in ahead of `OPENBOT_SINGLE_USER`. |
+| `OPENBOT_RECORDER_EXTRA_EXTENSION_IDS` | Extra extension ids Principal AI trusts besides the Recorder's own, for a fork or a build signed with another key. Comma separated, each 32 letters from a to p, or the server refuses to start. Unset trusts only the Recorder's own id. |
 
 **Some variables belong to the desktop app, not to you.** A desktop installation runs the
 [personal edition](personal-edition.md#openbot-desktop), so it writes `OPENBOT_EDITION=personal`,
@@ -478,7 +478,7 @@ start when they are set without it. It hands the server `OPENBOT_DESKTOP_HOST_TO
 Start and never written to `.env`: its folder worker answers the server with it, and without it the
 server has no desktop host, so Settings → Computer says folders need OpenBot Desktop (see
 [Folders on this computer](personal-edition.md#folders-on-this-computer)). When a model provider is connected by OAuth rather than by key, the
-desktop also points `OPENAI_BASE_URL` at OpenBot's own loopback route and sets `OPENAI_API_KEY` to a
+desktop also points `OPENAI_BASE_URL` at Principal AI's own loopback route and sets `OPENAI_API_KEY` to a
 local proxy credential rather than a provider key, so those two do not mean what the table above says
 in that mode. A server you configure yourself is unaffected by all of this.
 
@@ -502,14 +502,14 @@ configured URL, so a web page whose name was pointed at your machine is not it. 
 on your own machine (OpenBot Desktop, `scripts/start.sh`, `bun run dev`) and no address beyond it is
 configured, it is admitted only for a caller on this machine, and the app's own servers
 (`app/serve.ts`, the Vite dev server) answer only this machine too. To open it from another machine
-on your network, set `OPENBOT_APP_URL` (or `TRUSTED_ORIGINS`) to the address they use. OpenBot's
+on your network, set `OPENBOT_APP_URL` (or `TRUSTED_ORIGINS`) to the address they use. Principal AI's
 container images set `OPENBOT_IN_CONTAINER=true`, because there every caller arrives through the
 container engine; set it yourself only for a container of your own that runs this server. Routes
 that containers and services call back on (Bots' tool calls, the model proxy, the routines worker)
 prove themselves with their own secrets and are not affected.
 
 **A single-user deployment has its own identity at Composio or Arcade.** Both keep accounts apart
-by a user id OpenBot sends, and the one person of every single-user deployment is `dev-local-user`,
+by a user id Principal AI sends, and the one person of every single-user deployment is `dev-local-user`,
 so two of them on the same `COMPOSIO_API_KEY` or `ARCADE_API_KEY` used to share one set of
 connections: one deployment's Gmail, or its consent to Google, was used by the other, and a
 disconnect in one ended it for both. Now each is given its own user id at its broker,
@@ -528,8 +528,8 @@ account as its own. So at that start the deployment removes its own records of c
 `vendor_user_id` are both `dev-local-user`), logs the apps it removed as
 `single-user-connections-retired`, and asks the broker nothing. Each app then reads as not connected
 and one Connect files it under the new id. The accounts themselves stay at the broker under
-`dev-local-user`, because another OpenBot on the same key may still be using them. If this was the
-only OpenBot on its key, remove them there: they are Composio's connected accounts for user id
+`dev-local-user`, because another Principal AI on the same key may still be using them. If this was the
+only Principal AI on its key, remove them there: they are Composio's connected accounts for user id
 `dev-local-user`, and Arcade's user connections for `user_id=dev-local-user`
 (`GET /v1/admin/user_connections`).
 
@@ -551,7 +551,7 @@ or `consumers`), because there the address the list is checked against is one th
 writes for itself. A production deployment that names no domains and leaves the tenant multi-tenant
 is warned rather than refused.
 
-**`OPENBOT_ORGANIZATION_AUTH_URL` names an authority, not a provider.** It must be an HTTPS OpenBot
+**`OPENBOT_ORGANIZATION_AUTH_URL` names an authority, not a provider.** It must be an HTTPS Principal AI
 origin, or HTTP on loopback, and a bare origin: a username, password, query, fragment or any path
 other than `/` is refused at start-up. Naming one settles sign-in by itself, ahead of
 `OPENBOT_SINGLE_USER`.
@@ -565,11 +565,11 @@ ending the session), and when they are removed. A sign-out that cannot end their
 does not happen: the person is told to try again, still signed in, and a `recorder.sign_out_failed`
 row goes on the audit trail.
 
-**Recordings cannot be deleted from OpenBot yet.** A recording goes from the person's browser to
+**Recordings cannot be deleted from Principal AI yet.** A recording goes from the person's browser to
 Intelligence, into their own Learning space (see [Automatic Learning](automatic-learning.md));
-OpenBot keeps only which recordings are whose. Intelligence has no API a server credential can call
+Principal AI keeps only which recordings are whose. Intelligence has no API a server credential can call
 to delete a recording, or a Learning space that still holds one, so nobody can delete a recording
-from OpenBot, and a person's recordings stay in Intelligence after they are removed from OpenBot.
+from Principal AI, and a person's recordings stay in Intelligence after they are removed from Principal AI.
 
 **Any one provider turns sign-in on**, and several may be configured at once. Each provider's id and
 secret must be set together, Okta additionally needs its issuer, and any of them requires
@@ -621,26 +621,26 @@ POST /api/plugins/servers/custom
 
 Each call then goes out with a token Entra issues for the person asking, through Microsoft's
 on-behalf-of exchange (`requested_token_use=on_behalf_of`) with that scope. The token it exchanges
-is the person's token to OpenBot's own API: the one their app sent, or, for work nobody is watching
-(routines, check-ins), one OpenBot gets from their stored Microsoft sign-in. Tokens are reused until
+is the person's token to Principal AI's own API: the one their app sent, or, for work nobody is watching
+(routines, check-ins), one Principal AI gets from their stored Microsoft sign-in. Tokens are reused until
 a few minutes before they expire. A person who has not signed in with Microsoft, whose sign-in has
-expired, or whose admin has not granted OpenBot access to the system or to OpenBot's own API is told
+expired, or whose admin has not granted Principal AI access to the system or to Principal AI's own API is told
 so in those words.
 Marking a server this way needs Microsoft sign-in configured. Adding the same server again without
 `entraScope` keeps the mark; send `"entraScope": null` to reach it on a token again. The server's
 page under Apps shows the mark and its scope.
 
-**Apps can call OpenBot with an Entra token.** An app that signed somebody in with Entra asks for a
+**Apps can call Principal AI with an Entra token.** An app that signed somebody in with Entra asks for a
 token to `MICROSOFT_OAUTH_API_SCOPE` and sends it as `Authorization: Bearer <token>` on any API or
 agent request. It is checked against the directory's published keys, its issuer (the directory
 `MICROSOFT_OAUTH_TENANT_ID` names, so this needs the GUID rather than `common`), its audience
-(OpenBot's client id or the scope's `api://` identifier) and its expiry, and the request runs as
-that person exactly as a signed-in browser does. Somebody OpenBot has not seen before is signed in
+(Principal AI's client id or the scope's `api://` identifier) and its expiry, and the request runs as
+that person exactly as a signed-in browser does. Somebody Principal AI has not seen before is signed in
 the way Microsoft sign-in signs them in, under the same SSO, domain and removal rules.
 
-**Only the apps you list can do this.** Entra issues a token for OpenBot's API to any app that a
+**Only the apps you list can do this.** Entra issues a token for Principal AI's API to any app that a
 person or an admin consents to, including other companies' multi-tenant apps if your tenant lets
-people consent to apps themselves. So OpenBot also checks the token's `azp` claim, the client id of
+people consent to apps themselves. So Principal AI also checks the token's `azp` claim, the client id of
 the app the token was issued to, against `MICROSOFT_OAUTH_ALLOWED_CLIENTS`. A token from any other
 app is refused, and the server logs `entra-token-client-not-allowed` with that app's client id.
 With the setting unset, no app can call in. Routines and check-ins still reach marked servers from
@@ -648,23 +648,23 @@ each person's stored Microsoft sign-in.
 
 **Routines need a browser sign-in once.** A token from a person's app lasts 60 to 90 minutes and
 is kept in memory only, so it can't stand in for them later. Work nobody is watching (routines,
-check-ins) uses their stored Microsoft sign-in, which only signing in to OpenBot in the browser
-with Microsoft creates. Someone who has only ever used OpenBot through an app is asked to do that
+check-ins) uses their stored Microsoft sign-in, which only signing in to Principal AI in the browser
+with Microsoft creates. Someone who has only ever used Principal AI through an app is asked to do that
 once, in the message their routine leaves.
 
-In Entra, on OpenBot's app registration:
+In Entra, on Principal AI's app registration:
 
 1. **Expose an API** (an Application ID URI such as `api://<client id>` and a delegated scope such
    as `access_as_user`), and set `requestedAccessTokenVersion` to `2` in the manifest so its tokens
    name the directory's v2.0 issuer. Then add that scope to the registration's own API permissions
-   (under My APIs) and grant admin consent: OpenBot asks Entra for a token to its own API from each
+   (under My APIs) and grant admin consent: Principal AI asks Entra for a token to its own API from each
    person's stored sign-in, and without the consent Entra refuses with `AADSTS65001`.
-2. **Add a delegated API permission for each company system** to OpenBot's app registration, and
+2. **Add a delegated API permission for each company system** to Principal AI's app registration, and
    grant admin consent.
-3. **Let the company's apps request tokens for OpenBot's API**: add them as authorized client
+3. **Let the company's apps request tokens for Principal AI's API**: add them as authorized client
    applications of the scope from step 1, or have them request it with consent.
 4. **List those apps' client ids in `MICROSOFT_OAUTH_ALLOWED_CLIENTS`.** Step 3 decides which apps
-   Entra issues tokens to. This setting decides which of those tokens OpenBot takes.
+   Entra issues tokens to. This setting decides which of those tokens Principal AI takes.
 
 ### SCIM provisioning
 
@@ -679,7 +679,7 @@ A directory such as Okta or Entra ID can create, update and remove people throug
 
 A person the directory creates gets the `user` role, or `admin` when their address is in
 `INITIAL_ADMIN_EMAILS`, and still signs in through the company's identity provider: SCIM creates no
-password. Their directory groups become their OpenBot groups, which per-group capability switches
+password. Their directory groups become their Principal AI groups, which per-group capability switches
 and network policies read. Deactivating or deleting someone in the directory ends their sessions,
 deny-lists the address, retires the connector credentials they granted and their linked accounts
 (see Linked accounts), and stops their Bots' computers. Reactivating them lifts a deny-list entry
@@ -707,21 +707,21 @@ then is a row nothing will read.
 
 ## Slack and Microsoft Teams (OpenTag pairing)
 
-OpenBot reaches people in Slack and Teams through [OpenTag](https://github.com/CopilotKit/OpenTag),
-the open-source Channels SDK front. OpenTag calls OpenBot as its AG-UI agent; OpenBot does not hold a
+Principal AI reaches people in Slack and Teams through [OpenTag](https://github.com/CopilotKit/OpenTag),
+the open-source Channels SDK front. OpenTag calls Principal AI as its AG-UI agent; Principal AI does not hold a
 Slack app of its own.
 
 | Variable                        | Meaning                                                                                                                                                                           |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OPENTAG_SHARED_SECRET`         | Enables the pairing. At least 32 characters. OpenTag must send `Authorization: Bearer <secret>` (its `AGENT_AUTH_HEADER`), and OpenBot sends the same header on proactive posts. |
+| `OPENTAG_SHARED_SECRET`         | Enables the pairing. At least 32 characters. OpenTag must send `Authorization: Bearer <secret>` (its `AGENT_AUTH_HEADER`), and Principal AI sends the same header on proactive posts. |
 | `OPENTAG_URL`                   | OpenTag's `http(s)` base URL, for messages sent when no Slack turn is open (replies after an approval, responsibility progress, questions). Without it those sends fail visibly in the outbox, and Slack triggers are refused because channel membership cannot be checked. Setting it, or the icon template, without `OPENTAG_SHARED_SECRET` refuses to start. |
 | `OPENTAG_BOT_ICON_URL_TEMPLATE` | Optional `https` PNG URL with `{seed}` (the Bot's avatar seed) or `{agentId}`, used as the Bot's Slack icon on proactive posts.                                                    |
 
 Point OpenTag's `AGENT_URL` at `<public URL>/api/delivery/webhooks/opentag/agent`. A person links
-their Slack or Teams identity from a Bot's page, under **Reaching you**: OpenBot shows a one-time `link <code>` message,
+their Slack or Teams identity from a Bot's page, under **Reaching you**: Principal AI shows a one-time `link <code>` message,
 valid for ten minutes, which they send to the OpenTag app in a direct message. On Slack, a code posted
 in a shared channel is canceled, because whoever sends it first is linked to that Bot. After that, only that person's messages
-reach their chosen Bot, in their own OpenBot conversation, with learning, governance, approvals and
+reach their chosen Bot, in their own Principal AI conversation, with learning, governance, approvals and
 audit on every turn. Anyone unlinked is told how to link and nothing runs. Approval requests appear
 as OpenTag approval cards (allow once, always allow, cancel) and are decided through the approvals
 service as the linked owner; a reply to a Bot's question answers that question.
@@ -731,26 +731,26 @@ The former direct Slack settings (`SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLA
 
 SMS through Twilio honors Advanced Opt-Out: `STOP` (and Twilio's other opt-out keywords) marks the
 number opted out, later messages show `opted_out` in the delivery history instead of being sent, and
-`START` resumes. Twilio sends the confirmation reply itself, so OpenBot does not.
+`START` resumes. Twilio sends the confirmation reply itself, so Principal AI does not.
 
 ## Linked accounts
 
-OpenBot keeps a record of a person's accounts at outside providers, such as their GitHub account
+Principal AI keeps a record of a person's accounts at outside providers, such as their GitHub account
 or their Slack user. Each provider is a row on `/connections`, beside the apps, listed when the
 person has linked it or this deployment can link it. The row opens the provider's own page
 (`/connections/github`, `/connections/slack`), whose **Your account** section shows the link with a
 **Disconnect** button, or **Connect** where it can be linked. GitHub's page also lists the
 repositories whose events can start a responsibility, and links to a Composio GitHub app where one is
 enabled, which is then left out of the list so GitHub appears once. Disconnecting removes the link and revokes
-OpenBot's stored copy of any token kept with it, and is audited. For GitHub, the grant itself stays
+Principal AI's stored copy of any token kept with it, and is audited. For GitHub, the grant itself stays
 at GitHub until the person revokes it under GitHub, Settings, Applications.
 
 See "Linking Slack and GitHub accounts" below for setting up each provider. An integration proves an
-account in one of two ways: by the provider's own sign-in, or by a one-time code that OpenBot issues
+account in one of two ways: by the provider's own sign-in, or by a one-time code that Principal AI issues
 to the signed-in person and that they send from their chat account. Whoever sends the code gets that
 chat account linked to the person it was issued to, so treat it like a password and do not share it.
 It is valid for ten minutes and works once, and issuing a new code for the same provider invalidates
-the earlier one. An outside account links to one OpenBot user at most. Linking a new account at a
+the earlier one. An outside account links to one Principal AI user at most. Linking a new account at a
 provider and workspace replaces the person's earlier link there and revokes its token.
 
 Removing a person, whether an administrator does it or a SCIM deactivation does, retires their
@@ -764,7 +764,7 @@ link is recorded in the audit trail.
 Slack is offered only where the OpenTag Slack webhook is set up (the pairing above, so
 `OPENTAG_SHARED_SECRET` must be set) and the server can redeem identity codes. The person clicks
 **Connect** on Slack's page, which shows a message of the form `link <code>`, and sends it to the
-OpenBot app in a direct message within ten minutes. A code sent in a channel is refused and stays
+Principal AI app in a direct message within ten minutes. A code sent in a channel is refused and stays
 valid until it expires. Teams cannot be linked this way.
 
 GitHub uses a GitHub App. Create one under GitHub Settings, Developer settings, GitHub Apps, and set:
@@ -776,10 +776,10 @@ GitHub uses a GitHub App. Create one under GitHub Settings, Developer settings, 
 - A client secret, generated on the App's page.
 
 Then set `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET`; set both or neither. People
-then use **Connect** on GitHub's page while signed in to OpenBot in the same browser. The GitHub
+then use **Connect** on GitHub's page while signed in to Principal AI in the same browser. The GitHub
 user token is stored encrypted with the link. The server renews it before it runs out, using the
 refresh token GitHub sends with it. GitHub replaces the refresh token on every renewal, so
-OpenBot stores the new one under a row lock, and two requests never spend the same one. If GitHub
+Principal AI stores the new one under a row lock, and two requests never spend the same one. If GitHub
 stops honouring a connection, the person is marked as needing to reconnect.
 
 Set `OPENBOT_REQUIRE_GITHUB_LINK=true` to make the connection a requirement. A Bot then runs only
@@ -807,16 +807,16 @@ some of a provider's variables and not all of them stops the server at start-up 
 
 | Variable                    | Meaning                                                                                                                                                                                                                                            |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DELIVERY_PUBLIC_URL`       | The public origin providers call back on, such as a tunnel or an ingress. Twilio signs each request over the URL it was given, so this has to be the address Twilio was configured with. Unset, OpenBot uses `OPENBOT_PUBLIC_URL`, then `BETTER_AUTH_URL`. It must be an `http(s)` URL or the server does not start. |
+| `DELIVERY_PUBLIC_URL`       | The public origin providers call back on, such as a tunnel or an ingress. Twilio signs each request over the URL it was given, so this has to be the address Twilio was configured with. Unset, Principal AI uses `OPENBOT_PUBLIC_URL`, then `BETTER_AUTH_URL`. It must be an `http(s)` URL or the server does not start. |
 | `TWILIO_ACCOUNT_SID`        | Twilio account SID. One of the four SMS settings, which are set together.                                                                                                                                                                          |
 | `TWILIO_AUTH_TOKEN`         | Twilio auth token. Used to send and to check the signature on every request Twilio makes.                                                                                                                                                         |
 | `TWILIO_VERIFY_SERVICE_SID` | The Twilio Verify service that texts the code a person enters under a Bot's **Reaching you** to confirm their number.                                                                                                                            |
-| `TWILIO_FROM_NUMBER`        | The Twilio number OpenBot sends from.                                                                                                                                                                                                              |
+| `TWILIO_FROM_NUMBER`        | The Twilio number Principal AI sends from.                                                                                                                                                                                                              |
 | `EXPO_PROJECT_ID`           | The native app's EAS project id, a UUID. Switches on push notifications and sign-in from the native app (without it, the server does not trust the app's `openbotmobile://` sign-in redirect). A device registers only when the app reports this same project id; any other value is refused. A value that is not a UUID stops the server at start-up.                  |
 | `EXPO_ACCESS_TOKEN`         | Optional. Sent as `Authorization: Bearer` on every request to Expo's push service; without it those requests carry no token.                                                                                                                       |
 
 With SMS on, point the Twilio number's incoming-message webhook at
-`<DELIVERY_PUBLIC_URL>/api/delivery/webhooks/sms`. OpenBot passes
+`<DELIVERY_PUBLIC_URL>/api/delivery/webhooks/sms`. Principal AI passes
 `<DELIVERY_PUBLIC_URL>/api/delivery/webhooks/sms/status` to Twilio as the status callback on each
 message it sends.
 
@@ -828,8 +828,8 @@ credentials or query string), and `EXPO_PUBLIC_EAS_PROJECT_ID`, the same project
 ## Inbound email triggers
 
 An email trigger gets its own address, `trigger-<triggerId>@<OPENBOT_INBOUND_EMAIL_DOMAIN>`. Mail
-reaches OpenBot through Amazon SES receiving: a receipt rule for the whole domain publishes to an
-SNS topic, and that topic has an HTTPS subscription to `<public URL>/api/events/email/sns`. OpenBot
+reaches Principal AI through Amazon SES receiving: a receipt rule for the whole domain publishes to an
+SNS topic, and that topic has an HTTPS subscription to `<public URL>/api/events/email/sns`. Principal AI
 checks each SNS message's AWS signature and refuses any topic not listed, because a valid signature
 proves AWS sent the message, not that the topic is yours. It confirms the subscription itself when
 SNS asks.
@@ -857,8 +857,8 @@ them, including a saved off. See [automatic-learning.md](automatic-learning.md).
 | `OPENBOT_LEARNING_AUTO_ASSIGN`           | `false` or `0` stops the server assigning the project's `openbot` container automatically. On otherwise. Stands aside for a `CPK_INTELLIGENCE_LEARNING_CONTAINER_ID` the configured Intelligence has. |
 | `INTELLIGENCE_SERVICE_TOKEN`             | An Intelligence service token that creates the `openbot` Learning container (local evaluation installs only; see [Creating the container](automatic-learning.md#creating-the-container)). Requires `INTELLIGENCE_PROJECT_ID`. |
 | `INTELLIGENCE_PROJECT_ID`                | The numeric ID of the runtime key's Intelligence project, where the service token creates the container. Set both or neither, or the server refuses to start. |
-| `OPENBOT_MEMORY_SOURCE_DEFAULTS`         | `false` or `0` stops OpenBot making each app a person connected into a memory source for the Bots they talk to. On otherwise. Existing sources are left as they are. |
-| `OPENBOT_PROACTIVE_DEFAULTS`             | `true` or `1` switches on an hourly check-in on everything a Bot can read the first time a person talks to it alone, as OpenBot did before. Off otherwise: a Bot offers a check-in on one thing in the conversation, and it runs only once the person accepts. Existing settings are left as they are. |
+| `OPENBOT_MEMORY_SOURCE_DEFAULTS`         | `false` or `0` stops Principal AI making each app a person connected into a memory source for the Bots they talk to. On otherwise. Existing sources are left as they are. |
+| `OPENBOT_PROACTIVE_DEFAULTS`             | `true` or `1` switches on an hourly check-in on everything a Bot can read the first time a person talks to it alone, as Principal AI did before. Off otherwise: a Bot offers a check-in on one thing in the conversation, and it runs only once the person accepts. Existing settings are left as they are. |
 
 ## OpenTelemetry export
 
@@ -871,7 +871,7 @@ is still the record.
 | Variable                           | Meaning                                                                                                |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` | Where log records go, used exactly as written. Takes precedence over the next one.                    |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`      | Collector base URL; OpenBot appends `/v1/logs`. Setting either endpoint switches export on.           |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`      | Collector base URL; Principal AI appends `/v1/logs`. Setting either endpoint switches export on.           |
 | `OTEL_EXPORTER_OTLP_LOGS_HEADERS`  | Headers for the logs endpoint, as `key=value` pairs separated by commas (for a collector's API key).  |
 | `OTEL_EXPORTER_OTLP_HEADERS`       | The same, used when `OTEL_EXPORTER_OTLP_LOGS_HEADERS` is unset.                                        |
 | `OTEL_SERVICE_NAME`                | The `service.name` on every record. Defaults to `openbot`.                                             |
@@ -891,13 +891,13 @@ is still the record.
 | `OPENBOT_RECORDER_DIR`               | The built OpenBot Recorder (`extension/dist` after `bun run build`), absolute. Every person's browser the computer opens has it loaded and connected. Every Bot's browser has it loaded too (except in local Chrome), disconnected and silent until a person holding the Bot's control presses Record. Without it, or pointed at anything that is not a built Recorder, the computer still serves Bots, whose browsers then launch without it and cannot record, and refuses to open a person's browser, saying why. The computer image sets it to the Recorder it carries. |
 | `COMPUTER_PEOPLE_ONLY`               | `on` for a computer that runs people's own browsers and no Bot (a host-side computer, as `scripts/start.sh` starts one for the personal edition); it refuses every Bot. A person's browser runs only on a computer of its own: this one, or one started for it alone (`COMPUTER_BOT_ID`, as the supervisor and a Sandbox start each computer). The shared computer refuses it, and so does the server, whose Browser page says why, because a Bot's shell there could read the person's logins off the disk. The personal edition's one computer is the exception (`COMPUTER_PERSON_ID` with `OPENBOT_EDITION=personal`): every Bot on it is the one person's, so their browser runs there too, shown in the page. |
 | `COMPUTER_PERSON_ID`                 | The one person a computer carries every Bot of, as the supervisor and a Sandbox start one per person and the personal edition starts its one computer (`personal`). Record runs in those Bots' browsers there. With `OPENBOT_EDITION=personal` the person's own browser runs there too; otherwise it does not. Compose hands the shared computer both. |
-| `COMPUTER_LOOPBACK_RELAYS`           | Ports the computer listens on at its own loopback and passes to another address, as `<port>=<host>:<port>`, comma-separated. The Recorder reaches OpenBot only at https or at loopback, so on a laptop a browser is handed `http://127.0.0.1:<port>`, which inside a container is the container. OpenBot Desktop relays its app's and server's ports to `server:3001` and a local Intelligence gateway's to `host.docker.internal`. Unset relays nothing. A setting it cannot read stops the computer at start, naming the entry. |
+| `COMPUTER_LOOPBACK_RELAYS`           | Ports the computer listens on at its own loopback and passes to another address, as `<port>=<host>:<port>`, comma-separated. The Recorder reaches Principal AI only at https or at loopback, so on a laptop a browser is handed `http://127.0.0.1:<port>`, which inside a container is the container. OpenBot Desktop relays its app's and server's ports to `server:3001` and a local Intelligence gateway's to `host.docker.internal`. Unset relays nothing. A setting it cannot read stops the computer at start, naming the entry. |
 | `OPENBOT_BROWSER_URL`                | Read by the server: the computer that runs people's own browsers, when it is not the Bots' computer (a host-side computer with `COMPUTER_PEOPLE_ONLY=on`). Unset, people's browsers run on the computers the Bots run on. `scripts/start.sh` sets it for the personal edition to the one it starts on `BROWSER_PORT` (`4101` by default). |
 | `COMPUTER_BROWSER_BACKEND`           | `managed` by default (full bundled Chromium); `local-chrome` opts into installed Chrome with dedicated profiles and a loopback API. Any other value stops the computer at start. |
 | `COMPUTER_BROWSER_MODE`              | Managed defaults to `headed` on Linux, which is every hosted computer (a container, a pod, the desktop app's engine): full Chromium on the computer's own Xvfb display. A computer run directly on macOS or Windows defaults to `headless`, where headed would open windows on the desktop. `headless` is full Chromium's new headless mode. Local Chrome requires `headed`. Any other value stops the computer at start. See [Getting past bot checks](#getting-past-bot-checks). |
 | `WEB_BOT_AUTH`                       | `on` or `off`. Unset means off; any other value refuses to start. `on` needs an https public URL. See [Web Bot Auth](#web-bot-auth). |
 | `WEB_BOT_AUTH_KEY`                   | The Web Bot Auth signing key, an Ed25519 private JWK. Unset derives one from `KEY_ENCRYPTION_KEY`. A key that is not an Ed25519 private JWK, or whose public half does not match, refuses to start. Never logged. |
-| `OPENBOT_LOCAL_COMPUTER_DIR`         | Local startup helper's absolute data root. Defaults to the platform's OpenBot user-data directory; contains `profiles/` and `workspace/`. |
+| `OPENBOT_LOCAL_COMPUTER_DIR`         | Local startup helper's absolute data root. Defaults to the platform's Principal AI user-data directory; contains `profiles/` and `workspace/`. |
 | `COMPUTER_SUPERVISOR_URL`            | Supervisor URL for per-Bot computers. If absent, Bots share `AGENT_COMPUTER_URL`.         |
 | `SUPERVISOR_TOKEN`                   | Bearer token required by the supervisor. The supervisor refuses to start without it.     |
 | `AGENT_COMPUTER_ALLOW_PRIVATE_HOSTS` | Local-only private-host browsing when `true`. A deployment running with `NODE_ENV=production` refuses to start while it is set. Cloud metadata addresses are refused either way. |
@@ -1004,14 +1004,14 @@ needs Chrome. Ctrl-C shuts down its computer process and browsers.
 The helper ignores inherited `PROFILES_DIR` and `WORKSPACE_DIR`. Its defaults are:
 
 - macOS: `~/Library/Application Support/OpenBot/local-computer`
-- Windows: `%LOCALAPPDATA%\OpenBot\local-computer`
+- Windows: `%LOCALAPPDATA%\Principal AI\local-computer`
 - Linux: `${XDG_DATA_HOME:-~/.local/share}/openbot/local-computer`
 
 Set `OPENBOT_LOCAL_COMPUTER_DIR` to an absolute, dedicated app-owned directory to change that root.
 Do not point it at your personal Chrome data. Each Bot uses a separate persistent subdirectory under
 `profiles/`; no existing Chrome session is attached, and no TCP debugging endpoint is exposed.
 Native Chrome retains its process sandbox and OS credential store. File tools remain confined to
-the helper's `workspace/`, and shell execution is refused: use OpenBot's separately approved host
+the helper's `workspace/`, and shell execution is refused: use Principal AI's separately approved host
 access tools for host commands. Native Chrome runs with your OS account's network access; this mode
 is not a container or an OS network sandbox. Keep the API's private-host browsing opt-in off unless
 you intentionally need it for your local deployment.
@@ -1024,7 +1024,7 @@ data root, separate from managed computer volumes.
 #### OpenBot Desktop
 
 OpenBot Desktop does not run this helper. Its person's browser runs on the personal edition's one
-computer and shows inside the OpenBot window, as on hosted OpenBot (see
+computer and shows inside the Principal AI window, as on hosted Principal AI (see
 [Personal edition](personal-edition.md#openbot-desktop)), so it writes no `OPENBOT_BROWSER_URL`, and
 a Start takes out the `OPENBOT_BROWSER_URL`, `OPENBOT_BROWSER_CONTAINER_URL`, `BROWSER_PORT` and
 `OPENBOT_BROWSER_ABSENT` an earlier version wrote. Earlier versions ran this helper as a host-side
@@ -1149,7 +1149,7 @@ for when none of them is enough.
    residential or ISP proxy changes it. See [Residential or ISP proxy](#residential-or-isp-proxy).
 4. **The handoff, which is the designed fallback.** When a site still challenges (a "Verify you are
    human" check, a CAPTCHA, a sign-in), the Bot asks for help, the person takes control in the live
-   screen, solves it, and hands back. OpenBot never solves a challenge on anyone's behalf. The page
+   screen, solves it, and hands back. Principal AI never solves a challenge on anyone's behalf. The page
    survives a computer restart: the handoff reopens it rather than showing a blank browser.
 
 #### Web Bot Auth
@@ -1167,7 +1167,7 @@ Cloudflare's signed-agent scheme, built on HTTP Message Signatures (RFC 9421). W
   still Chromium's own, cookies are unchanged, and no CORS preflight is added.
 
 **When it is on.** Only when `WEB_BOT_AUTH=on` (on Helm, `config.webBotAuth: "on"`). Unset or `off`
-means off, whatever the address. An OpenBot deployment is private by design, and signing announces
+means off, whatever the address. A Principal AI deployment is private by design, and signing announces
 it: every site a Bot visits sees the deployment's URL, and Cloudflare will only register a key
 directory it can fetch from the internet. So it is a deliberate choice, made by an operator whose
 public URL is reachable and who wants sites to know their Bots. `on` needs `OPENBOT_PUBLIC_URL` (or
@@ -1287,7 +1287,7 @@ Teams. They are read from `GET /api/setup`, and `POST /api/setup/check` asks aga
   the provider's answer for the key in use now. A computer is Ready when every running one took its
   network policy; with none running it reads "not checked". More apps and Slack and Teams read Ready
   when they are configured.
-- **Who reads it decides what it says.** An admin, and somebody running OpenBot alone
+- **Who reads it decides what it says.** An admin, and somebody running Principal AI alone
   (`OPENBOT_SINGLE_USER`), is shown the page or the variable that closes each gap. Everybody else sees
   whether it works and "Your admin sets this up.", and their response carries no variable name.
   Only those who can act on it get the Settings page.
@@ -1347,7 +1347,7 @@ examples/fintech/
 ```yaml
 tenant:
   id: openbot
-  product_name: OpenBot
+  product_name: Principal AI
 ```
 
 `tenant.id` owns the Bots and channels the package seeds, and names the deployment when
@@ -1357,7 +1357,7 @@ tenant:
 tenant:
   id: openbot
   former_ids: [personal]
-  product_name: OpenBot
+  product_name: Principal AI
 ```
 
 A deployment set up under a former id keeps that name, and its Bots and channels move to the new id

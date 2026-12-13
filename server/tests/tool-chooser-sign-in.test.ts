@@ -156,7 +156,7 @@ test("a Claude plan with no key chooses a run's tools on the plan's harness", as
   const chosen = await selectTools({
     tools: TOOLS,
     skills: SKILLS,
-    text: "What changed in the latest OpenBot release? Look it up on the web.",
+    text: "What changed in the latest Principal AI release? Look it up on the web.",
     choose: createSkillChooser(model, async () => null),
   });
 
@@ -235,7 +235,7 @@ test("the OpenAI key typed in setup chooses, read from where the desktop puts it
     const chosen = await selectTools({
       tools: TOOLS,
       skills: SKILLS,
-      text: "What changed in the latest OpenBot release? Look it up on the web.",
+      text: "What changed in the latest Principal AI release? Look it up on the web.",
       choose: createSkillChooser(model, () =>
         resolveModelApiKey({
           encryptionKey: "unused",

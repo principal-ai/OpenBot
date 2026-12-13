@@ -1,4 +1,4 @@
-import { normaliseOpenBotOrigin } from "@openbot/shared/recorder-api";
+import { normaliseOpenBotOrigin } from "@principal-ai/shared/recorder-api";
 import type { DeploymentConfig } from "../config";
 
 /** `http://localhost:3001` as the address the Recorder takes for it: the Recorder reaches this machine by its loopback
@@ -15,7 +15,7 @@ function asRecorderTakesIt(raw: string): string | null {
   return checked.ok ? checked.origin : null;
 }
 
-/** An address on this machine itself: 127.0.0.1 or [::1], over http with a port, as only OpenBot on this machine has. */
+/** An address on this machine itself: 127.0.0.1 or [::1], over http with a port, as only Principal AI on this machine has. */
 function isThisMachine(origin: string): boolean {
   try {
     const url = new URL(origin);
@@ -29,10 +29,10 @@ function isThisMachine(origin: string): boolean {
 }
 
 /**
- * Where the person's OpenBot browser reaches this OpenBot: its public origin, the address people's browsers use, in a
+ * Where the person's Principal AI browser reaches this Principal AI: its public origin, the address people's browsers use, in a
  * form the Recorder accepts (https, or http on a loopback address with a port).
  *
- * In order: the configured public URL (`OPENBOT_PUBLIC_URL`, else `BETTER_AUTH_URL`); then, for OpenBot running on this
+ * In order: the configured public URL (`OPENBOT_PUBLIC_URL`, else `BETTER_AUTH_URL`); then, for Principal AI running on this
  * machine, the address the person's own window is using, which OpenBot Desktop finds at runtime (127.0.0.1 or [::1],
  * whichever its app answered on) and so never configures; then the app's own address (`OPENBOT_APP_URL`, else the first
  * of `TRUSTED_ORIGINS`). The request's address is taken only when it is this machine's: never another site's, which

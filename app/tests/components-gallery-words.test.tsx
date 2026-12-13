@@ -162,7 +162,7 @@ test("the personal gallery says what each component shows, not what the model is
     }
     const text = view.container.textContent ?? "";
     expect(text).toContain(
-      "Shows what your Bots have been doing and what was refused, read from OpenBot's own records.",
+      "Shows what your Bots have been doing and what was refused, read from Principal AI's own records.",
     );
     expect(text).not.toContain("deployment");
     expect(text).not.toMatch(/\badmin/i);
@@ -209,7 +209,7 @@ test("one component's page says what it shows, in either edition", async () => {
     try {
       expect(
         await view.findByText(
-          "Shows what your Bots have been doing and what was refused, read from OpenBot's own records.",
+          "Shows what your Bots have been doing and what was refused, read from Principal AI's own records.",
         ),
       ).toBeTruthy();
       const text = view.container.textContent ?? "";
@@ -226,7 +226,7 @@ test("every summary is a person's sentence", () => {
   for (const spec of ALL) {
     const { summary } = spec;
     expect(summary.length).toBeGreaterThan(0);
-    // No tool names, internals or the marks of text explaining itself (see openbot-copy).
+    // No tool names, internals or the marks of text explaining itself (see principal-ai-copy).
     expect(summary).not.toMatch(/\b(show|ask)[A-Z]\w+/);
     expect(summary).not.toMatch(/deployment|rather than|—/);
     expect(summary.split(/\s+/).length).toBeLessThanOrEqual(25);

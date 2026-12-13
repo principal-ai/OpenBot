@@ -15,11 +15,11 @@ import { deploymentKeys } from "@/lib/deployment/queries";
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * The Vault's Add key form, as a person meets it after Setup says OpenBot needs an AI key.
+ * The Vault's Add key form, as a person meets it after Setup says Principal AI needs an AI key.
  *
  * The Bots read one model key: the provider they run on, under the name the server keeps. The form
  * used to ask for a free-text provider and key ID, with "OpenAI" and "production" as placeholders,
- * and a person who followed them saved a key OpenBot never answered with. It now starts on the
+ * and a person who followed them saved a key Principal AI never answered with. It now starts on the
  * provider the Bots run on, asks for no name, and leaves the name to the server.
  */
 

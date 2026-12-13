@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import type { AbstractAgent } from "@ag-ui/client";
 import { LLMock } from "@copilotkit/aimock";
-import { readSubagentResult } from "@openbot/shared/subagent";
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
-import type { RunnerLike } from "@openbot/toolkit/run-turn";
+import { readSubagentResult } from "@principal-ai/shared/subagent";
+import { HeadlessToolSuspension } from "@principal-ai/toolkit/headless-tools";
+import type { RunnerLike } from "@principal-ai/toolkit/run-turn";
 import { Observable } from "rxjs";
 import { z } from "zod";
 import { createActorAgentResolver } from "../src/agents/agent-resolver";

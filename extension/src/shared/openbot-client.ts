@@ -1,16 +1,16 @@
 import {
   RECORDER_SIGNED_OUT,
   type RecorderErrorBody,
-} from "@openbot/shared/recorder-api";
+} from "@principal-ai/shared/recorder-api";
 
-export class OpenBotError extends Error {
+export class PrincipalAIError extends Error {
   constructor(
     readonly status: number,
     message: string,
     readonly body: RecorderErrorBody | null,
   ) {
     super(message);
-    this.name = "OpenBotError";
+    this.name = "PrincipalAIError";
   }
 
   /** True only for the recorder guard's own 401. */
@@ -19,11 +19,11 @@ export class OpenBotError extends Error {
   }
 }
 
-type OpenBotTarget = { openbotUrl: string; token?: string };
+type PrincipalAITarget = { openbotUrl: string; token?: string };
 
 /** Sends the request with the bearer when there is one, never with cookies, and never follows a redirect. */
 export async function openbotRaw(
-  target: OpenBotTarget,
+  target: PrincipalAITarget,
   path: string,
   init: RequestInit,
 ): Promise<Response> {
@@ -63,7 +63,7 @@ async function readErrorBody(
 
 /** JSON in, JSON out, bearer when given, `redirect: "error"`, no cookies (`credentials: "omit"`). */
 export async function openbotJson<T>(
-  target: OpenBotTarget,
+  target: PrincipalAITarget,
   path: string,
   init: {
     method?: string;
@@ -82,7 +82,7 @@ export async function openbotJson<T>(
   });
   if (!response.ok) {
     const body = await readErrorBody(response);
-    throw new OpenBotError(
+    throw new PrincipalAIError(
       response.status,
       body?.error ?? `OpenBot answered ${response.status}.`,
       body,

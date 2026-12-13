@@ -10,11 +10,11 @@ export type CredentialStatus = {
   revokedAt: string | null;
 };
 
-/** The AI providers a model key can be for: the ones OpenBot's own Bots run on. */
+/** The AI providers a model key can be for: the ones Principal AI's own Bots run on. */
 export type ModelProvider = "openai" | "anthropic";
 
 /**
- * The one model key OpenBot's own Bots read: the provider they run on, and the name the key is
+ * The one model key Principal AI's own Bots read: the provider they run on, and the name the key is
  * filed under. A model key saved for that provider is filed under that name by the server.
  */
 export type ModelKeyName = {

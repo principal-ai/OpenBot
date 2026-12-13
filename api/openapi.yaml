@@ -1,21 +1,21 @@
 openapi: 3.1.1
 info:
-  title: OpenBot API
+  title: Principal AI API
   version: 0.1.0
   license:
     name: MIT
     identifier: MIT
   description: >-
-    The one API every OpenBot client uses: the web app, Desktop, mobile, the
+    The one API every Principal AI client uses: the web app, Desktop, mobile, the
     Recorder and the CLI. It follows the conventions of CopilotKit
-    Intelligence's v2 API so both read as one API, and OpenBot's resources sit
+    Intelligence's v2 API so both read as one API, and Principal AI's resources sit
     beside Intelligence's under the same organization address
     (/api/v2/organizations/{organizationId}/...). Errors are RFC 9457 problem
     details (application/problem+json), lists page with an opaque cursor and a
     limit, and every write takes an Idempotency-Key.
 
 
-    Until multi-organization lands, an OpenBot install has exactly one
+    Until multi-organization lands, a Principal AI install has exactly one
     organization, and organizationId is that organization. Clients address it
     as `default`; the server treats any other value as an organization that
     does not exist.
@@ -26,12 +26,12 @@ info:
     against it. A change that breaks an existing client fails the pull request.
 servers:
   - url: http://127.0.0.1:3001
-    description: An OpenBot server on this machine (the default local port).
+    description: A Principal AI server on this machine (the default local port).
 tags:
   - name: Bots
     description: >-
       The Bots a person can see: their own, those shared with them, the ones an
-      administrator assigned them, and the ones that come with OpenBot.
+      administrator assigned them, and the ones that come with Principal AI.
 paths:
   /api/v2/organizations/{organizationId}/bots:
     parameters:
@@ -43,7 +43,7 @@ paths:
       description: >-
         Return one page of the Bots the caller can see: theirs, the ones shared
         with them, the ones assigned to them and the ones that come with
-        OpenBot, in the order the server keeps them. hidden=true lists only
+        Principal AI, in the order the server keeps them. hidden=true lists only
         the Bots the caller hid from their own list instead. A missing cursor
         starts at the first page and nextCursor null ends the list. Today's
         server returns every Bot on the first page.
@@ -89,7 +89,7 @@ paths:
       summary: Create a Bot
       description: >-
         Create a Bot owned by the caller. With no endpoint it runs inside
-        OpenBot on its role description; with one, OpenBot sends each turn to
+        Principal AI on its role description; with one, Principal AI sends each turn to
         that AG-UI address, which the server checks before saving. A key, when
         given, is stored encrypted and never returned. Asking for isolated
         needs the caller's Isolated Bots switch and a deployment that can give
@@ -109,7 +109,7 @@ paths:
               $ref: '#/components/schemas/CreateBotRequest'
             examples:
               builtIn:
-                summary: A Bot that runs inside OpenBot.
+                summary: A Bot that runs inside Principal AI.
                 value:
                   name: Expense Review
                   title: Finance Operations
@@ -204,7 +204,7 @@ paths:
         all required, and change any optional field that is present. An absent
         endpoint, key or isolated leaves that setting as it is, so an edit to
         a name never drops a key or moves a Bot between computers. Only whoever
-        may manage the Bot may change it, and a Bot that comes with OpenBot
+        may manage the Bot may change it, and a Bot that comes with Principal AI
         cannot be changed. Making a Bot public reports what that means for the
         shared app accounts it uses.
       security:
@@ -260,7 +260,7 @@ paths:
       description: >-
         Delete a Bot for everyone and retire its key. Conversations with it
         stay readable. Only whoever may manage the Bot may delete it, and a
-        Bot that comes with OpenBot cannot be deleted. A Bot that is already
+        Bot that comes with Principal AI cannot be deleted. A Bot that is already
         deleted is not found.
       security:
         - webSession: []
@@ -311,7 +311,7 @@ components:
     apiKey:
       type: http
       scheme: bearer
-      bearerFormat: OpenBot API key
+      bearerFormat: Principal AI API key
       description: >-
         Automation. An API key acts as the person who created it, inside one
         organization. The server does not accept it yet.
@@ -434,19 +434,19 @@ components:
           description: Whether the caller pinned it to the top of their own list.
         systemOwned:
           type: boolean
-          description: Whether it comes with OpenBot rather than belonging to a person.
+          description: Whether it comes with Principal AI rather than belonging to a person.
         endpoint:
           type: [string, 'null']
           description: >-
             The AG-UI address it runs at. Null for a Bot that runs inside
-            OpenBot.
+            Principal AI.
         hasAuth:
           type: boolean
           description: Whether a key is set for its address. Never the key.
         hasCallbackToken:
           type: boolean
           description: >-
-            Whether it holds a credential for calling OpenBot's tools back.
+            Whether it holds a credential for calling Principal AI's tools back.
             Never the credential.
         isolated:
           type: boolean
@@ -461,8 +461,8 @@ components:
         framework:
           type: string
           description: >-
-            What runs it, by the name a person reads ("LangChain", "OpenBot").
-            Absent when OpenBot doesn't know.
+            What runs it, by the name a person reads ("LangChain", "Principal AI").
+            Absent when Principal AI doesn't know.
         canManage:
           type: boolean
           description: Whether the caller may change and delete it.
@@ -482,13 +482,13 @@ components:
         runsOnOpenBotModel:
           type: boolean
           description: >-
-            Whether it runs on OpenBot's model, so a person can pick the model
+            Whether it runs on Principal AI's model, so a person can pick the model
             per conversation.
         keyFromOpenBot:
           type: boolean
           description: >-
-            Whether OpenBot gives it a key for its tools on every run, because
-            OpenBot runs it.
+            Whether Principal AI gives it a key for its tools on every run, because
+            Principal AI runs it.
         isolationActive:
           type: boolean
           description: Whether its next run gets a computer of its own.
@@ -592,7 +592,7 @@ components:
           type: string
           description: >-
             The AG-UI address it runs at. Empty or absent on create means it
-            runs inside OpenBot; empty or absent on a change leaves it as it
+            runs inside Principal AI; empty or absent on a change leaves it as it
             is. The server refuses an address this deployment may not reach.
         auth:
           $ref: '#/components/schemas/BotKey'
@@ -619,7 +619,7 @@ components:
               type: string
               description: >-
                 The framework an agent somebody runs themselves is built on,
-                by its id in OpenBot's harness list. Kept only with an
+                by its id in Principal AI's harness list. Kept only with an
                 endpoint.
     UpdateBotRequest:
       description: A Bot's fields after the change.
@@ -728,9 +728,9 @@ components:
             noIsolation:
               value:
                 type: https://open.bot/errors/isolation-unavailable
-                title: This OpenBot can't give a Bot a computer of its own.
+                title: This Principal AI can't give a Bot a computer of its own.
                 status: 400
-                detail: This OpenBot can't give a Bot a computer of its own, so it runs on yours.
+                detail: This Principal AI can't give a Bot a computer of its own, so it runs on yours.
                 code: ISOLATION_UNAVAILABLE
                 category: validation
                 retryable: false
@@ -774,7 +774,7 @@ components:
                 traceId: trace_example
     BotForbidden:
       description: >-
-        The caller may not manage this Bot, the Bot comes with OpenBot, or the
+        The caller may not manage this Bot, the Bot comes with Principal AI, or the
         caller may not give it a computer of its own.
       content:
         application/problem+json:
@@ -896,7 +896,7 @@ components:
             hasAuth: false
             hasCallbackToken: false
             isolated: false
-            framework: OpenBot
+            framework: Principal AI
             canManage: false
             mine: false
             assignedToMe: false
@@ -907,7 +907,7 @@ components:
             isolationOffReason: null
         nextCursor: null
     StarterBot:
-      summary: A Bot that comes with OpenBot.
+      summary: A Bot that comes with Principal AI.
       value:
         bot:
           id: general-assistant
@@ -923,7 +923,7 @@ components:
           hasAuth: false
           hasCallbackToken: false
           isolated: false
-          framework: OpenBot
+          framework: Principal AI
           canManage: false
           mine: false
           assignedToMe: false
@@ -933,7 +933,7 @@ components:
           isolationActive: false
           isolationOffReason: null
     CreatedBot:
-      summary: A Bot a person made, running inside OpenBot.
+      summary: A Bot a person made, running inside Principal AI.
       value:
         bot:
           id: agent_9b1c6f0e-7f0e-4c1e-9d55-2f4a8c1b6e21
@@ -949,7 +949,7 @@ components:
           hasAuth: false
           hasCallbackToken: false
           isolated: false
-          framework: OpenBot
+          framework: Principal AI
           canManage: true
           mine: true
           assignedToMe: false
@@ -975,7 +975,7 @@ components:
           hasAuth: false
           hasCallbackToken: false
           isolated: false
-          framework: OpenBot
+          framework: Principal AI
           canManage: true
           mine: true
           assignedToMe: false

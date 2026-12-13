@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import type { PersonalReview, RecordingSkills } from "@openbot/shared/learning";
+import type {
+  PersonalReview,
+  RecordingSkills,
+} from "@principal-ai/shared/learning";
 import type { MiddlewareHandler } from "hono";
 import type { AppVariables } from "../src/auth/guards";
 import type { SkillApprovalStore } from "../src/learning/approvals";
@@ -20,7 +23,7 @@ import {
 /*
  * Teach a Bot, once a recording saves: which skills Learning proposed from that recording, and why Learning can't run
  * when OpenBot Desktop could give it no model. The person's routes are built directly over a fake Intelligence holding
- * their recordings space; nothing here reads OpenBot's database.
+ * their recordings space; nothing here reads Principal AI's database.
  */
 
 const ada = "recording-skills-ada";
@@ -164,7 +167,7 @@ describe("the skills learned from one recording", () => {
 
 describe("Learning with no model on OpenBot Desktop", () => {
   const unsupported =
-    "Learning can't run on the model you signed in with. To use it, sign OpenBot in with an OpenAI or Anthropic API key, or a Claude or ChatGPT plan.";
+    "Learning can't run on the model you signed in with. To use it, sign Principal AI in with an OpenAI or Anthropic API key, or a Claude or ChatGPT plan.";
 
   test("the person's review says why Learning can't run, before anyone presses Learn now", async () => {
     const { app } = routes({ modelUnavailable: "unsupported" });

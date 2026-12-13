@@ -9,15 +9,15 @@ import {
   type Tool,
   type ToolCall,
 } from "@ag-ui/client";
-import { NOT_RUN_AFTER_FAILURE } from "@openbot/shared/approval-outcomes";
-import { isDecisionTool } from "@openbot/shared/decision-tools";
-import { HARNESS_OWN_TOOLS } from "@openbot/shared/harness-own-tools";
+import { NOT_RUN_AFTER_FAILURE } from "@principal-ai/shared/approval-outcomes";
+import { isDecisionTool } from "@principal-ai/shared/decision-tools";
+import { HARNESS_OWN_TOOLS } from "@principal-ai/shared/harness-own-tools";
 import {
   calledTooEarly,
   drawnTooEarlyAnswer,
   isComputerCall,
-} from "@openbot/shared/tool-steps";
-import { OPENBOT_WAITING_METADATA } from "@openbot/shared/waiting";
+} from "@principal-ai/shared/tool-steps";
+import { OPENBOT_WAITING_METADATA } from "@principal-ai/shared/waiting";
 import { Observable, type Subscription } from "rxjs";
 import { withApprovalContext } from "./continuation";
 import type { AuditInitiator } from "./initiator";
@@ -32,7 +32,7 @@ import type { AuditInitiator } from "./initiator";
 export const RUN_ENDED_EARLY =
   "The Bot stopped before it finished answering. Try again.";
 
-/** Client tools supplied by OpenBot when the caller has no browser. */
+/** Client tools supplied by Principal AI when the caller has no browser. */
 export type HeadlessTool = {
   definition: Tool;
   /**

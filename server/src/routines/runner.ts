@@ -22,8 +22,8 @@
  * within a firing never sees the routine that fails cleanly, once, every single night.
  */
 
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
-import type { TurnRunner } from "@openbot/toolkit/run-turn";
+import { HeadlessToolSuspension } from "@principal-ai/toolkit/headless-tools";
+import type { TurnRunner } from "@principal-ai/toolkit/run-turn";
 import { BOT_PAUSED_REASON, isBotPaused } from "../agents/lifecycle";
 import type { AgentActor } from "../agents/profile-types";
 import type { ChannelStore } from "../channels/routes";

@@ -92,7 +92,7 @@ link was minted for an arbitrary `user_id` against Arcade's default Google provi
 verification** with _"the authorization process was not completed"_. The same consent minted for an
 Arcade project member's own identity **completed**. Arcade's built-in verifier has to recognize the
 end user as a member of the project, so it can only serve a `user_id` that is one. Per-person
-connections in OpenBot are arbitrary ids by definition — nobody is made a member of your Arcade
+connections in Principal AI are arbitrary ids by definition — nobody is made a member of your Arcade
 project in order to connect their mailbox — so a default provider cannot serve them at all.
 
 Arcade's admin API can create the OAuth provider, so that part can be scripted.
@@ -101,7 +101,7 @@ Arcade's admin API can create the OAuth provider, so that part can be scripted.
 > _"Use this client for an AI-powered agent"_ on an OAuth client. It is a self-declaration, and
 > ticking it puts that client under a separate administrative-policy surface; Google's own advice is
 > to register separate client ids for human workflows and agent workflows. Every brokered call
-> OpenBot makes is agent-initiated, so this is a choice a deployer should make on purpose rather
+> Principal AI makes is agent-initiated, so this is a choice a deployer should make on purpose rather
 > than leave at its default. **It was not exercised:** the client used for the measurements on this
 > page was registered with the box left unticked, deliberately, to keep a policy variable out of the
 > measurement. What ticking it changes in practice is therefore not known here.
@@ -133,7 +133,7 @@ it sets it to its own verify address with the custom verifier on (`PUT` on the s
 back, and only then mints the consent. It logs `arcade-verifier-pointed` with the address it
 replaced. Nothing needs pasting into Arcade's dashboard, and the install is not tied to
 `localhost:3001` or any other address somebody once typed there. If Arcade refuses the write, or
-reads back something else, the person sees _"Couldn't start connecting Gmail. OpenBot couldn't set
+reads back something else, the person sees _"Couldn't start connecting Gmail. Principal AI couldn't set
 Arcade to send you back here after you sign in. Set the custom verifier in Arcade's dashboard to
 `<address>`"_, and the log has an `arcade-verifier-not-pointed` line.
 
@@ -209,7 +209,7 @@ under a further id of theirs, `<their id>~<suffix>`, with a random suffix minted
 ### Toolkits are curated or they are wrappers, and the difference was measured
 
 Every action carries a classification — whether it reads or writes, whether it is destructive — and
-what OpenBot asks before running it depends on that classification. Arcade publishes it as
+what Principal AI asks before running it depends on that classification. Arcade publishes it as
 `metadata.behavior` on each tool, and toolkits fall into two groups:
 
 | Toolkit     | Tools              | With `metadata.behavior` |
@@ -254,7 +254,7 @@ authorized, **the writes and the destructive one included**, because a GitHub Ap
 fixed when the app is registered, and no request can ask for fewer.
 
 > **Least privilege is a property of (provider × how its OAuth app was registered), not of Arcade.**
-> What OpenBot does is **measure which it is, per app, and say so before anybody grants anything.**
+> What Principal AI does is **measure which it is, per app, and say so before anybody grants anything.**
 
 So when somebody asks whether connecting an app "only lets it read", the answer is whatever that
 app's measurement says, not what Arcade says in general. The pre-redirect consent copy names the
@@ -271,7 +271,7 @@ Two different questions are easily run together, and an operator will be asked b
 - **The tool grant** answers _"may **this Bot** call `ListThreads`?"_ It is an administrator's
   decision, made per Bot, per action.
 
-**Only the second is OpenBot's to give and take instantly**, and no consent widens it. Somebody
+**Only the second is Principal AI's to give and take instantly**, and no consent widens it. Somebody
 consenting to a broad scope does not hand any Bot more actions; a Bot with no grant for an action
 cannot call it however much the account allows. On a provider that cannot narrow scopes (GitHub
 above), the tool grant is therefore the entire narrowing — the same position as Composio's.
@@ -313,9 +313,9 @@ Arcade's own default providers included, since those are named `arcade-google` a
 and never the bare type. It did not present as an error: a connection that existed read as
 **not connected**, with no account name beside it. It is fixed, and it is written down here because
 the same confusion is waiting for whoever next reads two Arcade objects side by side. **If a
-connection you can see in Arcade's dashboard looks absent in OpenBot, check that the provider the
+connection you can see in Arcade's dashboard looks absent in Principal AI, check that the provider the
 person connected under is one this project has configured** — a provider configuration deleted while
-somebody's connection outlived it reads the same way, and deliberately so: OpenBot leaves a row it
+somebody's connection outlived it reads the same way, and deliberately so: Principal AI leaves a row it
 cannot attribute alone rather than guess which vendor it belongs to.
 
 ## Disconnecting one app may end another
@@ -327,7 +327,7 @@ named after neither toolkit. One Google connection serves them both, and **no na
 exists** — there is nothing to disconnect that ends only one of them. **Somebody disconnecting Gmail can end their Calendar**, in
 production, today.
 
-So before somebody confirms a disconnect, OpenBot names the apps that genuinely share the
+So before somebody confirms a disconnect, Principal AI names the apps that genuinely share the
 connection and would end with it. _Genuinely_ is exact: siblings are computed on the **pair (vendor
 identity, auth provider)**. Two _Shared_ apps that both use Google do **not** share a connection,
 because each Shared app has its own randomly minted identity at Arcade — disconnecting one does not
@@ -339,7 +339,7 @@ Google's consent screen is reached with `include_granted_scopes=true`, so **gran
 account**. Somebody who consents to a read and later to a write holds both at Google, as one grant.
 
 Disconnect deletes the Arcade connection. That ends **this deployment's** ability to act, and
-OpenBot asks for the upstream withdrawal as well, but what the provider then does with the standing
+Principal AI asks for the upstream withdrawal as well, but what the provider then does with the standing
 grant happens out of sight. **Nobody should read Disconnect as "my Google account no longer trusts
 this."** The person who wants that has to withdraw the grant at the provider itself, and an operator asked
 about it should say so rather than reassure.

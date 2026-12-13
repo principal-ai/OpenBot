@@ -5,7 +5,7 @@ import ts from "typescript";
 import { RETIRED_PAGE_NAMES } from "../app/src/lib/primitives";
 
 /**
- * Guard: no page, menu entry or settings row is titled with a name OpenBot has retired. A person
+ * Guard: no page, menu entry or settings row is titled with a name Principal AI has retired. A person
  * learns one noun, Bot, and eight things a Bot has (docs/how-openbot-works.md); a second name for
  * one of them sends them looking for a second place.
  *

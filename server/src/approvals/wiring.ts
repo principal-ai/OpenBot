@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
-import { approvalPhrase } from "@openbot/shared/tool-name";
-import type { HeadlessTool } from "@openbot/toolkit/headless-tools";
-import type { IntelligenceLike } from "@openbot/toolkit/run-turn";
+import { approvalPhrase } from "@principal-ai/shared/tool-name";
+import type { HeadlessTool } from "@principal-ai/toolkit/headless-tools";
+import type { IntelligenceLike } from "@principal-ai/toolkit/run-turn";
 import { type RunAssertion, readRunAssertion } from "../agents/callback-token";
 import type { AgentProfileStore } from "../agents/profile-store";
 import type { AgentActor } from "../agents/profile-types";
@@ -146,7 +146,7 @@ export function createServerApprovalService(deps: {
                 id: request.id,
                 kind: "approval",
                 requestId: request.id,
-                text: `${botName} wants to ${approvalPhrase(action)}. Open the Bot's page in OpenBot to review it.`,
+                text: `${botName} wants to ${approvalPhrase(action)}. Open the Bot's page in Principal AI to review it.`,
               },
             );
         }

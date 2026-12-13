@@ -1,6 +1,6 @@
-# OpenBot on Cloudflare
+# Principal AI on Cloudflare
 
-A Worker in front of one Cloudflare Container that runs the OpenBot image in SSE mode, with no
+A Worker in front of one Cloudflare Container that runs the Principal AI image in SSE mode, with no
 CopilotKit Intelligence and no Chromium. The database is external because a container's disk does
 not survive sleep.
 

@@ -105,14 +105,14 @@ export const COMPUTER_ACTION_EVENT_TYPES = [
 ] as const;
 
 /**
- * OpenBot's own working, which the personal edition's Activity leaves out, and the rule that draws an
+ * Principal AI's own working, which the personal edition's Activity leaves out, and the rule that draws an
  * action once. Shared with the server, whose Activity report counts what this page shows.
  */
 export {
   CALLS_RECORDED_AS_CHANGES,
   OPENBOT_WORKING_EVENT_TYPES,
   oneRowPerAction,
-} from "@openbot/shared/activity-rows";
+} from "@principal-ai/shared/activity-rows";
 
 export type AuditOutcome = "refused" | "did-not-happen" | "allowed";
 

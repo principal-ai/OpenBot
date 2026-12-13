@@ -119,7 +119,7 @@ describe("host access routes", () => {
     });
   });
 
-  test("status says whether this OpenBot has a desktop host at all", async () => {
+  test("status says whether this Principal AI has a desktop host at all", async () => {
     expect(
       await (await appFor().app.request("/api/host-access")).json(),
     ).toMatchObject({ desktop: true, connected: false });

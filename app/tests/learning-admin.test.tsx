@@ -13,7 +13,7 @@ import type {
   LearningProposalDetail,
   LearningRunSummary,
   LearningSettings,
-} from "@openbot/shared/learning";
+} from "@principal-ai/shared/learning";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -166,7 +166,7 @@ test.each([
   [
     { enabled: true, defaultTarget: { containerId: "openbot" }, agents: {} },
     { state: "assigned", containerId: "openbot" },
-    'OpenBot assigned this project\'s "openbot" container automatically',
+    'Principal AI assigned this project\'s "openbot" container automatically',
   ],
   [
     { enabled: true, defaultTarget: null, agents: {} },
@@ -196,7 +196,9 @@ test("a deployment that chose its own container hears nothing about automatic as
   await waitFor(() =>
     expect(view.queryByText("Loading Learning settings…")).toBeNull(),
   );
-  expect(view.queryByText("OpenBot assigned", { exact: false })).toBeNull();
+  expect(
+    view.queryByText("Principal AI assigned", { exact: false }),
+  ).toBeNull();
   expect(
     view.queryByText("Learning container yet", { exact: false }),
   ).toBeNull();
@@ -317,7 +319,7 @@ describe("reviewing proposed skills", () => {
   };
   const noDashboard: LearningOverview = {
     configuration: "configured",
-    container: { id: "openbot", name: "OpenBot" },
+    container: { id: "openbot", name: "Principal AI" },
     pendingThreadCount: null,
     pendingCandidateCount: 1,
     publishedSkillCount: null,
@@ -1187,7 +1189,7 @@ describe("reviewing proposed skills", () => {
 
   test("a sign-in Learning can't use is said on the page, before anyone presses Learn now", async () => {
     const said =
-      "Learning can't run on the model you signed in with. To use it, sign OpenBot in with an OpenAI or Anthropic API key, or a Claude or ChatGPT plan.";
+      "Learning can't run on the model you signed in with. To use it, sign Principal AI in with an OpenAI or Anthropic API key, or a Claude or ChatGPT plan.";
     intelligence({ ...noDashboard, modelProblem: said });
     const view = shared();
     expect((await view.findByText(said)).getAttribute("role")).toBe("alert");
@@ -1195,14 +1197,14 @@ describe("reviewing proposed skills", () => {
     queryClient.clear();
     intelligence();
     const fine = shared();
-    await fine.findByText("OpenBot (openbot)");
+    await fine.findByText("Principal AI (openbot)");
     expect(fine.queryByText(said)).toBeNull();
   });
 
   test("with no dashboard there is no link into one, and with one the links stay", async () => {
     intelligence();
     const without = shared();
-    await without.findByText("OpenBot (openbot)");
+    await without.findByText("Principal AI (openbot)");
     expect(
       without.queryByText("Manage Learning in the backend dashboard"),
     ).toBeNull();

@@ -115,7 +115,7 @@ const connection = (): LauncherConnection => ({
 beforeAll(async () => {
   if (!asked) return;
   root = await mkdtemp(join(tmpdir(), "openbot-person-computer-"));
-  // The OpenBot the fixture Recorder reports to, and a page whose title is what the person types.
+  // The Principal AI the fixture Recorder reports to, and a page whose title is what the person types.
   site = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -384,7 +384,7 @@ describe.skipIf(!asked)("a person's browser on the computer", () => {
 });
 
 /**
- * A computer whose image lacks Playwright's Chromium: the person's browser cannot start, which is OpenBot's setup and
+ * A computer whose image lacks Playwright's Chromium: the person's browser cannot start, which is Principal AI's setup and
  * nothing the person did or can do. Run 4 saw a launch failure reach the person as a 502 reading "The browser could
  * not be opened:" and Playwright's own text, its install box included. No browser starts, so this runs everywhere.
  */

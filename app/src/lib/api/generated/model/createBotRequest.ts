@@ -7,6 +7,6 @@ import type { BotFields } from "./botFields";
  * A new Bot.
  */
 export type CreateBotRequest = BotFields & {
-  /** The framework an agent somebody runs themselves is built on, by its id in OpenBot's harness list. Kept only with an endpoint. */
+  /** The framework an agent somebody runs themselves is built on, by its id in Principal AI's harness list. Kept only with an endpoint. */
   harness?: string;
 };

@@ -40,7 +40,7 @@ import {
  * Adding an MCP server by its address, from Connections, through the real routes, the real store,
  * the real vault and a real MCP server that signs people in with OAuth on 127.0.0.1.
  *
- * Nothing between OpenBot and the server is stubbed: discovery, registration, the consent redirect,
+ * Nothing between Principal AI and the server is stubbed: discovery, registration, the consent redirect,
  * PKCE, the `resource` parameter, `iss`, the code exchange, the token kept in the vault, the tool
  * listing as the person, and a Bot's call all go over HTTP to `oauth-mcp-server.ts`.
  */
@@ -203,7 +203,7 @@ describe("adding an MCP server by URL", () => {
       url: "https://192.168.1.10/mcp",
     });
     expect(((await local.json()) as { error: string }).error).toBe(
-      "OpenBot can't reach that address. Use the server's public address, for example https://mcp.example.com/mcp.",
+      "Principal AI can't reach that address. Use the server's public address, for example https://mcp.example.com/mcp.",
     );
     const keyed = await addByUrl({
       title: "Anything",
@@ -246,7 +246,7 @@ describe("adding an MCP server by URL", () => {
     const again = await addByUrl({ title: "Again", url: `${fixture.url}/` });
     expect(again.status).toBe(409);
 
-    // Connect: OpenBot registers itself and sends the person to the server's consent page.
+    // Connect: Principal AI registers itself and sends the person to the server's consent page.
     const started = await hono.request(
       `http://t/api/plugins/servers/${SERVER}/connect?returnTo=settings`,
       { method: "POST" },

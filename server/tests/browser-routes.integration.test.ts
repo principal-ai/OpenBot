@@ -1,4 +1,4 @@
-// A person's own OpenBot browser, through the real routes and the real database: opening it mints the person's Recorder
+// A person's own Principal AI browser, through the real routes and the real database: opening it mints the person's Recorder
 // connection with no Connect step, the connection resolves through the Recorder guard as that person, each open
 // replaces the last, organization mode seals the session from the request, and nobody else (an admin included) reaches
 // the browser or its live screen. The computer is a stand-in that answers its routes exactly as the contract types them
@@ -21,12 +21,12 @@ import {
   isPersonBrowserId,
   type LauncherConnection,
   type LauncherState,
-} from "@openbot/shared/openbot-browser";
+} from "@principal-ai/shared/openbot-browser";
 import {
   RECORDER_SIGNED_OUT,
   type RecorderConnectionsResponse,
-} from "@openbot/shared/recorder-api";
-import { RECORDER_EXTENSION_ID } from "@openbot/shared/recorder-extension";
+} from "@principal-ai/shared/recorder-api";
+import { RECORDER_EXTENSION_ID } from "@principal-ai/shared/recorder-extension";
 import { eq, inArray } from "drizzle-orm";
 import { NOT_ITS_OWN_COMPUTER } from "../../agent-computer/src/person-access";
 import { NO_INSTALLED_BROWSER } from "../../agent-computer/src/person-launch";
@@ -105,12 +105,12 @@ const NOTHING_PORT = 7764;
 const REAL_COMPUTER_PORT = 7815;
 /** The real shared computer another runs. */
 const SHARED_COMPUTER_PORT = 7816;
-/** What the person is told when their browser cannot open for OpenBot's own setup. */
+/** What the person is told when their browser cannot open for Principal AI's own setup. */
 const NOT_SET_UP =
-  "Your browser can't open right now. Ask an admin to check OpenBot's setup.";
-/** The same, on a single-user OpenBot (OpenBot Desktop), where the person is the admin. */
+  "Your browser can't open right now. Ask an admin to check Principal AI's setup.";
+/** The same, on a single-user Principal AI (OpenBot Desktop), where the person is the admin. */
 const NOT_SET_UP_SINGLE_USER =
-  "Your browser can't open right now. Quit OpenBot, open it again, and try once more.";
+  "Your browser can't open right now. Quit Principal AI, open it again, and try once more.";
 
 // ---- The stand-in computer --------------------------------------------------------------------
 
@@ -153,16 +153,16 @@ let refuseNextDisconnect: { status: number } | { never: Promise<void> } | null =
 let silentState: { answers: true } | { never: Promise<void> } | null = null;
 /** What the real computer answers when the browser did not answer (agent-computer's NOT_ANSWERING). */
 const COMPUTER_NOT_ANSWERING = "The browser did not answer within 5 s.";
-/** The window an open shows its browser in: a screen (hosted OpenBot) unless a test opens a native one (Desktop). */
+/** The window an open shows its browser in: a screen (hosted Principal AI) unless a test opens a native one (Desktop). */
 let openAs: "screen" | "native" = "screen";
 /**
  * When a test says so, the Recorder takes a connection as the real one does (extension/src/background/launcher.ts): it
- * asks OpenBot who the connection is for, `askMs` after it was handed it, and refuses one OpenBot answers is signed out,
+ * asks Principal AI who the connection is for, `askMs` after it was handed it, and refuses one Principal AI answers is signed out,
  * with its own sentence, which the computer answers as a Recorder that could not be connected.
  */
 let confirmOpens: {
   askMs: number;
-  /** OpenBot's status for `/api/recorder/me` with this token. */
+  /** Principal AI's status for `/api/recorder/me` with this token. */
   me: (token: string) => Promise<number>;
 } | null = null;
 
@@ -240,7 +240,7 @@ const computer = Bun.serve<{ bot: string }>({
             return Response.json(
               {
                 error:
-                  "The Recorder could not be connected: OpenBot did not accept this browser's connection. Open the browser from OpenBot again.",
+                  "The Recorder could not be connected: Principal AI did not accept this browser's connection. Open the browser from Principal AI again.",
               },
               { status: 502 },
             );
@@ -287,7 +287,7 @@ const computer = Bun.serve<{ bot: string }>({
           // The Recorder's own refusals, in its words (extension/src/background/launcher.ts, recording.ts).
           if (!recorder.connected)
             return Response.json(
-              { error: "Connect this browser to OpenBot first." },
+              { error: "Connect this browser to Principal AI first." },
               { status: 409 },
             );
           if (recorder.phase !== "idle")
@@ -358,7 +358,7 @@ const computer = Bun.serve<{ bot: string }>({
         return Response.json(opened.state);
       }
       case "/browser/disconnect": {
-        // A POST with no body. The Recorder forgets its connection as it does when OpenBot answers that its token is
+        // A POST with no body. The Recorder forgets its connection as it does when Principal AI answers that its token is
         // gone, and reports what it reports then (extension/src/background/launcher.ts): a recording under it stopped.
         if (request.method !== "POST" || sent !== "")
           return Response.json({ error: "Bad request." }, { status: 400 });
@@ -391,7 +391,7 @@ const computer = Bun.serve<{ bot: string }>({
       case "/browser/clear":
         // A POST with no body. As the computer clears it (agent-computer's browser-host.ts): the browser closed and its
         // whole profile deleted, the Recorder's storage with it, so the connection the Recorder kept goes too. It stays
-        // closed: only OpenBot can hand the Recorder a connection again.
+        // closed: only Principal AI can hand the Recorder a connection again.
         if (request.method !== "POST" || sent !== "")
           return Response.json({ error: "Bad request." }, { status: 400 });
         browsers.delete(id);
@@ -408,7 +408,7 @@ const computer = Bun.serve<{ bot: string }>({
   },
 });
 
-// ---- OpenBot, as index.ts builds it ------------------------------------------------------------
+// ---- Principal AI, as index.ts builds it ------------------------------------------------------------
 
 const audits: AuditEventInput[] = [];
 const auditStore = {
@@ -442,14 +442,14 @@ const better = {
   },
 };
 
-/** One OpenBot: the Bots' computer provider carrying people's browsers, the gateway over it, and the browser routes. */
+/** One Principal AI: the Bots' computer provider carrying people's browsers, the gateway over it, and the browser routes. */
 function build(
   environment: Record<string, string | undefined> = {},
   options: {
     auth?: typeof better | ReturnType<typeof createOrganizationAuth>;
     organizationAuth?: ReturnType<typeof createOrganizationAuth>;
     computers?: false;
-    /** The deployment's computer token as this OpenBot was given it, in place of the right one. */
+    /** The deployment's computer token as this Principal AI was given it, in place of the right one. */
     token?: string;
     /** The Bots' computer provider, in place of the stand-in computer as a computer of each one's own. */
     provider?: ComputerProvider;
@@ -541,7 +541,7 @@ function build(
   return { app: createApp(...args), gateway, config };
 }
 
-type OpenBot = ReturnType<typeof build>;
+type PrincipalAI = ReturnType<typeof build>;
 
 /**
  * The stand-in computer as a provider that gives every computer named its own, as a supervisor or a Sandbox does: where
@@ -559,7 +559,7 @@ function ownComputers(): ComputerProvider {
 }
 
 const call = (
-  { app }: OpenBot,
+  { app }: PrincipalAI,
   path: string,
   init: RequestInit & { json?: unknown; as?: keyof typeof PEOPLE } = {},
 ) => {
@@ -585,7 +585,7 @@ const handed = (userId: string) =>
   };
 
 async function open(
-  openbot: OpenBot,
+  openbot: PrincipalAI,
   as: keyof typeof PEOPLE,
   headers: Record<string, string> = {},
 ) {
@@ -598,7 +598,7 @@ async function open(
   return (await response.json()) as BrowserOpenResponse;
 }
 
-let openbot: OpenBot;
+let openbot: PrincipalAI;
 beforeAll(async () => {
   await database.insert(users).values([ada, ben, admin]);
   openbot = build();
@@ -629,7 +629,7 @@ describe("opening a person's own browser", () => {
       tabs: [],
     } satisfies BrowserApiState);
     expect((await call(openbot, "/api/browser")).status).toBe(401);
-    // An OpenBot with no way to run a person's browser says so, and the app hides the button.
+    // A Principal AI with no way to run a person's browser says so, and the app hides the button.
     const without = build({}, { computers: false });
     expect(
       await (await call(without, "/api/browser", { as: "ada" })).json(),
@@ -832,7 +832,7 @@ describe("opening a person's own browser", () => {
     );
     expect(mine).toEqual([
       expect.objectContaining({
-        label: "OpenBot browser",
+        label: "Principal AI browser",
         via: "openbot-browser",
         extensionId: RECORDER_EXTENSION_ID,
         installId: computerId.slice("person-".length),
@@ -844,9 +844,9 @@ describe("opening a person's own browser", () => {
           event.eventType === "recorder.connected" &&
           event.targetId === connection.connectionId,
       )?.payload,
-    ).toMatchObject({ via: "openbot-browser", label: "OpenBot browser" });
+    ).toMatchObject({ via: "openbot-browser", label: "Principal AI browser" });
 
-    // The browser's network policy went to its computer ahead of the browser: the open web and this OpenBot and the
+    // The browser's network policy went to its computer ahead of the browser: the open web and this Principal AI and the
     // Intelligence gateway by name on their own ports, nothing inside the deployment.
     const policy = policies.get(computerId) as {
       mode: string;
@@ -927,7 +927,7 @@ describe("opening a person's own browser", () => {
   test("a Recorder that does not hold the connection that stands is handed a new one, which replaces it", async () => {
     await open(openbot, "ada");
     const first = handed(ada.id);
-    // The Recorder in the open browser holds some other connection than the one OpenBot holds for it.
+    // The Recorder in the open browser holds some other connection than the one Principal AI holds for it.
     const opened = browsers.get(personBrowserId(ada.id));
     if (!opened?.state.recorder) throw new Error("Ada's browser is open.");
     opened.state.recorder = {
@@ -996,7 +996,7 @@ describe("opening a person's own browser", () => {
     ).toHaveLength(1);
   });
 
-  test("the OpenBot browser's connection is disconnected from Settings, Browsers like any other", async () => {
+  test("the Principal AI browser's connection is disconnected from Settings, Browsers like any other", async () => {
     await open(openbot, "ada");
     const connection = handed(ada.id);
     const removed = await call(
@@ -1119,7 +1119,7 @@ describe("opening a person's own browser", () => {
   });
 
   test("the computer's refusals reach the person as theirs, and its own failings never read as the person's", async () => {
-    // No Chrome or Edge here, in the computer's own words (agent-computer's browser-host.ts answers it 503): OpenBot's
+    // No Chrome or Edge here, in the computer's own words (agent-computer's browser-host.ts answers it 503): Principal AI's
     // setup, which the person is told is why their browser cannot open, and who can see to it.
     refuseNextOpen = { status: 503, error: NO_INSTALLED_BROWSER };
     const { result: unavailable, warned } = await logged(() =>
@@ -1127,7 +1127,7 @@ describe("opening a person's own browser", () => {
     );
     expect(unavailable.status).toBe(503);
     expect(await unavailable.json()).toEqual({ error: NOT_SET_UP });
-    // The computer's sentence is in the server's log, for whoever runs OpenBot.
+    // The computer's sentence is in the server's log, for whoever runs Principal AI.
     expect(
       warned
         .map((line) => JSON.parse(line) as Record<string, unknown>)
@@ -1144,7 +1144,7 @@ describe("opening a person's own browser", () => {
     refuseNextOpen = {
       status: 409,
       error:
-        "Your organization's Recorder policy does not allow this OpenBot. Ask your IT team.",
+        "Your organization's Recorder policy does not allow this Principal AI. Ask your IT team.",
     };
     const refused = await call(openbot, "/api/browser/open", {
       method: "POST",
@@ -1164,7 +1164,7 @@ describe("opening a person's own browser", () => {
     expect(await failed.json()).toEqual({
       error: "The Recorder in your browser does not offer its launcher.",
     });
-    // OpenBot calling its computer with the wrong token is not the person signed out.
+    // Principal AI calling its computer with the wrong token is not the person signed out.
     const misconfigured = build({}, { token: "not-the-computer-token" });
     const wrong = await call(misconfigured, "/api/browser/open", {
       method: "POST",
@@ -1239,7 +1239,7 @@ describe("opening a person's own browser", () => {
       expect(result.status).toBe(503);
       expect(await result.json()).toEqual({ error: NOT_SET_UP });
 
-      // The computer's own sentence, for whoever runs OpenBot, in the server's log and in the computer's.
+      // The computer's own sentence, for whoever runs Principal AI, in the server's log and in the computer's.
       const failures = warned
         .map((line) => JSON.parse(line) as Record<string, unknown>)
         .filter((line) => line.type === "browser-computer-failed");
@@ -1587,7 +1587,7 @@ describe("clearing a person's own browser", () => {
     await open(openbot, "ben");
     const held = handed(ben.id);
     await call(openbot, "/api/browser/close", { method: "POST", as: "ben" });
-    // Closed, the browser keeps its connection in its profile, and OpenBot keeps it live for the next open.
+    // Closed, the browser keeps its connection in its profile, and Principal AI keeps it live for the next open.
     expect(
       (await call(openbot, "/api/recorder/me", { headers: bearer(held.token) }))
         .status,
@@ -1772,7 +1772,7 @@ describe("narration on the server's clock", () => {
 });
 
 describe("a slow page, and a browser that cannot be reached", () => {
-  test("OpenBot waits longer for its computer than the computer waits for a page", async () => {
+  test("Principal AI waits longer for its computer than the computer waits for a page", async () => {
     // The computer's own navigation timeout, as it sets it (agent-computer/src/index.ts).
     const source = await Bun.file(
       new URL("../../agent-computer/src/index.ts", import.meta.url),
@@ -1861,7 +1861,7 @@ describe("a slow page, and a browser that cannot be reached", () => {
     expect(STATE_TIMEOUT_MS).toBeLessThan(10_000);
   });
 
-  test("a slow open and a slow page answer through OpenBot's own server, never with an empty reply", async () => {
+  test("a slow open and a slow page answer through Principal AI's own server, never with an empty reply", async () => {
     // Bun.serve closes a request that has sent nothing for 10 s, and these waited on the computer for up to 45 s, or 90
     // for an open: a cold open or a slow page reached the person as an empty reply, and the app said only its fallback.
     await call(openbot, "/api/browser/close", { method: "POST", as: "ada" });
@@ -1993,7 +1993,7 @@ describe("a slow page, and a browser that cannot be reached", () => {
 });
 
 describe("a browser that is open and not answering", () => {
-  /** What the person is told, on an OpenBot with sign-in. */
+  /** What the person is told, on a Principal AI with sign-in. */
   const NOT_ANSWERING =
     "Your browser isn't answering. If it doesn't come back soon, ask an admin for help.";
   /** How many requests the computer took that start with `line` (`<method> <path>`). */
@@ -2036,7 +2036,7 @@ describe("a browser that is open and not answering", () => {
     expect(back.problem).toBeUndefined();
   });
 
-  test("a computer that does not answer at all still gets the person an answer, before OpenBot's own server would close the request", async () => {
+  test("a computer that does not answer at all still gets the person an answer, before Principal AI's own server would close the request", async () => {
     // The end-to-end run: the state waited 45 s, Bun.serve closed the person's request with an empty reply at 10, the
     // Browser page had nothing to say and the sidebar lost its Browser button.
     await open(openbot, "ada");
@@ -2079,7 +2079,7 @@ describe("a browser that is open and not answering", () => {
   }, 30_000);
 });
 
-describe("Record after the OpenBot browser is disconnected", () => {
+describe("Record after the Principal AI browser is disconnected", () => {
   const record = (title: string) =>
     call(openbot, "/api/browser/recording", {
       method: "POST",
@@ -2107,12 +2107,12 @@ describe("Record after the OpenBot browser is disconnected", () => {
       .length;
   const disconnects = (id = computerId()) =>
     asked.filter((line) => line === `POST /browser/disconnect ${id}`).length;
-  const state = async (on: OpenBot = openbot, as: "ada" | "ben" = "ada") =>
+  const state = async (on: PrincipalAI = openbot, as: "ada" | "ben" = "ada") =>
     (await (await call(on, "/api/browser", { as })).json()) as BrowserApiState;
 
   test("Disconnect in Settings, Browsers tells the person's open browser at once, and its Recorder and the state say it is signed out", async () => {
     // The second end-to-end run: after Disconnect the Recorder went on saying it was connected for minutes (90 s on
-    // Desktop, 125 s hosted, before the run stopped looking), until its next call to OpenBot.
+    // Desktop, 125 s hosted, before the run stopped looking), until its next call to Principal AI.
     await open(openbot, "ada");
     const revoked = handed(ada.id);
     expect((await state()).recorder).toMatchObject({
@@ -2261,7 +2261,7 @@ describe("Record after the OpenBot browser is disconnected", () => {
     expect(unreachable.status).toBe(204);
     expect(typesOf(failed)).toEqual(["browser-computer-unreachable"]);
 
-    // A computer that takes the request and does not answer: the revoke answers once OpenBot stops waiting.
+    // A computer that takes the request and does not answer: the revoke answers once Principal AI stops waiting.
     const impatient = build({}, { callTimeoutMs: 300 });
     await open(openbot, "ada");
     const slow = handed(ada.id);
@@ -2295,7 +2295,7 @@ describe("Record after the OpenBot browser is disconnected", () => {
       ).toBe(401);
   });
 
-  test("only the OpenBot browser's own connection reaches it: not another browser's, and not the Recorder's own Disconnect", async () => {
+  test("only the Principal AI browser's own connection reaches it: not another browser's, and not the Recorder's own Disconnect", async () => {
     await open(openbot, "ada");
     const browser = handed(ada.id);
     const before = disconnects();
@@ -2327,7 +2327,7 @@ describe("Record after the OpenBot browser is disconnected", () => {
       userId: ada.id,
     });
 
-    // The Recorder in the OpenBot browser disconnecting itself from its own popup: it forgets the connection itself, as
+    // The Recorder in the Principal AI browser disconnecting itself from its own popup: it forgets the connection itself, as
     // the person's own Disconnect, so it is not told it was signed out.
     expect(
       (
@@ -2344,7 +2344,7 @@ describe("Record after the OpenBot browser is disconnected", () => {
     await open(openbot, "ada");
     const revoked = handed(ada.id);
     await disconnect(revoked.connectionId);
-    // OpenBot told the Recorder at once, and it says it is signed out.
+    // Principal AI told the Recorder at once, and it says it is signed out.
     expect(browsers.get(computerId())?.state.recorder?.connected).toBe(false);
 
     const started = await record("Look up Charles Babbage");
@@ -2356,13 +2356,13 @@ describe("Record after the OpenBot browser is disconnected", () => {
     expect(now.connectionId).not.toBe(revoked.connectionId);
     const recordedUnder = browsers.get(computerId())?.recordedUnder as string;
     expect(recordedUnder).toBe(now.token);
-    // Its capture passes carry a token OpenBot takes as the person's.
+    // Its capture passes carry a token Principal AI takes as the person's.
     const me = await call(openbot, "/api/recorder/me", {
       headers: bearer(recordedUnder),
     });
     expect(me.status).toBe(200);
     expect(await me.json()).toMatchObject({ user: { id: ada.id } });
-    // One OpenBot browser in Settings, Browsers again, the new one.
+    // One Principal AI browser in Settings, Browsers again, the new one.
     const listed = (await (
       await call(openbot, "/api/recorder/connections", { as: "ada" })
     ).json()) as RecorderConnectionsResponse;
@@ -2405,7 +2405,7 @@ describe("Record after the OpenBot browser is disconnected", () => {
     await open(openbot, "ada");
     await disconnect(handed(ada.id).connectionId);
     const sentence =
-      "The Recorder could not be connected: Your organization's Recorder policy does not allow this OpenBot. Ask your IT team.";
+      "The Recorder could not be connected: Your organization's Recorder policy does not allow this Principal AI. Ask your IT team.";
     refuseNextOpen = { status: 502, error: sentence };
     const recordings = () =>
       asked.filter((line) => line === `POST /browser/recording ${computerId()}`)
@@ -2682,7 +2682,7 @@ describe("a person's browser on the computer routes and the live screen", () => 
   });
 });
 
-describe("where the browser reaches this OpenBot", () => {
+describe("where the browser reaches this Principal AI", () => {
   test("the configured public origin, else this machine's own window, else the app's address; never another site", () => {
     const at = (environment: { publicUrl?: string; appUrl?: string }) =>
       openbotAddress({
@@ -2709,7 +2709,7 @@ describe("where the browser reaches this OpenBot", () => {
   });
 
   test("with no address the Recorder would connect to, the person is told their browser cannot open, and the setting to fix is in the log", async () => {
-    // The person used to be told to set OPENBOT_PUBLIC_URL, which only whoever runs OpenBot can do.
+    // The person used to be told to set OPENBOT_PUBLIC_URL, which only whoever runs Principal AI can do.
     const nowhere = build({
       OPENBOT_PUBLIC_URL: "http://openbot.internal:3001",
       BETTER_AUTH_URL: "http://openbot.internal:3001",
@@ -2731,13 +2731,13 @@ describe("where the browser reaches this OpenBot", () => {
       {
         type: "browser-open-no-address",
         error:
-          "This OpenBot has no address a person's browser can reach it at, so the Recorder in it cannot be connected. Set OPENBOT_PUBLIC_URL to this OpenBot's https address.",
+          "This Principal AI has no address a person's browser can reach it at, so the Recorder in it cannot be connected. Set OPENBOT_PUBLIC_URL to this Principal AI's https address.",
       },
     ]);
   });
 });
 
-describe("a single-user OpenBot, where the person is its admin", () => {
+describe("a single-user Principal AI, where the person is its admin", () => {
   /** One person and no sign-in, and no address anybody else reaches. */
   const SINGLE_USER = {
     OPENBOT_SINGLE_USER: "true",
@@ -2811,9 +2811,9 @@ describe("a single-user OpenBot, where the person is its admin", () => {
   test("a Recorder kept at the app's old port is handed a connection at the new one", async () => {
     // David, 2026-11-07: a new Desktop build installed while port 3010 was held moved APP_PORT to 58092
     // (desktop/src-tauri/src/env.rs, `Ports::available`). The Recorder in the person's browser still held its
-    // connection at 3010, OpenBot kept that connection as one that stands, and every capture pass went to a port
+    // connection at 3010, Principal AI kept that connection as one that stands, and every capture pass went to a port
     // nothing relayed any more, so no recording was saved.
-    /** OpenBot as one Desktop Start runs it: the personal edition, with its app on `port`. */
+    /** Principal AI as one Desktop Start runs it: the personal edition, with its app on `port`. */
     const startedOn = (port: number) =>
       build(
         {
@@ -2830,7 +2830,7 @@ describe("a single-user OpenBot, where the person is its admin", () => {
       );
     const computerId = personBrowserId(DEV_ACTOR.id);
     /** Browser in the window at `port`, then the connection the Recorder holds and whether it was handed a new one. */
-    const browseAt = async (openbot: OpenBot, port: number) => {
+    const browseAt = async (openbot: PrincipalAI, port: number) => {
       const before = recorderKeeps.get(computerId);
       const origin = `http://127.0.0.1:${port}`;
       const opening = await call(openbot, "/api/browser/open", {
@@ -2868,7 +2868,7 @@ describe("a single-user OpenBot, where the person is its admin", () => {
       .where(eq(recorderConnections.userId, DEV_ACTOR.id));
   });
 
-  test("a browser the computer cannot run is OpenBot's setup, which the person is told to check themselves, not to ask an admin about", async () => {
+  test("a browser the computer cannot run is Principal AI's setup, which the person is told to check themselves, not to ask an admin about", async () => {
     // Run 7, on OpenBot Desktop: the person was told to ask an admin, and on Desktop there is nobody else.
     const single = desktop();
     expect(single.config.singleUser).toBe(true);
@@ -2895,7 +2895,7 @@ describe("a single-user OpenBot, where the person is its admin", () => {
       },
     ]);
 
-    // On an OpenBot with sign-in, the same refusal still sends the person to an admin.
+    // On a Principal AI with sign-in, the same refusal still sends the person to an admin.
     refuseNextOpen = { status: 503, error: NO_INSTALLED_BROWSER };
     const { result: multi } = await logged(() =>
       call(openbot, "/api/browser/open", { method: "POST", as: "ada" }),
@@ -2917,7 +2917,7 @@ describe("a single-user OpenBot, where the person is its admin", () => {
       ).toMatchObject({
         available: true,
         problem:
-          "Your browser isn't answering. If it doesn't come back soon, quit OpenBot and open it again.",
+          "Your browser isn't answering. If it doesn't come back soon, quit Principal AI and open it again.",
       });
     } finally {
       silentState = null;
@@ -2925,7 +2925,7 @@ describe("a single-user OpenBot, where the person is its admin", () => {
   });
 
   test("with no address the Recorder would connect to, the single person is told the same, and the setting is in the log", async () => {
-    // A request with no Origin, and nothing configured: OpenBot has no address to hand the Recorder.
+    // A request with no Origin, and nothing configured: Principal AI has no address to hand the Recorder.
     const { result: refused, warned } = await logged(() =>
       call(desktop(), "/api/browser/open", { method: "POST" }),
     );

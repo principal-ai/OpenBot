@@ -17,7 +17,7 @@ import { useScrollToSection } from "@/lib/settings/computer-sections";
  * 1. The computer your Bots work on, with their browsers and Reset, and the folders on this
  *    computer they may read: the personal edition's. In the team edition those are an admin's,
  *    under Admin.
- * 2. This computer: what OpenBot runs here, with Restart and Stop. Only inside OpenBot Desktop.
+ * 2. This computer: what Principal AI runs here, with Restart and Stop. Only inside OpenBot Desktop.
  * 3. The browsers signed in to the Recorder as you.
  *
  * An address may name a section in its hash (`COMPUTER_SECTION`), and the page opens there.
@@ -47,7 +47,7 @@ function ComputerPage() {
         personal
           ? "Your Bots share one computer, where each keeps its own browser signed in. A command one Bot runs can still read another Bot's files. Choose folders they can read here, and connect the browsers you teach them in."
           : desktop
-            ? "Connect the browsers you teach your Bots in, and see what OpenBot runs on this computer."
+            ? "Connect the browsers you teach your Bots in, and see what Principal AI runs on this computer."
             : "Connect the browsers you teach your Bots in."
       }
       title="Computer"

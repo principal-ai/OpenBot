@@ -342,8 +342,8 @@ function NewRulePage() {
                 <Field>
                   <FieldLabel htmlFor="rule-expression">Rule</FieldLabel>
                   <FieldDescription>
-                    Written in CEL. OpenBot checks the rule before it's added,
-                    so a typo can't stop every action.
+                    Written in CEL. Principal AI checks the rule before it's
+                    added, so a typo can't stop every action.
                   </FieldDescription>
                   <Textarea
                     autoCapitalize="off"

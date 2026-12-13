@@ -217,7 +217,7 @@ describe("a deployment signed in to a model plan instead of a key", () => {
         hostname: "127.0.0.1",
         port: 0,
         async fetch(request) {
-          // The harness OpenBot installed for the plan, on its model-only route, with its token.
+          // The harness Principal AI installed for the plan, on its model-only route, with its token.
           expect(new URL(request.url).pathname).toBe(
             provider === "claude" ? "/model" : "/",
           );

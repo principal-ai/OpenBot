@@ -10,8 +10,8 @@ import {
 
 /**
  * OpenDots' workspace page: a small eyebrow, a large quiet title and one line under it, with the
- * page's primary action on the title's right. What sits beneath is OpenBot's own list, so every
- * switch, Run now, history and delete OpenBot offers is still there.
+ * page's primary action on the title's right. What sits beneath is Principal AI's own list, so every
+ * switch, Run now, history and delete Principal AI offers is still there.
  */
 function OpenDotsPage({
   eyebrow = "YOUR WORKSPACE",
@@ -49,7 +49,7 @@ function OpenDotsPage({
   );
 }
 
-/** Routines: what each Bot does on a schedule, as OpenBot's routines list. */
+/** Routines: what each Bot does on a schedule, as Principal AI's routines list. */
 export function RoutinesScreen() {
   return (
     <OpenDotsPage
@@ -62,7 +62,7 @@ export function RoutinesScreen() {
 }
 
 /**
- * "Memories": what the person's Bots know about them, as OpenBot's memory. Home where memory isn't
+ * "Memories": what the person's Bots know about them, as Principal AI's memory. Home where memory isn't
  * offered, as the screen route does for a screen this skin doesn't have (see `offersMemory`).
  */
 export function MemoriesScreen() {

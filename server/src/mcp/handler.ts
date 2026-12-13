@@ -1,5 +1,5 @@
 /**
- * The Bot chat MCP, hosted: `POST /mcp`, so Claude can add OpenBot by its address.
+ * The Bot chat MCP, hosted: `POST /mcp`, so Claude can add Principal AI by its address.
  *
  * It speaks streamable HTTP without sessions: every request is a whole JSON-RPC message and every
  * answer plain JSON. A caller presents an API token as a bearer, and a token's reach is decided where
@@ -136,7 +136,7 @@ export function createMcpHandler(deps: McpHandlerDeps) {
           capabilities: { tools: {} },
           serverInfo: SERVER,
           instructions:
-            "Talk to the person's OpenBot Bots, set their routines, and ask them to create a Bot or add a server. Anything that creates something waits for the person's approval in OpenBot. Trail tools search and read code trails.",
+            "Talk to the person's Principal AI Bots, set their routines, and ask them to create a Bot or add a server. Anything that creates something waits for the person's approval in Principal AI. Trail tools search and read code trails.",
         });
       }
       case "ping":

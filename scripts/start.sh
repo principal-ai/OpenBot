@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Start the local OpenBot stack and verify each service answers as OpenBot.
+# Start the local Principal AI stack and verify each service answers as Principal AI.
 # Safe to rerun: matching services are left running, and unrelated port holders are reported.
 
 # Before anything else, and before the `set` line below, which is itself bash-only: this file is
@@ -165,7 +165,7 @@ green() { printf '\033[32m%s\033[0m\n' "$1"; }
 red()   { printf '\033[31m%s\033[0m\n' "$1"; }
 info()  { printf '\033[2m%s\033[0m\n' "$1"; }
 
-# Does whatever holds this port answer as OpenBot, rather than merely answer?
+# Does whatever holds this port answer as Principal AI, rather than merely answer?
 #
 # `curl -f` proves something is listening and returned 2xx. That is not the same claim, and the gap
 # between them is not academic: any single-page app serves its own index.html for every path it does
@@ -189,7 +189,7 @@ identifies_as_openbot() {
     # The app is static HTML with nothing to interrogate, so its title is the identity available.
     app)
       curl -fsS --max-time 3 "http://localhost:$port/" 2>/dev/null \
-        | grep -qi '<title>[^<]*OpenBot'
+        | grep -qi '<title>[^<]*Principal AI'
       ;;
     # Compose services on dedicated loopback ports, answering a route named for this stack.
     *)
@@ -206,21 +206,21 @@ require_free_or_ours() {
     info "  $name: already up on $port ($who)"
     return 0
   fi
-  red "  $name: port $port is held by something that is not OpenBot: $who"
+  red "  $name: port $port is held by something that is not Principal AI: $who"
   # `tr`, not `${name^^}`, which is bash 4. macOS ships bash 3.2, where that expansion is a "bad
   # substitution" and the run ended on it instead of on this hint.
   red "  Re-run with $(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')_PORT=<free port>, or stop that process yourself."
   exit 1
 }
 
-# As wait_for, but satisfied only by OpenBot answering, not by anything answering.
+# As wait_for, but satisfied only by Principal AI answering, not by anything answering.
 wait_for_openbot() {
   local port="$1" name="$2" tries="${3:-40}"
   for _ in $(seq 1 "$tries"); do
     identifies_as_openbot "$port" "$name" && { green "  $name ready"; return 0; }
     sleep 1
   done
-  red "  $name never answered as OpenBot on port $port"
+  red "  $name never answered as Principal AI on port $port"
   red "  Either it failed to start, or that port belongs to another process."
   red "  Log: $LOGS/${name}.log"
   exit 1
@@ -243,7 +243,7 @@ stop_server_processes_for_restart() {
 }
 
 echo
-echo "OpenBot"
+echo "Principal AI"
 echo "======="
 
 # Provision the installation's Composio project with the existing CLI sign-in, independently of
@@ -254,7 +254,7 @@ echo "======="
 # Best-effort, like Learning below. It used to run bare under `set -e`, so a checkout with no key
 # could not start at all while offline, signed out of the CLI, on a CLI without
 # `integrations composio provision`, or against an Ops without the provisioning service. A failure
-# is now the helper's one-line reason, and OpenBot starts with apps unavailable.
+# is now the helper's one-line reason, and Principal AI starts with apps unavailable.
 if [[ "${COMPOSIO_API_KEY:-}" != *[![:space:]]* ]]; then
   unset COMPOSIO_API_KEY
 fi
@@ -366,9 +366,9 @@ fi
 # else's (`COMPUTER_PEOPLE_ONLY=on`). OpenBot Desktop does not do this: it shows the person's browser
 # in the page, on the one computer. The server finds it through `OPENBOT_BROWSER_URL`, exported so the
 # server started below reads it over .env. Never fatal: without Chrome or Edge, or with a Recorder
-# that will not build, OpenBot starts without the person's browser and the line says why.
+# that will not build, Principal AI starts without the person's browser and the line says why.
 #
-# OPENBOT_PERSON_BROWSER=off starts OpenBot without it, as OpenBot Desktop runs, and as a test run
+# OPENBOT_PERSON_BROWSER=off starts Principal AI without it, as OpenBot Desktop runs, and as a test run
 # should, so it never opens a Chrome window on the desktop of whoever runs it.
 PERSON_BROWSER="$(setting OPENBOT_PERSON_BROWSER on)"
 if [ "$EDITION" = "personal" ] && [ "$PERSON_BROWSER" = "off" ]; then
@@ -419,7 +419,7 @@ if [ "$SECRETS_ROTATED" = "true" ]; then
   sleep 1
 fi
 #
-# A server that answers as OpenBot can still be one no worker can hand a routine to. The worker
+# A server that answers as Principal AI can still be one no worker can hand a routine to. The worker
 # below is started unconditionally with this run's WORKER_SHARED_SECRET, and every dispatch it makes
 # is one POST to this server's /internal/routines/run — a door that a server started from an older
 # checkout does not have (404), and that a server started before this secret existed in its

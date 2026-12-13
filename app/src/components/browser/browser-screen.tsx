@@ -1,4 +1,4 @@
-import type { BrowserApiState } from "@openbot/shared/openbot-browser";
+import type { BrowserApiState } from "@principal-ai/shared/openbot-browser";
 import { IconSearch } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
@@ -6,7 +6,7 @@ import {
   LiveScreen,
   type LiveScreenHandle,
 } from "@/components/computer/live-screen";
-import { OpenBotLogo } from "@/components/edition/openbot-logo";
+import { PrincipalAILogo } from "@/components/edition/openbot-logo";
 import { SidebarToggle } from "@/components/layout/sidebar-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,7 +53,7 @@ const SCREEN_ASPECT_RATIO = 1280 / 800;
 const MIN_COLUMN_WIDTH = 640;
 
 /**
- * THE PERSON'S BROWSER, SHOWN IN THE PAGE (hosted OpenBot). A cloud browser has no window of its own, so the page is
+ * THE PERSON'S BROWSER, SHOWN IN THE PAGE (hosted Principal AI). A cloud browser has no window of its own, so the page is
  * the window: a bar with the recording controls, the tabs, the address bar with back, forward and reload, and the live
  * screen, which the person already drives (it is their browser, so there is no wheel to take).
  *
@@ -350,7 +350,7 @@ export function OpeningBrowser({
                 aria-live="polite"
                 className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-muted-foreground text-sm"
               >
-                <OpenBotLogo
+                <PrincipalAILogo
                   aria-hidden="true"
                   className="size-12 drop-shadow-[0_8px_24px_rgb(120_100_220/0.35)] motion-safe:animate-pulse"
                 />
@@ -447,14 +447,14 @@ function Screen({
 }
 
 /**
- * What an empty tab shows: the OpenBot orb and one field to search or go to a site, as a browser's new tab page does,
+ * What an empty tab shows: the Principal AI orb and one field to search or go to a site, as a browser's new tab page does,
  * over the empty page the browser itself would draw white. It goes where the address bar would.
  */
 function StartPage({ onGo }: { onGo: (url: string) => void }) {
   const [typed, setTyped] = useState("");
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 bg-background px-6">
-      <OpenBotLogo className="size-14 drop-shadow-[0_8px_24px_rgb(120_100_220/0.35)]" />
+      <PrincipalAILogo className="size-14 drop-shadow-[0_8px_24px_rgb(120_100_220/0.35)]" />
       <form
         aria-label="Search or go to a site"
         className="w-full max-w-lg"

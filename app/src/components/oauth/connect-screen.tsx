@@ -19,29 +19,30 @@ export function describeApp(app: ConnectRequest["client"]): {
   // person is still asked whether they began it.
   if (app.verified)
     return {
-      title: `Connect ${app.name} to OpenBot`,
-      warning: "Only continue if you just chose to connect OpenBot in Claude.",
+      title: `Connect ${app.name} to Principal AI`,
+      warning:
+        "Only continue if you just chose to connect Principal AI in Claude.",
     };
   if (app.local)
     return {
-      title: `Connect ${app.name} to OpenBot`,
+      title: `Connect ${app.name} to Principal AI`,
       warning:
         "This is an app running on your computer. Only continue if you just started it.",
     };
   // An installed app is sent back through its own scheme, which is all that is known about it.
   if (app.installed)
     return {
-      title: `Connect ${app.name} to OpenBot`,
+      title: `Connect ${app.name} to Principal AI`,
       warning: `This is an app installed on this device (${app.host}). Only continue if you just started signing in from it.`,
     };
   return {
-    title: `Connect ${app.name} to OpenBot`,
+    title: `Connect ${app.name} to Principal AI`,
     warning: `This isn't one of Claude's apps. It will send you to ${app.host}. Only continue if you started this yourself.`,
   };
 }
 
 /**
- * Where an app that signs in with OpenBot asks the person what it may do.
+ * Where an app that signs in with Principal AI asks the person what it may do.
  *
  * Nothing is chosen for them: no Bot is ticked, and "ask me to create things" is off. The app gets
  * the Bots they pick and nothing else, and they can take it back any time under Settings, API tokens.

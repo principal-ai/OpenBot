@@ -36,7 +36,7 @@ const ruleChange = z
     "Change at least one field.",
   );
 
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
+import { HeadlessToolSuspension } from "@principal-ai/toolkit/headless-tools";
 
 export function createApprovalRoutes(
   service: ApprovalService,

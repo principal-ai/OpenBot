@@ -12,7 +12,7 @@
  * shows what was already done in it, and when: each step's answer says when it finished. The
  * record is still the audit trail on the server; this is the window beside the screen.
  */
-import { ownToolLabel } from "@openbot/shared/tool-name";
+import { ownToolLabel } from "@principal-ai/shared/tool-name";
 import {
   IconArrowsVertical,
   IconCamera,

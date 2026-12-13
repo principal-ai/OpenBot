@@ -1,4 +1,4 @@
-import type { LearningPersonalReview } from "@openbot/shared/learning";
+import type { LearningPersonalReview } from "@principal-ai/shared/learning";
 import {
   IconCheck,
   IconChevronRight,

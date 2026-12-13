@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   readConnectPrompt,
   SHOW_APP_ACCESS_TOOL,
-} from "@openbot/shared/connect-prompt";
+} from "@principal-ai/shared/connect-prompt";
 import { setEdition } from "../src/edition";
 import type { AppAccess, AppAccessState } from "../src/plugins/app-access";
 import { appAccessTools } from "../src/plugins/app-access-tool";

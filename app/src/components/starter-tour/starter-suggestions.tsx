@@ -1,5 +1,5 @@
 import { CopilotChatSuggestionView } from "@copilotkit/react-core/v2";
-import { isStarterTourAgent } from "@openbot/shared/starter-tour";
+import { isStarterTourAgent } from "@principal-ai/shared/starter-tour";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { currentUserQueryOptions } from "@/lib/auth/queries";

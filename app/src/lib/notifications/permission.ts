@@ -2,11 +2,11 @@ import { useSyncExternalStore } from "react";
 import { desktopShell, type ShellIpc } from "@/lib/desktop/shell";
 
 /**
- * Whether this browser may show OpenBot's notifications: the browser's own answer, never a guess.
+ * Whether this browser may show Principal AI's notifications: the browser's own answer, never a guess.
  *
  * WHAT A NOTIFICATION IS HERE. The web app raises one when a Bot starts needing the person
  * (`AttentionNotifier` in `bot-profile/attention.tsx`), from the page itself. So it shows while
- * OpenBot is open in a tab, and not once the tab is closed: there is no web push. Onboarding's Get
+ * Principal AI is open in a tab, and not once the tab is closed: there is no web push. Onboarding's Get
  * notified step says so rather than promise more.
  *
  * ONE ANSWER FOR THE WHOLE PAGE. Onboarding's step and a Bot's page both offer to turn them on,
@@ -136,7 +136,7 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
  * long as the page is open when its own first question went unanswered. In a browser, the browser's,
  * read afresh each time, so a site setting changed meanwhile counts.
  *
- * In OpenBot Desktop the answer comes back over IPC, so the first read after OpenBot starts has
+ * In OpenBot Desktop the answer comes back over IPC, so the first read after Principal AI starts has
  * none yet ("checking"). This waits for it rather than take that as a no: taken as a no, the first
  * Bot to need the person after each launch raised nothing.
  */

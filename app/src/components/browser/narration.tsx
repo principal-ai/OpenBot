@@ -1,4 +1,4 @@
-import type { LauncherState } from "@openbot/shared/openbot-browser";
+import type { LauncherState } from "@principal-ai/shared/openbot-browser";
 import {
   IconInfoCircle,
   IconMicrophone,

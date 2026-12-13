@@ -6,13 +6,16 @@ import {
   HttpAgent,
   type RunAgentInput,
 } from "@ag-ui/client";
-import { NOT_RUN_AFTER_FAILURE } from "@openbot/shared/approval-outcomes";
-import { NOT_DRAWN } from "@openbot/shared/tool-steps";
+import { NOT_RUN_AFTER_FAILURE } from "@principal-ai/shared/approval-outcomes";
+import { NOT_DRAWN } from "@principal-ai/shared/tool-steps";
 import {
   HeadlessToolsMiddleware,
   RUN_ENDED_EARLY,
-} from "@openbot/toolkit/headless-tools";
-import { createTurnRunner, type RunnerLike } from "@openbot/toolkit/run-turn";
+} from "@principal-ai/toolkit/headless-tools";
+import {
+  createTurnRunner,
+  type RunnerLike,
+} from "@principal-ai/toolkit/run-turn";
 import { Observable } from "rxjs";
 import { serverTurnAdmission } from "../src/agents/turn-admission";
 import { parseApprovalContinuation } from "../src/approvals/types";
@@ -641,7 +644,7 @@ test("remote backend tool results are persisted without executing the client too
   ).toHaveLength(1);
 });
 
-test("a computer tool the caller offers is left to the caller when OpenBot adds plugin tools beside it", async () => {
+test("a computer tool the caller offers is left to the caller when Principal AI adds plugin tools beside it", async () => {
   const remote = remoteTurn((input) =>
     lifecycle(
       input,

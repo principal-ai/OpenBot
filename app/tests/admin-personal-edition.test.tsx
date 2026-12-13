@@ -72,7 +72,7 @@ afterEach(() => {
   global.fetch = originalFetch;
 });
 
-const FOR_A_TEAM = "This applies when OpenBot runs for a team.";
+const FOR_A_TEAM = "This applies when Principal AI runs for a team.";
 
 /** Every path the page asked the server for. */
 let asked: string[] = [];
@@ -165,7 +165,7 @@ test.each([
   [
     "Automatic learning",
     LearningRoute,
-    "Review what OpenBot learns on Skills.",
+    "Review what Principal AI learns on Skills.",
   ],
 ])(
   "%s keeps its page and says it applies to a team",
@@ -183,7 +183,7 @@ test.each([
     if (more) expect(box.textContent).toContain(more);
     expect(view.getByText("For a team")).toBeTruthy();
     expect(
-      view.getByRole("button", { name: /Meet OpenBot for Business/ }),
+      view.getByRole("button", { name: /Meet Principal AI for Business/ }),
     ).toBeTruthy();
     // Nothing it would have shown was asked for.
     await settleReactWork();

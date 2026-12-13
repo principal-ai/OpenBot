@@ -5,7 +5,7 @@ import {
   CopilotKitProvider,
 } from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { subagentThreadId } from "@openbot/shared/subagent";
+import { subagentThreadId } from "@principal-ai/shared/subagent";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import type { ReactElement } from "react";

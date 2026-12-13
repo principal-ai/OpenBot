@@ -10,9 +10,9 @@ import { users } from "./core";
 import { jsonb } from "./json";
 
 /**
- * Apps that connect to OpenBot by address with OAuth, such as Claude (delivery/oauth.ts).
+ * Apps that connect to Principal AI by address with OAuth, such as Claude (delivery/oauth.ts).
  *
- * OpenBot is the authorization server for its own `/mcp`. An app registers itself, sends the person
+ * Principal AI is the authorization server for its own `/mcp`. An app registers itself, sends the person
  * to a consent screen where they choose which Bots it may reach, and gets a short-lived access token
  * (an API token, see `api_tokens.grant_id`) and a refresh token. None of this lets an app do more
  * than an API token already may.

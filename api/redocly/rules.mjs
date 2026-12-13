@@ -1,7 +1,7 @@
 /**
- * OpenBot's API conventions, as Redocly lint rules.
+ * Principal AI's API conventions, as Redocly lint rules.
  *
- * OpenBot's API reads as one API with CopilotKit Intelligence's v2 API, so it keeps Intelligence's
+ * Principal AI's API reads as one API with CopilotKit Intelligence's v2 API, so it keeps Intelligence's
  * conventions: OpenAPI 3.1, every resource under the organization address, RFC 9457 problem details
  * for every error, cursor and limit paging for every list, and an Idempotency-Key on every write. Each
  * rule below fails `redocly lint` when the spec drifts from one of them, so a pull request finds out
@@ -25,7 +25,7 @@ const reserved = parse(
   ),
 );
 
-/** Where Intelligence already answers this path, or null when it is OpenBot's to take. */
+/** Where Intelligence already answers this path, or null when it is Principal AI's to take. */
 export function intelligenceOwner(path) {
   if (reserved.exact.includes(path)) return path;
   const root = /^\/api\/v2\/([^/]+)/.exec(path)?.[1];
@@ -48,7 +48,7 @@ function NoIntelligenceCollision() {
           const owner = intelligenceOwner(path);
           if (!owner) continue;
           ctx.report({
-            message: `${path} collides with Intelligence's ${owner}. OpenBot's paths sit beside Intelligence's under one address, so a name Intelligence serves is never OpenBot's (api/intelligence-reserved.yaml).`,
+            message: `${path} collides with Intelligence's ${owner}. Principal AI's paths sit beside Intelligence's under one address, so a name Intelligence serves is never Principal AI's (api/intelligence-reserved.yaml).`,
             location: ctx.location.child([path]).key(),
           });
         }
@@ -66,7 +66,7 @@ function OrganizationScoped() {
           const location = ctx.location.child([path]).key();
           if (!path.startsWith(ORGANIZATION_PREFIX)) {
             ctx.report({
-              message: `${path} is not under ${ORGANIZATION_PREFIX}. Every OpenBot resource belongs to an organization, as every Intelligence v2 resource does.`,
+              message: `${path} is not under ${ORGANIZATION_PREFIX}. Every Principal AI resource belongs to an organization, as every Intelligence v2 resource does.`,
               location,
             });
             continue;
@@ -217,7 +217,7 @@ function OpenApi31() {
       enter(root, ctx) {
         if (/^3\.1\.\d+$/.test(String(root.openapi))) return;
         ctx.report({
-          message: `openapi is ${root.openapi}. OpenBot's API is OpenAPI 3.1, like Intelligence's.`,
+          message: `openapi is ${root.openapi}. Principal AI's API is OpenAPI 3.1, like Intelligence's.`,
           location: ctx.location.child(["openapi"]),
         });
       },

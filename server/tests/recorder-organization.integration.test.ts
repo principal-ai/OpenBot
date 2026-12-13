@@ -11,8 +11,8 @@ import {
   type ExchangeResponse,
   RECORDER_AUTHORITY_UNAVAILABLE,
   RECORDER_SIGNED_OUT,
-} from "@openbot/shared/recorder-api";
-import { RECORDER_EXTENSION_ID } from "@openbot/shared/recorder-extension";
+} from "@principal-ai/shared/recorder-api";
+import { RECORDER_EXTENSION_ID } from "@principal-ai/shared/recorder-extension";
 import { eq } from "drizzle-orm";
 import { createApp } from "../src/app";
 import type { AuditEventInput } from "../src/audit";

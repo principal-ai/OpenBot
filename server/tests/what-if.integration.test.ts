@@ -11,7 +11,7 @@ import type {
   WhatIfAction,
   WhatIfLayer,
   WhatIfResult,
-} from "@openbot/shared/what-if";
+} from "@principal-ai/shared/what-if";
 import { and, eq, gte, sql } from "drizzle-orm";
 import {
   decideFromSnapshot,
@@ -61,7 +61,7 @@ import {
 
 /**
  * "What would happen if…": an admin's question read as one action by the deployment's model, checked
- * against this OpenBot, confirmed, and then put to the real deciders in the order the product asks
+ * against this Principal AI, confirmed, and then put to the real deciders in the order the product asks
  * them. And "Why did this happen?": the same check about an audit row the real paths wrote.
  *
  * Through the real routes in `createApp`, against a real PostgreSQL holding a real boundary, real app
@@ -125,7 +125,7 @@ let startedAt: Date;
 beforeAll(async () => {
   await seedWhatIf(database);
   snapshot = await loadEnterpriseSnapshot(createEnterpriseStore(database));
-  // The enterprise controls as `installEnterpriseControls` installs them, on this OpenBot's settings,
+  // The enterprise controls as `installEnterpriseControls` installs them, on this Principal AI's settings,
   // so the real `callTool` and the real gateway decide the rows below as a running server would.
   setPolicyOverlay((context) => decideFromSnapshot(snapshot, context));
   process.env.OPENAI_BASE_URL = await mock.start();
@@ -191,7 +191,7 @@ function appFor(options: {
         resolveApiKey: async () =>
           options.key === undefined ? "test-key" : options.key,
       }),
-      // The real reader, narrowed to this file's OpenBot so the prompt is the one recorded.
+      // The real reader, narrowed to this file's Principal AI so the prompt is the one recorded.
       vocabulary: async () =>
         ownVocabulary(await readWhatIfVocabulary(database)),
       readers,

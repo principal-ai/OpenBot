@@ -1,4 +1,4 @@
-import { auditEventWords } from "@openbot/shared/audit-words";
+import { auditEventWords } from "@principal-ai/shared/audit-words";
 import { useContext, useEffect, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -126,7 +126,10 @@ export function ActivityReportCard({
 
   if (state.status === "reading") {
     return (
-      <GalleryFrame caption="Reading from OpenBot" title={title ?? "Report"}>
+      <GalleryFrame
+        caption="Reading from Principal AI"
+        title={title ?? "Report"}
+      >
         <p className="text-sm text-muted-foreground">Reading…</p>
       </GalleryFrame>
     );
@@ -198,7 +201,7 @@ function ActivityChart({
           </Button>
         ) : undefined
       }
-      caption={`Counted from OpenBot's audit trail, last ${data.days} days`}
+      caption={`Counted from Principal AI's audit trail, last ${data.days} days`}
       title={title ?? "Bot activity"}
     >
       <ul className="flex flex-col gap-2">
@@ -242,7 +245,7 @@ function RefusalList({
     return (
       <GalleryFrame title={title ?? "Recent refusals"}>
         <p className="text-sm text-muted-foreground">
-          OpenBot hasn't refused anything.
+          Principal AI hasn't refused anything.
         </p>
       </GalleryFrame>
     );
@@ -265,7 +268,7 @@ function RefusalList({
           </Button>
         ) : undefined
       }
-      caption="Read from OpenBot's audit trail"
+      caption="Read from Principal AI's audit trail"
       title={title ?? "Recent refusals"}
     >
       <ul className="flex flex-col gap-2">
@@ -305,7 +308,7 @@ export const GALLERY: GalleryComponent[] = [
     title: TITLE,
     kind: "card",
     summary:
-      "Shows what your Bots have been doing and what was refused, read from OpenBot's own records.",
+      "Shows what your Bots have been doing and what was refused, read from Principal AI's own records.",
     description:
       "Show what this deployment has actually been doing, read from its own records rather than from anything you know. Use for 'what have the Bots been up to' and 'what has been refused'. You choose the report and the period; the figures are read for you and you will not see them.",
     parameters: ActivityReportProps,

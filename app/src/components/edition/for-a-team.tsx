@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
 import { Trademark } from "@/components/edition/brand-name";
-import { OpenBotLogo } from "@/components/edition/openbot-logo";
+import { PrincipalAILogo } from "@/components/edition/openbot-logo";
 import { openTeamFeatures } from "@/components/edition/team-features-dialog";
 import { PageEmpty } from "@/components/layout/page-parts";
 import { PageShell } from "@/components/layout/page-shell";
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 
 /** The sentence an Admin setting that needs a team shows in the personal edition. */
-export const FOR_A_TEAM = "This applies when OpenBot runs for a team.";
+export const FOR_A_TEAM = "This applies when Principal AI runs for a team.";
 
 /**
  * Where an Admin page or section sets something the personal edition has no use for, it shows
@@ -31,9 +31,9 @@ export function ForATeam({ children }: { children?: ReactNode }) {
     <PageEmpty
       action={
         <Button onClick={openTeamFeatures} size="sm" variant="outline">
-          <OpenBotLogo />
+          <PrincipalAILogo />
           <span>
-            Meet OpenBot for Business
+            Meet Principal AI for Business
             <Trademark />
           </span>
         </Button>
@@ -101,11 +101,11 @@ export function YourOwnApprovals() {
   );
 }
 
-/** For Automatic learning: where the one person reviews what OpenBot learns. */
+/** For Automatic learning: where the one person reviews what Principal AI learns. */
 export function YourOwnLearning() {
   return (
     <>
-      Review what OpenBot learns on{" "}
+      Review what Principal AI learns on{" "}
       <Link className="underline underline-offset-4" to="/skills">
         Skills
       </Link>

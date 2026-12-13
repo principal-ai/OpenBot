@@ -225,15 +225,15 @@ test("the personal edition's Setup has no Visibility or Isolated: one person, on
   serve(MANAGED);
   const view = draw("personal");
   expect(await view.findByRole("button", { name: /^Name/ })).toBeTruthy();
-  // It opens the OpenBot for Business dialog in the app, never the website.
+  // It opens the Principal AI for Business dialog in the app, never the website.
   const business = render(<TeamFeaturesDialog />);
   fireEvent.click(
     view.getByRole("button", {
-      name: "Give each Bot its own computer with OpenBot for Business.",
+      name: "Give each Bot its own computer with Principal AI for Business.",
     }),
   );
   expect(
-    await business.findByRole("dialog", { name: "OpenBot for Business" }),
+    await business.findByRole("dialog", { name: "Principal AI for Business" }),
   ).toBeTruthy();
   expect(view.queryByText("Visibility")).toBeNull();
   expect(view.queryByText("Isolated")).toBeNull();
@@ -310,7 +310,7 @@ test("a coworker somebody hosts keeps its own endpoint when it is renamed", asyn
   });
 });
 
-test("a Bot on the harness OpenBot runs says it can use its tools, and offers no key to make", async () => {
+test("a Bot on the harness Principal AI runs says it can use its tools, and offers no key to make", async () => {
   serve(PICKED);
   const view = draw("personal");
 
@@ -382,7 +382,7 @@ test("an isolated Bot's Visibility row says, before it is made public and while 
   const shared = draw();
   expect(
     await shared.findByText(
-      `Everyone on OpenBot can find and use it. ${ISOLATED_PUBLIC_SHARES_LOGINS}`,
+      `Everyone on Principal AI can find and use it. ${ISOLATED_PUBLIC_SHARES_LOGINS}`,
     ),
   ).toBeTruthy();
   cleanup();
@@ -391,7 +391,7 @@ test("an isolated Bot's Visibility row says, before it is made public and while 
   serve(MANAGED, actor.id, { visibility: "public" });
   const plain = draw();
   expect(
-    await plain.findByText("Everyone on OpenBot can find and use it."),
+    await plain.findByText("Everyone on Principal AI can find and use it."),
   ).toBeTruthy();
 });
 

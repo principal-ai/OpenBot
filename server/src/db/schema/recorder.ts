@@ -1,7 +1,7 @@
 import type {
   RecorderActivity,
   RecorderConnectVia,
-} from "@openbot/shared/recorder-api";
+} from "@principal-ai/shared/recorder-api";
 import { sql } from "drizzle-orm";
 import {
   index,
@@ -48,7 +48,7 @@ export const recorderConnections = pgTable(
     label: text("label").notNull(),
     via: text("via").$type<RecorderConnectVia>().notNull(),
     extensionId: text("extension_id").notNull(),
-    /** The connecting copy's install id for this OpenBot. */
+    /** The connecting copy's install id for this Principal AI. */
     installId: text("install_id").notNull(),
     /** Organization mode only, copied from the connect code: re-verified against the authority. Cleared on revoke. */
     organizationSession: text("organization_session"),

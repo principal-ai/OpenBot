@@ -7,7 +7,7 @@ import {
   test,
 } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { HANDED_OVER } from "@openbot/shared/handoff-markers";
+import { HANDED_OVER } from "@principal-ai/shared/handoff-markers";
 import { eq, inArray, sql } from "drizzle-orm";
 import { wireCoordination } from "../src/agents/coordination-wiring";
 import { createHandoffDesk, HANDOFF_KIND } from "../src/agents/handoff";

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { withApprovalContext } from "@openbot/toolkit/continuation";
-import type { GrantedTool } from "@openbot/toolkit/granted-tool";
+import { withApprovalContext } from "@principal-ai/toolkit/continuation";
+import type { GrantedTool } from "@principal-ai/toolkit/granted-tool";
 import { and, eq, inArray } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod";
@@ -74,8 +74,8 @@ const keys: string[] = [];
 const valid = {
   agentId: botId,
   channelId,
-  title: "Track OpenBot releases",
-  instruction: "Check the latest OpenBot release and say what changed",
+  title: "Track Principal AI releases",
+  instruction: "Check the latest Principal AI release and say what changed",
   successCriteria: "The person knows what changed in the latest release",
 };
 
@@ -346,7 +346,7 @@ describe("a goal's own run", () => {
     const answer = await call("update_goal", {
       id: goal.id,
       patch: {
-        instruction: "Check the latest two OpenBot releases",
+        instruction: "Check the latest two Principal AI releases",
         successCriteria: "The person knows what changed in the last two",
         recurring: false,
         endsWhenMet: false,
@@ -355,7 +355,9 @@ describe("a goal's own run", () => {
     });
     expect(answer).not.toStartWith("Refused.");
     const after = await store.get(ownerId, goal.id);
-    expect(after.instruction).toBe("Check the latest two OpenBot releases");
+    expect(after.instruction).toBe(
+      "Check the latest two Principal AI releases",
+    );
     expect(after.successCriteria).toBe(
       "The person knows what changed in the last two",
     );

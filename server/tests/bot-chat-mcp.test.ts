@@ -111,7 +111,7 @@ test("a turn that outlasts the wait says so, and a failed one says why", async (
   });
 });
 
-test("conversations are listed by Bot, and a refusal carries OpenBot's reason", async () => {
+test("conversations are listed by Bot, and a refusal carries Principal AI's reason", async () => {
   const { chat } = openbot();
   expect(
     (await chat.listConversations("bot-b")).map((c) => c.conversation),
@@ -121,7 +121,7 @@ test("conversations are listed by Bot, and a refusal carries OpenBot's reason", 
     { role: "assistant", text: "hi there" },
   ]);
   await expect(chat.messageStatus("c1", "bot-a", "nope")).rejects.toThrow(
-    "OpenBot answered 404: No such thing.",
+    "Principal AI answered 404: No such thing.",
   );
 });
 

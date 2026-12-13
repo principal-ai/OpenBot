@@ -1,4 +1,4 @@
-import type { TrajectoryGrant } from "@openbot/shared/recorder-api";
+import type { TrajectoryGrant } from "@principal-ai/shared/recorder-api";
 import {
   type CapturedEvent,
   EVENT_BUDGET_BYTES,
@@ -7,7 +7,7 @@ import {
   MAX_TIMESTAMP_MS,
   sanitiseForIntelligence,
   trimEvent,
-} from "@openbot/shared/recorder-masking";
+} from "@principal-ai/shared/recorder-masking";
 import type { CaptureStatus } from "../protocol/messages";
 import { TRAJECTORY_ROLLOVER_AT } from "../shared/limits";
 import { isAllowedGatewayUrl } from "../shared/origin";

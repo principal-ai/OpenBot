@@ -10,7 +10,7 @@ import { z } from "zod";
  * tests and the end-to-end run of "add an MCP server by URL".
  *
  * It follows the MCP authorization spec the way a hosted vendor does, with nothing stubbed between
- * OpenBot and it: a 401 with a `WWW-Authenticate` challenge naming its protected resource metadata
+ * Principal AI and it: a 401 with a `WWW-Authenticate` challenge naming its protected resource metadata
  * (RFC 9728), authorization server metadata (RFC 8414) with `iss` on the redirect (RFC 9207),
  * dynamic client registration (RFC 7591), PKCE S256 checked at the token endpoint, the `resource`
  * parameter (RFC 8707) checked on both legs, refresh with rotation, and Streamable HTTP served by the
@@ -140,7 +140,7 @@ export function startOAuthMcpServer(
 main{background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:32px;max-width:360px}
 h1{font-size:20px;margin:0 0 8px}p{color:#52525b;font-size:14px;line-height:1.5}
 a{display:inline-block;margin-top:16px;background:#18181b;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-size:14px}</style>
-</head><body><main><h1>${title}</h1><p>OpenBot wants to read and save notes in your notebook as you.</p>
+</head><body><main><h1>${title}</h1><p>Principal AI wants to read and save notes in your notebook as you.</p>
 <p>Signed in as <b>test-person</b>.</p><a id="allow" href="${approve.toString()}">Allow</a></main></body></html>`;
     return new Response(html, {
       headers: { "content-type": "text/html; charset=utf-8" },

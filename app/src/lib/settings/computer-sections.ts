@@ -2,7 +2,7 @@ import { useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 /**
- * The sections of Settings → Computer an address can open at, by the hash it carries. OpenBot
+ * The sections of Settings → Computer an address can open at, by the hash it carries. Principal AI
  * Desktop's tray Status opens `/settings/this-computer`, and the browser extension's popup opens
  * `/settings/browsers`; both old addresses redirect here with the hash, and the page scrolls to the
  * section.

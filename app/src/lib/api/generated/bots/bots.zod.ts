@@ -4,7 +4,7 @@
 import * as zod from "zod";
 
 /**
- * Return one page of the Bots the caller can see: theirs, the ones shared with them, the ones assigned to them and the ones that come with OpenBot, in the order the server keeps them. hidden=true lists only the Bots the caller hid from their own list instead. A missing cursor starts at the first page and nextCursor null ends the list. Today's server returns every Bot on the first page.
+ * Return one page of the Bots the caller can see: theirs, the ones shared with them, the ones assigned to them and the ones that come with Principal AI, in the order the server keeps them. hidden=true lists only the Bots the caller hid from their own list instead. A missing cursor starts at the first page and nextCursor null ends the list. Today's server returns every Bot on the first page.
  * @summary List Bots
  */
 
@@ -75,13 +75,13 @@ export const ListBotsResponse = zod.object({
         systemOwned: zod
           .boolean()
           .describe(
-            "Whether it comes with OpenBot rather than belonging to a person.",
+            "Whether it comes with Principal AI rather than belonging to a person.",
           ),
         endpoint: zod
           .string()
           .nullable()
           .describe(
-            "The AG-UI address it runs at. Null for a Bot that runs inside OpenBot.",
+            "The AG-UI address it runs at. Null for a Bot that runs inside Principal AI.",
           ),
         hasAuth: zod
           .boolean()
@@ -89,7 +89,7 @@ export const ListBotsResponse = zod.object({
         hasCallbackToken: zod
           .boolean()
           .describe(
-            "Whether it holds a credential for calling OpenBot's tools back. Never the credential.",
+            "Whether it holds a credential for calling Principal AI's tools back. Never the credential.",
           ),
         isolated: zod
           .boolean()
@@ -106,7 +106,7 @@ export const ListBotsResponse = zod.object({
           .string()
           .optional()
           .describe(
-            'What runs it, by the name a person reads ("LangChain", "OpenBot"). Absent when OpenBot doesn\'t know.',
+            'What runs it, by the name a person reads ("LangChain", "Principal AI"). Absent when Principal AI doesn\'t know.',
           ),
         canManage: zod
           .boolean()
@@ -129,12 +129,12 @@ export const ListBotsResponse = zod.object({
         runsOnOpenBotModel: zod
           .boolean()
           .describe(
-            "Whether it runs on OpenBot's model, so a person can pick the model per conversation.",
+            "Whether it runs on Principal AI's model, so a person can pick the model per conversation.",
           ),
         keyFromOpenBot: zod
           .boolean()
           .describe(
-            "Whether OpenBot gives it a key for its tools on every run, because OpenBot runs it.",
+            "Whether Principal AI gives it a key for its tools on every run, because Principal AI runs it.",
           ),
         isolationActive: zod
           .boolean()
@@ -162,7 +162,7 @@ export const ListBotsResponse = zod.object({
 });
 
 /**
- * Create a Bot owned by the caller. With no endpoint it runs inside OpenBot on its role description; with one, OpenBot sends each turn to that AG-UI address, which the server checks before saving. A key, when given, is stored encrypted and never returned. Asking for isolated needs the caller's Isolated Bots switch and a deployment that can give a Bot a computer of its own. A repeated request with the same Idempotency-Key and body returns the first result.
+ * Create a Bot owned by the caller. With no endpoint it runs inside Principal AI on its role description; with one, Principal AI sends each turn to that AG-UI address, which the server checks before saving. A key, when given, is stored encrypted and never returned. Asking for isolated needs the caller's Isolated Bots switch and a deployment that can give a Bot a computer of its own. A repeated request with the same Idempotency-Key and body returns the first result.
  * @summary Create a Bot
  */
 
@@ -223,7 +223,7 @@ export const CreateBotBody = zod
       .string()
       .optional()
       .describe(
-        "The AG-UI address it runs at. Empty or absent on create means it runs inside OpenBot; empty or absent on a change leaves it as it is. The server refuses an address this deployment may not reach.",
+        "The AG-UI address it runs at. Empty or absent on create means it runs inside Principal AI; empty or absent on a change leaves it as it is. The server refuses an address this deployment may not reach.",
       ),
     auth: zod
       .object({
@@ -261,7 +261,7 @@ export const CreateBotBody = zod
         .string()
         .optional()
         .describe(
-          "The framework an agent somebody runs themselves is built on, by its id in OpenBot's harness list. Kept only with an endpoint.",
+          "The framework an agent somebody runs themselves is built on, by its id in Principal AI's harness list. Kept only with an endpoint.",
         ),
     }),
   )
@@ -291,13 +291,13 @@ export const CreateBotResponse = zod.object({
       systemOwned: zod
         .boolean()
         .describe(
-          "Whether it comes with OpenBot rather than belonging to a person.",
+          "Whether it comes with Principal AI rather than belonging to a person.",
         ),
       endpoint: zod
         .string()
         .nullable()
         .describe(
-          "The AG-UI address it runs at. Null for a Bot that runs inside OpenBot.",
+          "The AG-UI address it runs at. Null for a Bot that runs inside Principal AI.",
         ),
       hasAuth: zod
         .boolean()
@@ -305,7 +305,7 @@ export const CreateBotResponse = zod.object({
       hasCallbackToken: zod
         .boolean()
         .describe(
-          "Whether it holds a credential for calling OpenBot's tools back. Never the credential.",
+          "Whether it holds a credential for calling Principal AI's tools back. Never the credential.",
         ),
       isolated: zod
         .boolean()
@@ -322,7 +322,7 @@ export const CreateBotResponse = zod.object({
         .string()
         .optional()
         .describe(
-          'What runs it, by the name a person reads ("LangChain", "OpenBot"). Absent when OpenBot doesn\'t know.',
+          'What runs it, by the name a person reads ("LangChain", "Principal AI"). Absent when Principal AI doesn\'t know.',
         ),
       canManage: zod
         .boolean()
@@ -343,12 +343,12 @@ export const CreateBotResponse = zod.object({
       runsOnOpenBotModel: zod
         .boolean()
         .describe(
-          "Whether it runs on OpenBot's model, so a person can pick the model per conversation.",
+          "Whether it runs on Principal AI's model, so a person can pick the model per conversation.",
         ),
       keyFromOpenBot: zod
         .boolean()
         .describe(
-          "Whether OpenBot gives it a key for its tools on every run, because OpenBot runs it.",
+          "Whether Principal AI gives it a key for its tools on every run, because Principal AI runs it.",
         ),
       isolationActive: zod
         .boolean()
@@ -414,13 +414,13 @@ export const GetBotResponse = zod.object({
       systemOwned: zod
         .boolean()
         .describe(
-          "Whether it comes with OpenBot rather than belonging to a person.",
+          "Whether it comes with Principal AI rather than belonging to a person.",
         ),
       endpoint: zod
         .string()
         .nullable()
         .describe(
-          "The AG-UI address it runs at. Null for a Bot that runs inside OpenBot.",
+          "The AG-UI address it runs at. Null for a Bot that runs inside Principal AI.",
         ),
       hasAuth: zod
         .boolean()
@@ -428,7 +428,7 @@ export const GetBotResponse = zod.object({
       hasCallbackToken: zod
         .boolean()
         .describe(
-          "Whether it holds a credential for calling OpenBot's tools back. Never the credential.",
+          "Whether it holds a credential for calling Principal AI's tools back. Never the credential.",
         ),
       isolated: zod
         .boolean()
@@ -445,7 +445,7 @@ export const GetBotResponse = zod.object({
         .string()
         .optional()
         .describe(
-          'What runs it, by the name a person reads ("LangChain", "OpenBot"). Absent when OpenBot doesn\'t know.',
+          'What runs it, by the name a person reads ("LangChain", "Principal AI"). Absent when Principal AI doesn\'t know.',
         ),
       canManage: zod
         .boolean()
@@ -466,12 +466,12 @@ export const GetBotResponse = zod.object({
       runsOnOpenBotModel: zod
         .boolean()
         .describe(
-          "Whether it runs on OpenBot's model, so a person can pick the model per conversation.",
+          "Whether it runs on Principal AI's model, so a person can pick the model per conversation.",
         ),
       keyFromOpenBot: zod
         .boolean()
         .describe(
-          "Whether OpenBot gives it a key for its tools on every run, because OpenBot runs it.",
+          "Whether Principal AI gives it a key for its tools on every run, because Principal AI runs it.",
         ),
       isolationActive: zod
         .boolean()
@@ -493,7 +493,7 @@ export const GetBotResponse = zod.object({
 });
 
 /**
- * Replace a Bot's name, title, role description and visibility, which are all required, and change any optional field that is present. An absent endpoint, key or isolated leaves that setting as it is, so an edit to a name never drops a key or moves a Bot between computers. Only whoever may manage the Bot may change it, and a Bot that comes with OpenBot cannot be changed. Making a Bot public reports what that means for the shared app accounts it uses.
+ * Replace a Bot's name, title, role description and visibility, which are all required, and change any optional field that is present. An absent endpoint, key or isolated leaves that setting as it is, so an edit to a name never drops a key or moves a Bot between computers. Only whoever may manage the Bot may change it, and a Bot that comes with Principal AI cannot be changed. Making a Bot public reports what that means for the shared app accounts it uses.
  * @summary Change a Bot
  */
 
@@ -561,7 +561,7 @@ export const UpdateBotBody = zod
       .string()
       .optional()
       .describe(
-        "The AG-UI address it runs at. Empty or absent on create means it runs inside OpenBot; empty or absent on a change leaves it as it is. The server refuses an address this deployment may not reach.",
+        "The AG-UI address it runs at. Empty or absent on create means it runs inside Principal AI; empty or absent on a change leaves it as it is. The server refuses an address this deployment may not reach.",
       ),
     auth: zod
       .object({
@@ -619,13 +619,13 @@ export const UpdateBotResponse = zod.object({
       systemOwned: zod
         .boolean()
         .describe(
-          "Whether it comes with OpenBot rather than belonging to a person.",
+          "Whether it comes with Principal AI rather than belonging to a person.",
         ),
       endpoint: zod
         .string()
         .nullable()
         .describe(
-          "The AG-UI address it runs at. Null for a Bot that runs inside OpenBot.",
+          "The AG-UI address it runs at. Null for a Bot that runs inside Principal AI.",
         ),
       hasAuth: zod
         .boolean()
@@ -633,7 +633,7 @@ export const UpdateBotResponse = zod.object({
       hasCallbackToken: zod
         .boolean()
         .describe(
-          "Whether it holds a credential for calling OpenBot's tools back. Never the credential.",
+          "Whether it holds a credential for calling Principal AI's tools back. Never the credential.",
         ),
       isolated: zod
         .boolean()
@@ -650,7 +650,7 @@ export const UpdateBotResponse = zod.object({
         .string()
         .optional()
         .describe(
-          'What runs it, by the name a person reads ("LangChain", "OpenBot"). Absent when OpenBot doesn\'t know.',
+          'What runs it, by the name a person reads ("LangChain", "Principal AI"). Absent when Principal AI doesn\'t know.',
         ),
       canManage: zod
         .boolean()
@@ -671,12 +671,12 @@ export const UpdateBotResponse = zod.object({
       runsOnOpenBotModel: zod
         .boolean()
         .describe(
-          "Whether it runs on OpenBot's model, so a person can pick the model per conversation.",
+          "Whether it runs on Principal AI's model, so a person can pick the model per conversation.",
         ),
       keyFromOpenBot: zod
         .boolean()
         .describe(
-          "Whether OpenBot gives it a key for its tools on every run, because OpenBot runs it.",
+          "Whether Principal AI gives it a key for its tools on every run, because Principal AI runs it.",
         ),
       isolationActive: zod
         .boolean()
@@ -717,7 +717,7 @@ export const UpdateBotResponse = zod.object({
 });
 
 /**
- * Delete a Bot for everyone and retire its key. Conversations with it stay readable. Only whoever may manage the Bot may delete it, and a Bot that comes with OpenBot cannot be deleted. A Bot that is already deleted is not found.
+ * Delete a Bot for everyone and retire its key. Conversations with it stay readable. Only whoever may manage the Bot may delete it, and a Bot that comes with Principal AI cannot be deleted. A Bot that is already deleted is not found.
  * @summary Delete a Bot
  */
 

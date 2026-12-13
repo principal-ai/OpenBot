@@ -7,7 +7,7 @@ open themselves. Unlike Google Drive, this connector ships both read and write t
 tools are named in the catalogue, and the action policy governs every call the same as any other
 plugin tool.
 
-This built-in connector is in the team edition only. OpenBot Personal doesn't list it on
+This built-in connector is in the team edition only. Principal AI Personal doesn't list it on
 Connections: it reaches Notion through Composio's directory instead, so the same app isn't listed twice.
 An install that already added this connector keeps it listed and working.
 
@@ -22,7 +22,7 @@ There is deliberately no endpoint for an administrator to connect an account on 
 
 ## What an administrator does
 
-### 1. Enable the connector in OpenBot
+### 1. Enable the connector in Principal AI
 
 At `/admin/plugins/notion`, turn on **Enable for this deployment**. There is no client to register
 and no secret to paste: this deployment introduces itself to Notion on first connect, over RFC 7591
@@ -33,7 +33,7 @@ be registered at Notion ahead of time.
 ### 2. Connect your own account
 
 On the same page, use **Your account** to connect your own Notion account. Unlike Google Drive's
-tool list, which is OpenBot's own code and needs no credential to read, this connector's tool list
+tool list, which is Principal AI's own code and needs no credential to read, this connector's tool list
 is an answer from Notion's hosted server, so it can only be read with somebody's connection. While
 no tools are recorded, the first connection made here or at `/connections` lists them as the person
 who just connected, so the page they land on already shows them. That is a personal grant like
@@ -66,17 +66,17 @@ audit row.
 ## What each person does
 
 At `/connections`, Notion appears once an administrator has enabled it. Open it and
-press **Connect**. That leaves OpenBot for Notion's own consent screen — the arrow on the button says
+press **Connect**. That leaves Principal AI for Notion's own consent screen — the arrow on the button says
 so — where the pages and databases to share are chosen, and returns to the same page, which then
 reads **Connected**.
 
-Nothing is cached. OpenBot stores the refresh token and mints a short-lived access token for each
+Nothing is cached. Principal AI stores the refresh token and mints a short-lived access token for each
 call, so withdrawing access at Notion takes effect on the next call rather than whenever a cache
 expires.
 
 ### Disconnecting
 
-**Not built yet.** Until it is, remove OpenBot in your Notion account's third-party access settings,
+**Not built yet.** Until it is, remove Principal AI in your Notion account's third-party access settings,
 which stops this deployment reading anything on the next call. The page says the same thing rather
 than offering a control that would report access withdrawn when it had not been.
 

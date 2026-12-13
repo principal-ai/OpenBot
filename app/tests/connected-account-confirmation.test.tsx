@@ -35,7 +35,7 @@ import {
  * never drawn is not shipped: the sibling list names what a Disconnect would also end and draws
  * NOTHING when there is none; an Arcade deployment's page never says Composio, in text or in
  * attributes; and a person's own page names no broker on either deployment, because the broker is
- * an internal a person cannot act on (see the openbot-copy skill). Where a vendor name is shown,
+ * an internal a person cannot act on (see the principal-ai-copy skill). Where a vendor name is shown,
  * on the admin pages, it comes from the provider vocabulary. The fourth is the landing parameter
  * the verifier's redirect carries.
  */
@@ -325,7 +325,7 @@ for (const connected of [true, false]) {
 test("no screen names the broker, and only an admin is told the variable to set", () => {
   for (const provider of ["arcade", "composio"] as const) {
     expect(brokeredDisconnectNote(provider)).toBe(
-      "Disconnecting also removes OpenBot's access to your account.",
+      "Disconnecting also removes Principal AI's access to your account.",
     );
     expect(brokeredKeyMissing(provider, "team", "person")).toBe(
       "Connecting apps isn't set up yet, so this account can't be connected or disconnected here. Ask an admin to set it up.",

@@ -13,7 +13,7 @@
  * is the chat run, not the routine's.
  */
 import postgres from "postgres";
-import { TURN_LIMITS } from "@openbot/toolkit/limits";
+import { TURN_LIMITS } from "@principal-ai/toolkit/limits";
 
 const url = process.env.DATABASE_URL;
 if (!url) {

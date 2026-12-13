@@ -1,4 +1,4 @@
-import type { ModelCall } from "@openbot/toolkit/copilotkit/measured-calls";
+import type { ModelCall } from "@principal-ai/toolkit/copilotkit/measured-calls";
 
 /** A call of the model, with the run it was for and what started that run. */
 export type RecordedModelCall = ModelCall & {

@@ -8,7 +8,7 @@
  * none is sent: a token's own authority is not handed to it.
  *
  * A server that is down costs only its tools. The list falls back to the last good answer, then to
- * nothing, and OpenBot's own tools carry on.
+ * nothing, and Principal AI's own tools carry on.
  */
 
 export type ProxiedTool = {

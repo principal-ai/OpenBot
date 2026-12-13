@@ -520,7 +520,7 @@ describe("the default and the thinking levels, from the providers' own data", ()
     }
   });
 
-  test("OpenBot's harness token never leaves for Anthropic, even where it is all there is", async () => {
+  test("Principal AI's harness token never leaves for Anthropic, even where it is all there is", async () => {
     // A mis-written environment whose only token is the harness's own: nothing is asked at all.
     const environment = {
       ...claudePlanEnvironment,

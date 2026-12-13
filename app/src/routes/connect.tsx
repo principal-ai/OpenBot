@@ -4,7 +4,7 @@ import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { searchTextEntry } from "@/lib/search-text";
 
 /**
- * Where an app that signs in with OpenBot, Claude for one, asks what it may do.
+ * Where an app that signs in with Principal AI, Claude for one, asks what it may do.
  *
  * Its own route and not under the signed-in layout, because that layout sends somebody who is not
  * signed in to sign-in and forgets where they were going. This one sends them with the request, and

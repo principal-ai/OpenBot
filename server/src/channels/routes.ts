@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFiring } from "@openbot/shared/routine-firing";
-import { isStarterTourAgent } from "@openbot/shared/starter-tour";
+import { readFiring } from "@principal-ai/shared/routine-firing";
+import { isStarterTourAgent } from "@principal-ai/shared/starter-tour";
 import {
   and,
   asc,
@@ -969,7 +969,7 @@ export function createChannelStore(
        * The text the row shows, matched as a literal. `%`, `_` and `\` are escaped and the pattern
        * is bound, so what somebody types is never SQL and never a wildcard. `ilike` ignores case by
        * the database's collation, which folds non-ASCII letters too under the UTF-8 locale that
-       * OpenBot's PostgreSQL image initialises with.
+       * Principal AI's PostgreSQL image initialises with.
        *
        * The name is the one the row draws (`conversationName`, what its Bots are called now), and
        * the summary is `conversationCalled`, the chosen name before the sweep's: matching the column

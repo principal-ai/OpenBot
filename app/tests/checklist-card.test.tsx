@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
-import { COMPONENT_GUIDANCE } from "@openbot/shared/bot-prompt";
+import { COMPONENT_GUIDANCE } from "@principal-ai/shared/bot-prompt";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { cleanup, render } from "@testing-library/react";
 import { ChecklistCard, GALLERY } from "@/components/gallery/cards";

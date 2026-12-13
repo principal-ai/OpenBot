@@ -7,7 +7,7 @@ import {
   test,
 } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { auditEventWords } from "@openbot/shared/audit-words";
+import { auditEventWords } from "@principal-ai/shared/audit-words";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -288,7 +288,7 @@ test("words that try to switch safety off are refused, and an edit after a check
   await user.click(view.getByRole("button", { name: "Check guidance" }));
   expect(
     await view.findByText(
-      `OpenBot won't save this. ${(REFUSED.check as { error: string }).error}`,
+      `Principal AI won't save this. ${(REFUSED.check as { error: string }).error}`,
     ),
   ).toBeTruthy();
   expect(view.getByText(REFUSED.explanation)).toBeTruthy();

@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import { CopilotKitIntelligence } from "@copilotkit/runtime/v2";
-import { IntelligenceKnowingANewThread } from "@openbot/toolkit/copilotkit/agents";
+import { IntelligenceKnowingANewThread } from "@principal-ai/toolkit/copilotkit/agents";
 import { createActorAgentResolver } from "../src/agents/agent-resolver";
 import { createStallGuard } from "../src/channels/stall-guard";
 import { loadConfig } from "../src/config";

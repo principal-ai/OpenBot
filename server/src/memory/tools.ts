@@ -4,7 +4,7 @@ import {
   Middleware,
   type RunAgentInput,
 } from "@ag-ui/client";
-import type { GrantedTool } from "@openbot/toolkit/granted-tool";
+import type { GrantedTool } from "@principal-ai/toolkit/granted-tool";
 import { defer, from, type Observable, switchMap } from "rxjs";
 import { z } from "zod";
 import { type Edition, editionHasMemory } from "../edition";
@@ -57,10 +57,15 @@ export class PersonalMemoryMiddleware extends Middleware {
             ],
             context: [
               ...input.context.filter(
-                (entry) => entry.description !== "OpenBot personal memory",
+                (entry) => entry.description !== "Principal AI personal memory",
               ),
               ...(content
-                ? [{ description: "OpenBot personal memory", value: content }]
+                ? [
+                    {
+                      description: "Principal AI personal memory",
+                      value: content,
+                    },
+                  ]
                 : []),
             ],
           },

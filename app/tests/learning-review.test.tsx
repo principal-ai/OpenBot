@@ -11,7 +11,7 @@ import type {
   LearningProposal,
   LearningProposalDetail,
   PersonalReview,
-} from "@openbot/shared/learning";
+} from "@principal-ai/shared/learning";
 import {
   environmentManager,
   QueryClientProvider,
@@ -290,7 +290,7 @@ test("a failed run says why, not only that it failed", async () => {
   review = body(true);
   const first = review.sources[0];
   const why =
-    "Learning couldn't reach OpenBot to use your model plan. Quit OpenBot and open it again, then choose Learn now.";
+    "Learning couldn't reach Principal AI to use your model plan. Quit Principal AI and open it again, then choose Learn now.";
   if (first)
     first.latestRun = {
       id: "run-1",

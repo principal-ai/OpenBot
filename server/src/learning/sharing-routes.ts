@@ -7,7 +7,7 @@ import {
   type PersonalLearningSharing,
   type PersonalReview,
   type RecordingSkills,
-} from "@openbot/shared/learning";
+} from "@principal-ai/shared/learning";
 import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { type AuditStore, recordAuditEvent } from "../audit";
@@ -478,7 +478,7 @@ export function createPersonalLearningRoutes(
   });
 
   /**
-   * Approve or reject a proposal from one of the person's spaces. On approving a skill from their recordings, OpenBot
+   * Approve or reject a proposal from one of the person's spaces. On approving a skill from their recordings, Principal AI
    * writes its own record of who approved it before Intelligence is asked, and takes it back if Intelligence refuses.
    */
   for (const action of ["approve", "reject"] as const) {

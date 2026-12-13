@@ -1,7 +1,7 @@
 import type {
   BrowserChallenge,
   HandoffRequest,
-} from "@openbot/shared/computer-control";
+} from "@principal-ai/shared/computer-control";
 import { callComputer, type ToolOutcome } from "./call";
 import { cancelControl, readControl } from "./control";
 

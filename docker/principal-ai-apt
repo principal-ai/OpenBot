@@ -2,8 +2,8 @@
 # The one thing a Bot's shell may run as root in this image: install a package, by name, from the
 # archives the image already trusts.
 #
-#   sudo openbot-apt update
-#   sudo openbot-apt install <package>...
+#   sudo principal-ai-apt update
+#   sudo principal-ai-apt install <package>...
 #
 # sudo lets `pwuser` run this and nothing else, so this is the boundary, and it is written as one.
 # It accepts those two forms and refuses everything else, rather than passing arguments on to
@@ -40,8 +40,8 @@
 set -eu
 
 refuse() {
-  printf 'openbot-apt: %s\n' "$1" >&2
-  printf 'usage: sudo openbot-apt update\n       sudo openbot-apt install <package>...\n' >&2
+  printf 'principal-ai-apt: %s\n' "$1" >&2
+  printf 'usage: sudo principal-ai-apt update\n       sudo principal-ai-apt install <package>...\n' >&2
   exit 2
 }
 

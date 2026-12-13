@@ -11,7 +11,7 @@ import { compile } from "tailwindcss";
  * done: the reply does not jump when the turn ends, nor when the person touches the trackpad or
  * scrolls up and back to the end afterwards.
  *
- * Seen in OpenBot 1.0.2: a short reply finished with room under it, and a moment later the room
+ * Seen in Principal AI 1.0.2: a short reply finished with room under it, and a moment later the room
  * collapsed and the reply dropped to sit on the composer. Going to the end, which a downward wheel
  * at the end asks for, made the scroller hide the spacer that was the room, and the view standing
  * in it was pulled down by its height in one frame.

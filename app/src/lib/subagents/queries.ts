@@ -1,4 +1,4 @@
-import { subagentThreadId } from "@openbot/shared/subagent";
+import { subagentThreadId } from "@principal-ai/shared/subagent";
 import { queryOptions } from "@tanstack/react-query";
 import {
   readThreadMessages,

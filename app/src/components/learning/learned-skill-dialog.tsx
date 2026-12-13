@@ -1,4 +1,4 @@
-import type { LearnedSkillRecording } from "@openbot/shared/learning";
+import type { LearnedSkillRecording } from "@principal-ai/shared/learning";
 import { IconChevronRight, IconVideo } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";

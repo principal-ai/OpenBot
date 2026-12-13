@@ -11,8 +11,8 @@ import {
   OUTCOME_UNKNOWN,
   WITHDRAWN_APPROVALS_OFF,
   WITHDRAWN_RULE_ALLOWS,
-} from "@openbot/shared/approval-outcomes";
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
+} from "@principal-ai/shared/approval-outcomes";
+import { HeadlessToolSuspension } from "@principal-ai/toolkit/headless-tools";
 import { PERSON_INITIATOR } from "../audit";
 import {
   decideAction,
@@ -455,7 +455,7 @@ export function createApprovalService(
       const handOff = request.action.policy?.behaviour === "hand_off";
       throw new HeadlessToolSuspension(
         handOff
-          ? `This needs you: ${request.action.policy?.reason} Do it yourself, then mark it done on the Bot's page in OpenBot.`
+          ? `This needs you: ${request.action.policy?.reason} Do it yourself, then mark it done on the Bot's page in Principal AI.`
           : "This action is waiting for your approval.",
         {
           kind: "approval",

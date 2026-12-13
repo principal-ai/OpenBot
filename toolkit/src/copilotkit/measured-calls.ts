@@ -29,7 +29,7 @@ export type ModelCall = {
   toolCalls: number;
   /**
    * Which tools, in the order asked, each with the start of its input. The name is kept as the
-   * model wrote it, whether or not OpenBot knows the tool: a call that is not listed cannot be
+   * model wrote it, whether or not Principal AI knows the tool: a call that is not listed cannot be
    * explained later.
    */
   tools: ToolAsked[];

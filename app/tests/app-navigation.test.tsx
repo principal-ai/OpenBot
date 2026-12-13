@@ -30,7 +30,7 @@ import { userPreferencesQueryOptions } from "@/lib/settings/message-list";
 import { settleReactWork } from "./settle-react-work";
 
 /*
- * OpenBot's destinations live in one list (`lib/navigation.ts`) that the sidebar and every skin draw
+ * Principal AI's destinations live in one list (`lib/navigation.ts`) that the sidebar and every skin draw
  * from. This holds the sidebar to that list exactly: the same entries, in the same order, at the
  * same addresses, with Admin only for admins. A destination added to the list and not drawn, or
  * drawn here and not added to the list, fails.
@@ -228,7 +228,7 @@ test.each(["user", "admin"] as const)(
   },
 );
 
-test("the running OpenBot version sits to the right of the person's name, in one row, from /api/me", async () => {
+test("the running Principal AI version sits to the right of the person's name, in one row, from /api/me", async () => {
   const { view } = renderSidebar("user", "team", { version: "v0.3.1" });
   const version = await view.findByText("v0.3.1");
   const account = view.getByRole("button", { name: /Maya Chen/ });
@@ -301,7 +301,7 @@ test("the personal edition has Admin, and the feature list beside it", () => {
   expect(navigationFor("admin").map((item) => item.id)).toContain("admin");
 });
 
-test("in the personal edition the menu opens Admin, and OpenBot for Business beside it", async () => {
+test("in the personal edition the menu opens Admin, and Principal AI for Business beside it", async () => {
   const { view, user } = renderSidebar("admin", "personal");
   await user.click(await view.findByRole("button", { name: /Maya Chen/ }));
   const menu = await view.findByRole("menu");
@@ -309,9 +309,9 @@ test("in the personal edition the menu opens Admin, and OpenBot for Business bes
     within(menu).getByRole("menuitem", { name: "Admin" }).getAttribute("href"),
   ).toBe("/admin");
   const entry = within(menu).getByRole("menuitem", {
-    name: "OpenBot for Business",
+    name: "Principal AI for Business",
   });
-  // As wide as the links beside it, and marked with OpenBot's own logo.
+  // As wide as the links beside it, and marked with Principal AI's own logo.
   expect(entry.className).toContain("w-full");
   expect(entry.querySelector("svg image")).toBeTruthy();
   await user.click(entry);
@@ -319,7 +319,7 @@ test("in the personal edition the menu opens Admin, and OpenBot for Business bes
   expect(
     within(dialog).getByRole("heading", {
       level: 2,
-      name: "OpenBot for Business",
+      name: "Principal AI for Business",
     }),
   ).toBeTruthy();
 });

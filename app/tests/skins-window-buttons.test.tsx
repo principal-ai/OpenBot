@@ -9,14 +9,14 @@ import { compile } from "tailwindcss";
  *
  * The Mac window's close, minimise and zoom buttons sit over the page's top-left corner, 20pt in
  * and 21–37pt down (`TRAFFIC_LIGHTS` in the desktop's main.rs). The desktop marks the page with
- * `data-desktop-titlebar="overlay"` on macOS only, and OpenBot's own sidebar and onboarding make
+ * `data-desktop-titlebar="overlay"` on macOS only, and Principal AI's own sidebar and onboarding make
  * room for them. A skin draws its own frame in place of the sidebar, so it makes its own room:
- * OpenDuet's menu drawer once had the "OpenBot" wordmark under the buttons, and its back disc sat
+ * OpenDuet's menu drawer once had the "Principal AI" wordmark under the buttons, and its back disc sat
  * under them on every page opened over the app.
  * Windows has its own title bar above the page and no such mark, so nothing moves there.
  *
  * Rendered in a real Chromium, because what matters is where things land once the browser has laid
- * the frame out. The frames are the skins' own, with the app's stylesheet; only OpenBot's API is
+ * the frame out. The frames are the skins' own, with the app's stylesheet; only Principal AI's API is
  * a fake (skins-window-buttons.fixture.tsx).
  *
  *   OPENBOT_APP_BROWSER=1 bun test app/tests/skins-window-buttons.test.tsx
@@ -95,7 +95,7 @@ const CASES: Case[] = [
     path: "/",
     width: DEFAULT_WIDTH,
     update: true,
-    corner: ['[aria-label="OpenBot update"] p'],
+    corner: ['[aria-label="Principal AI update"] p'],
   },
   {
     name: "opendots",
@@ -152,7 +152,7 @@ const CASES: Case[] = [
     path: "/",
     width: NARROWEST_WIDTH,
     update: true,
-    corner: ['[aria-label="OpenBot update"] p'],
+    corner: ['[aria-label="Principal AI update"] p'],
   },
 ];
 
@@ -268,7 +268,7 @@ async function open(
   await page.goto(`${ORIGIN}/?${query}`);
   await page.locator("[data-page]").waitFor();
   if (shown.update)
-    await page.locator('[aria-label="OpenBot update"]').waitFor();
+    await page.locator('[aria-label="Principal AI update"]').waitFor();
   await shown.prepare?.(page);
   const classes = await page.evaluate(() => [
     ...new Set(
@@ -493,7 +493,7 @@ describe.skipIf(!asked)("the skins and the window's buttons", () => {
       },
       "openduet-pane": { 'button[aria-label="Menu"]': { x: 16, y: 20 } },
       "openduet-update": {
-        '[aria-label="OpenBot update"] p': { x: 16, y: 11 },
+        '[aria-label="Principal AI update"] p': { x: 16, y: 11 },
       },
       opendots: {
         'nav[aria-label="Workspace navigation"] a': { x: 6, y: 16 },
@@ -513,7 +513,7 @@ describe.skipIf(!asked)("the skins and the window's buttons", () => {
         'button[aria-label="Open conversations and menu"]': { x: 20, y: 16 },
       },
       "openfuse-update": {
-        '[aria-label="OpenBot update"] p': { x: 16, y: 11 },
+        '[aria-label="Principal AI update"] p': { x: 16, y: 11 },
       },
     };
     const seen: Record<string, Awaited<ReturnType<typeof corner>>> = {};

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isAllowedGatewayUrl } from "@openbot/shared/recorder-api";
+import { isAllowedGatewayUrl } from "@principal-ai/shared/recorder-api";
 import { IntelligenceKnowingANewThread } from "../src/copilotkit/agents";
 
 /**
@@ -106,7 +106,7 @@ describe("the gateway address the Recorder is given", () => {
     expect(client.ɵgetRunnerWsUrl()).toBe("ws://localhost:14401/runner");
   });
 
-  test("is one the Recorder opens, when OpenBot carries the socket and was reached at localhost", () => {
+  test("is one the Recorder opens, when Principal AI carries the socket and was reached at localhost", () => {
     const client = new IntelligenceKnowingANewThread({
       ...desktop,
       browserWsUrl: "/api/intelligence/client",

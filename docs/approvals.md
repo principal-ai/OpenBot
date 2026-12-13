@@ -52,7 +52,7 @@ tool changes (rotating an API key, say) asks like everything else.
 
 This reverses [#998](https://github.com/CopilotKit/OpenBot/pull/998), which made deleting, sending,
 sharing and posting ask every time with Allow once and Deny only, and handed payments and account
-changes to you. OpenBot opens these by default; closing them is the organization's call.
+changes to you. Principal AI opens these by default; closing them is the organization's call.
 
 ## What an admin can close
 
@@ -68,11 +68,11 @@ A team rule that asks or hands off also beats anything a member allowed, saved o
 conversation. Turning **Let members set personal rules** off turns off members' conversation answers
 too. Each change is on the audit trail.
 
-You are asked once. A Bot OpenBot runs is told that OpenBot asks before these, so it doesn't put
-its own approval card in front of OpenBot's (`ASKING_GUIDANCE` in `shared/bot-prompt.ts`). A tool
+You are asked once. A Bot Principal AI runs is told that Principal AI asks before these, so it doesn't put
+its own approval card in front of Principal AI's (`ASKING_GUIDANCE` in `shared/bot-prompt.ts`). A tool
 its app marks destructive can be called anything, so its description, as the Bot is offered it, also
-says that OpenBot asks before it runs (`DESTRUCTIVE_TOOL_NOTE`). A remote Bot is told the same for
-the apps and tools OpenBot gives it, and told to ask you itself before one of its own tools does
+says that Principal AI asks before it runs (`DESTRUCTIVE_TOOL_NOTE`). A remote Bot is told the same for
+the apps and tools Principal AI gives it, and told to ask you itself before one of its own tools does
 something that cannot be undone, because its own tools don't go through this policy
 (`BROUGHT_BOT_ASKING_GUIDANCE`).
 
@@ -90,7 +90,7 @@ Archive asks as deleting because some apps call their delete that: HubSpot delet
 
 An app can also say a tool destroys something, whatever it is named: an MCP server with the tool's
 `destructiveHint` annotation, Composio with the same tag, and Arcade with its `destructive` flag.
-OpenBot records that when it lists the app's tools (`destructive` on `mcp_tools`), and such a tool
+Principal AI records that when it lists the app's tools (`destructive` on `mcp_tools`), and such a tool
 asks as deleting does. Composio tags `HUBSPOT_ARCHIVE_CONTACT` this way. An action a broker says
 nothing about (no flag from Arcade, no label from Composio) is not destructive: it is an ordinary
 change, which asks only when Extra vigilant or a rule says so.
@@ -103,7 +103,7 @@ page, writing a file on its own computer.
 
 A Bot's own computer is its scratch space. Writing, reading and deleting files there, and the
 commands it runs there, are not account actions and don't ask unless Extra vigilant,
-Auto-review or a rule says so. A folder on your own computer is different: the OpenBot desktop app
+Auto-review or a rule says so. A folder on your own computer is different: the Principal AI desktop app
 asks before every edit or command in it, and **Commands on your computer** in Settings → Approvals
 can refuse commands there altogether. Settings → Approvals says this above its switches.
 

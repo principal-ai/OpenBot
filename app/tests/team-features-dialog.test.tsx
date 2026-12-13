@@ -50,7 +50,7 @@ function calendarFrame(dialog: HTMLElement) {
 
 describe("the team features dialog", () => {
   /*
-   * The OpenBot for Business page in the app: where it runs first and big, what it adds, and the
+   * The Principal AI for Business page in the app: where it runs first and big, what it adds, and the
    * calendar to book a demo right there. It never sends anybody to the website while the calendar
    * is there to book in.
    */
@@ -59,10 +59,10 @@ describe("the team features dialog", () => {
     expect(view.queryByRole("dialog")).toBeNull();
     act(() => openTeamFeatures());
     const dialog = await view.findByRole("dialog", {
-      name: "OpenBot for Business",
+      name: "Principal AI for Business",
     });
     expect(DEPLOY_LINE).toBe(
-      "Deploy in your own VPC on AWS, Azure or GCP, on-prem, or on OpenBot Cloud.",
+      "Deploy in your own VPC on AWS, Azure or GCP, on-prem, or on Principal AI Cloud.",
     );
     // The dialog's description, so it is the first thing read after its name.
     expect(
@@ -88,7 +88,7 @@ describe("the team features dialog", () => {
     const view = render(<TeamFeaturesDialog />);
     act(() => openTeamFeatures());
     const dialog = await view.findByRole("dialog", {
-      name: "OpenBot for Business",
+      name: "Principal AI for Business",
     });
     const frame = calendarFrame(dialog);
     if (!frame) throw new Error("no booking calendar");
@@ -108,7 +108,7 @@ describe("the team features dialog", () => {
   });
 
   /*
-   * Every line is a claim about what OpenBot for Business does, so the list is pinned word for
+   * Every line is a claim about what Principal AI for Business does, so the list is pinned word for
    * word: a line changes here, on purpose, or not at all. "Policies in plain English, tested on past
    * activity" stands for the describe-in-words screens (boundaries, team approval rules, auto-review
    * guidance, permissions, the network allowlist, one Bot's app actions), each of which replays what
@@ -186,7 +186,7 @@ describe("the team features dialog", () => {
       const view = render(<TeamFeaturesDialog />);
       act(() => openTeamFeatures());
       const dialog = await view.findByRole("dialog", {
-        name: "OpenBot for Business",
+        name: "Principal AI for Business",
       });
       const frame = calendarFrame(dialog);
       const watching = observers.find((entry) => entry.target === frame);
@@ -216,7 +216,9 @@ describe("the team features dialog", () => {
     const view = render(<TeamFeaturesDialog />);
     act(() => openTeamFeatures());
     const dialog = await view.findByRole("dialog");
-    const title = view.getByRole("heading", { name: "OpenBot for Business" });
+    const title = view.getByRole("heading", {
+      name: "Principal AI for Business",
+    });
     // Base UI moves focus on the next frame; wait for it to land somewhere inside the dialog.
     await waitFor(() =>
       expect(dialog.contains(document.activeElement)).toBe(true),

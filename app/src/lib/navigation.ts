@@ -6,7 +6,7 @@ import {
   IconShieldLock,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { OpenBotLogo } from "@/components/edition/openbot-logo";
+import { PrincipalAILogo } from "@/components/edition/openbot-logo";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import {
   deploymentCapabilitiesQueryOptions,
@@ -15,13 +15,13 @@ import {
 import { primitive } from "@/lib/primitives";
 
 /**
- * Where a person can go in OpenBot, in one list.
+ * Where a person can go in Principal AI, in one list.
  *
- * OpenBot's own sidebar draws it, and so does every skin that replaces the sidebar, so a destination
+ * Principal AI's own sidebar draws it, and so does every skin that replaces the sidebar, so a destination
  * added here reaches every frame at once. One left out of a frame's own copy would simply be
  * missing from that skin, with nothing failing to say so.
  *
- * `section` says where OpenBot's sidebar puts each entry: `primary` destinations sit in its footer,
+ * `section` says where Principal AI's sidebar puts each entry: `primary` destinations sit in its footer,
  * `account` ones in the menu under the person's name. A skin may group them its own way.
  *
  * The primary entries are what a person makes and comes back to: their Bots, then the every-Bot
@@ -54,7 +54,7 @@ export type NavigationItem =
       section: "primary" | "account";
       /** Admin routes are guarded on the server; the entry is hidden from people who cannot open them. */
       adminOnly?: boolean;
-      /** Shown only where OpenBot offers memory (see `offersMemory`). */
+      /** Shown only where Principal AI offers memory (see `offersMemory`). */
       memoryOnly?: boolean;
     }
   | {
@@ -79,8 +79,8 @@ export function isNavigationLink(item: NavigationItem): item is NavigationLink {
 const TEAM_FEATURES_ITEM: NavigationItem = {
   kind: "dialog",
   id: "team-features",
-  label: "OpenBot for Business",
-  icon: OpenBotLogo,
+  label: "Principal AI for Business",
+  icon: PrincipalAILogo,
   section: "account",
 };
 

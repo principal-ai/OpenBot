@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "@openbot/agent-mastra",
+      "name": "@principal-ai/agent-mastra",
       "dependencies": {
         "@ai-sdk/anthropic": "*",
         "@ai-sdk/openai": "*",

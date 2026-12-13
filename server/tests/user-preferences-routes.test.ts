@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import {
   DEFAULT_USER_PREFERENCES,
   type UserPreferences,
-} from "@openbot/shared/user-preferences";
+} from "@principal-ai/shared/user-preferences";
 import { Hono } from "hono";
 import type { UserPreferencesStore } from "../src/user-preferences";
 import { userPreferencesRoutes } from "../src/user-preferences-routes";
@@ -214,7 +214,7 @@ test("saves the skin on the account without touching the other preferences", asy
   ).toBe("openbot");
 });
 
-test("a skin OpenBot does not ship is refused with the skins it does", async () => {
+test("a skin Principal AI does not ship is refused with the skins it does", async () => {
   const { appFor } = fixture();
   const refused = await appFor("alice").request(
     path,

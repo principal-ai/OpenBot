@@ -21,7 +21,7 @@
 import {
   type ResearchRole,
   researchRoleOfTool,
-} from "@openbot/shared/research";
+} from "@principal-ai/shared/research";
 /**
  * How a server is authenticated, and whose credential does it.
  *
@@ -497,7 +497,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = Object.freeze([
   {
     key: "routines",
     title: "Routines",
-    vendor: "OpenBot",
+    vendor: "Principal AI",
     summary:
       "Standing instructions a Bot runs on a schedule, as whoever scheduled them.",
     personalSummary: "Standing instructions your Bots run on a schedule.",
@@ -829,7 +829,7 @@ function readsAsCredential(name: string): boolean {
  * The one exception to the floor below, and only when an operator turns it on: an MCP server on this
  * machine's own loopback address, `127.0.0.1` or `[::1]`, over http or https.
  *
- * For developing an MCP server against OpenBot and for the end-to-end tests that run one, never for
+ * For developing an MCP server against Principal AI and for the end-to-end tests that run one, never for
  * a deployment people use: `OPENBOT_ALLOW_LOOPBACK_MCP=1` in the environment, and nothing a request
  * carries, turns it on. Every other address keeps every rule, and a loopback address with userinfo
  * in it is still refused.

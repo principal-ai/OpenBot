@@ -24,7 +24,7 @@ import {
 } from "react";
 import { BrandName } from "@/components/edition/brand-name";
 import { BusinessOrb } from "@/components/edition/business-orb";
-import { OpenBotLogo } from "@/components/edition/openbot-logo";
+import { PrincipalAILogo } from "@/components/edition/openbot-logo";
 import { BookingCalendar } from "@/components/onboarding/booking-calendar";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -38,9 +38,9 @@ import type { NavigationItem } from "@/lib/navigation";
 import { BUSINESS_URL } from "@/lib/openbot-for-business";
 import { cn } from "@/lib/utils";
 
-/** The dialog's first line, in big letters: where OpenBot for Business runs. */
+/** The dialog's first line, in big letters: where Principal AI for Business runs. */
 export const DEPLOY_LINE =
-  "Deploy in your own VPC on AWS, Azure or GCP, on-prem, or on OpenBot Cloud.";
+  "Deploy in your own VPC on AWS, Azure or GCP, on-prem, or on Principal AI Cloud.";
 
 /**
  * What the team edition has and the personal edition does not, one short line each, in the three
@@ -121,8 +121,8 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * The OpenBot for Business page: where it runs, what it adds, and the calendar to book a demo, side
- * by side. Every OpenBot for Business entry in the app opens this, never the website.
+ * The Principal AI for Business page: where it runs, what it adds, and the calendar to book a demo, side
+ * by side. Every Principal AI for Business entry in the app opens this, never the website.
  */
 export function TeamFeaturesDialog() {
   const isOpen = useSyncExternalStore(subscribe, () => open);
@@ -151,8 +151,8 @@ export function TeamFeaturesDialog() {
           >
             <DialogHeader className="gap-3">
               <DialogTitle className="flex items-center gap-2">
-                <OpenBotLogo className="size-6" />
-                <BrandName>OpenBot for Business</BrandName>
+                <PrincipalAILogo className="size-6" />
+                <BrandName>Principal AI for Business</BrandName>
               </DialogTitle>
               <DialogDescription className="font-semibold text-2xl text-balance text-foreground tracking-tight">
                 {DEPLOY_LINE}
@@ -185,11 +185,11 @@ export function TeamFeaturesDialog() {
 }
 
 /**
- * The booking calendar, in the dialog, so somebody picks a time without leaving OpenBot: the same
+ * The booking calendar, in the dialog, so somebody picks a time without leaving Principal AI: the same
  * calendar as onboarding's Book a demo step, over the orb field the dialog has always shown.
  *
  * A calendar that can't load (offline, blocked, silent) gives way to Book a demo, which opens the
- * OpenBot for Business page in a new tab (on the Desktop, in the person's browser).
+ * Principal AI for Business page in a new tab (on the Desktop, in the person's browser).
  */
 function BookDemo() {
   const [failed, setFailed] = useState(false);
@@ -301,7 +301,7 @@ export function NavigationTarget({
 }
 
 /**
- * The personal edition's way to learn about a computer for each Bot. It opens the OpenBot for
+ * The personal edition's way to learn about a computer for each Bot. It opens the Principal AI for
  * Business dialog, over whatever it sits in.
  */
 export function BusinessComputerLink() {
@@ -311,7 +311,7 @@ export function BusinessComputerLink() {
       onClick={openTeamFeatures}
       type="button"
     >
-      Give each Bot its own computer with OpenBot for Business.
+      Give each Bot its own computer with Principal AI for Business.
     </button>
   );
 }

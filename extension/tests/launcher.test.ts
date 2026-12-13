@@ -9,16 +9,16 @@ import {
   LAUNCHER_GLOBAL,
   type LauncherApi,
   type LauncherConnection,
-} from "@openbot/shared/openbot-browser";
+} from "@principal-ai/shared/openbot-browser";
 import {
   type LearningSpaceState,
   RECORDER_SIGNED_OUT,
   recorderPaths,
-} from "@openbot/shared/recorder-api";
+} from "@principal-ai/shared/recorder-api";
 import {
   type CapturedEvent,
   sha256HexSync,
-} from "@openbot/shared/recorder-masking";
+} from "@principal-ai/shared/recorder-masking";
 import { IDBKeyRange as FakeIDBKeyRange, IDBFactory } from "fake-indexeddb";
 import { installConnection } from "../src/background/connection";
 import { installLauncher } from "../src/background/launcher";
@@ -485,7 +485,7 @@ test("connect refuses an address the Recorder would not connect to, a malformed 
     await (launcher().connect as (input: unknown) => Promise<unknown>)(null),
   ).toMatchObject({ ok: false });
 
-  fake.storage.setManaged({ OpenBotUrl: "https://openbot.example.com" });
+  fake.storage.setManaged({ PrincipalAIUrl: "https://openbot.example.com" });
   await settle();
   expect(
     await launcher().connect({ connection: connection(), narration: "own" }),

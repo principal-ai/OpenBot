@@ -1,4 +1,4 @@
-import type { UpdateReadiness } from "@openbot/shared/desktop-updates";
+import type { UpdateReadiness } from "@principal-ai/shared/desktop-updates";
 import { queryOptions } from "@tanstack/react-query";
 import { desktopShell } from "./shell";
 

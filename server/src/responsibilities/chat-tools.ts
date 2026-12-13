@@ -15,8 +15,8 @@
  * goal, against that run.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import { currentApprovalContext } from "@openbot/toolkit/continuation";
-import type { GrantedTool } from "@openbot/toolkit/granted-tool";
+import { currentApprovalContext } from "@principal-ai/toolkit/continuation";
+import type { GrantedTool } from "@principal-ai/toolkit/granted-tool";
 import type { AuditInitiator } from "../audit";
 import type { ResponsibilityEngine } from "./engine";
 import { repeatingAsItBegins, responsibilityTools } from "./tools";
@@ -212,7 +212,7 @@ export const GOAL_WRITE_TOOLS = [
 export const isGoalTool = (name: string) =>
   GOAL_TOOLS.some((tool) => tool.name === name);
 
-/** The key of OpenBot's own Routines app, which serves these (`ALWAYS_ON_APP`). */
+/** The key of Principal AI's own Routines app, which serves these (`ALWAYS_ON_APP`). */
 const ROUTINES_APP = "routines";
 
 /**

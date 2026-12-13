@@ -10,7 +10,7 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import {
   RECORDER_DESTINATION,
   RECORDER_DISCLOSURE,
-} from "@openbot/shared/recorder-disclosure";
+} from "@principal-ai/shared/recorder-disclosure";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ConnectPage } from "../src/pages/connect/connect-page";

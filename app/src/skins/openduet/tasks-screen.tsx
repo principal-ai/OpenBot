@@ -38,11 +38,11 @@ function rememberView(view: TasksView) {
 }
 
 /**
- * OpenDuet's Tasks: its two big words, Active and Up next, over OpenBot's own screens.
+ * OpenDuet's Tasks: its two big words, Active and Up next, over Principal AI's own screens.
  *
- * Every row here is OpenBot's own: its task rows and its approval and question rows, then
+ * Every row here is Principal AI's own: its task rows and its approval and question rows, then
  * `RoutinesList` for routines, goals and check-ins, and `SuggestionsInbox` for
- * what check-ins found. So every choice, field and confirmation OpenBot offers is here, and a new
+ * what check-ins found. So every choice, field and confirmation Principal AI offers is here, and a new
  * one arrives without this screen changing. The skin adds only the switch, the headings and the
  * layout around them.
  */
@@ -140,8 +140,8 @@ function SwitchTab({
 /**
  * Active: the person's tasks grouped by what each needs from them, in OpenDuet's order (Ready for
  * review, Needs input, Failed, Working, Resolved this week), then the routines their Bots carry, in
- * OpenBot's own Routines list, goals and check-ins included. Needs input also holds the approvals
- * and questions waiting outside any task, decided in OpenBot's own rows. A group with nothing in it
+ * Principal AI's own Routines list, goals and check-ins included. Needs input also holds the approvals
+ * and questions waiting outside any task, decided in Principal AI's own rows. A group with nothing in it
  * is left out.
  */
 function ActiveView() {
@@ -188,7 +188,7 @@ function ActiveView() {
   );
 }
 
-/** A section heading in OpenDuet's grey, with how many, over an OpenBot list. */
+/** A section heading in OpenDuet's grey, with how many, over a Principal AI list. */
 function Section({
   label,
   count,

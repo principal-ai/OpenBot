@@ -7,9 +7,9 @@ import {
   type AuditFilters,
   auditFilterParams,
   hasAuditFilters,
-} from "@openbot/shared/audit-filters";
-import { auditTypeWords } from "@openbot/shared/audit-words";
-import { connectorName, humanise } from "@openbot/shared/tool-name";
+} from "@principal-ai/shared/audit-filters";
+import { auditTypeWords } from "@principal-ai/shared/audit-words";
+import { connectorName, humanise } from "@principal-ai/shared/tool-name";
 import { IconChevronDown, IconCirclePlus, IconX } from "@tabler/icons-react";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -140,7 +140,7 @@ const STARTED_BY: Record<string, string> = {
   handoff: "Another Bot",
   responsibility: "A goal",
   memory: "A memory source",
-  deployment: "OpenBot",
+  deployment: "Principal AI",
 };
 
 /** Groups of event types an admin adds by name, from the lists the saved views are built from. */

@@ -1,4 +1,4 @@
-import { isLoopbackHost } from "@openbot/shared/this-machine";
+import { isLoopbackHost } from "@principal-ai/shared/this-machine";
 import {
   checkNavigationTarget,
   isNeverAllowedHostname,

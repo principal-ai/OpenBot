@@ -12,7 +12,7 @@ import type { ShellIpc } from "./shell";
  * on-device recognition required, or Windows' in-process SAPI recognizer), and this hands its words to narration as a
  * `SpeechRecognition` would, so narration runs exactly as it does in Chrome: the same phrases, timed the same way.
  *
- * It is on-device by construction, so it has the on-device side the page asks for (@openbot/shared/on-device-speech):
+ * It is on-device by construction, so it has the on-device side the page asks for (@principal-ai/shared/on-device-speech):
  * `available()` is the desktop's answer for the language, `install()` asks the same (the desktop app puts the system's
  * microphone and speech recognition questions to the person then, and answers `downloading` until they have), and
  * `processLocally` is always so.

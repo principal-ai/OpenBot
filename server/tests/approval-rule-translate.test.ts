@@ -32,7 +32,7 @@ import { testEnvironment } from "./support/environment";
 
 /**
  * An admin describes team approval rules in English and gets rule rows back: written by the
- * deployment's model from this OpenBot's real apps and Bots, checked against the gate's own matcher,
+ * deployment's model from this Principal AI's real apps and Bots, checked against the gate's own matcher,
  * sent back once when they don't check, and read back by a call that never sees the description.
  *
  * Through the real route in `createApp`, with the model answered by aimock serving answers recorded
@@ -188,7 +188,7 @@ describe("POST /api/approvals/team/rules/translate", () => {
     const asked = prompts();
     expect(asked).toHaveLength(2);
     expect(asked[0]).toContain(recording.text);
-    // The writer is told this OpenBot's real tools, effects and Bots.
+    // The writer is told this Principal AI's real tools, effects and Bots.
     expect(asked[0]).toContain("GMAIL_SEND_EMAIL [write]");
     expect(asked[0]).toContain("GMAIL_FETCH_EMAILS [read]");
     expect(asked[0]).toContain("Sales Assistant");
@@ -299,7 +299,7 @@ describe("POST /api/approvals/team/rules/translate", () => {
       warning: null,
     });
     expect((check as { error: string }).error).toBe(
-      'Tool or app: "composio-hubspot/*" matches no tool OpenBot has. Apps set up: composio-gmail, composio-salesforce, composio-slack.',
+      'Tool or app: "composio-hubspot/*" matches no tool Principal AI has. Apps set up: composio-gmail, composio-salesforce, composio-slack.',
     );
     // Two writings and no reading: rows that don't check are not explained as though they worked.
     expect(prompts()).toHaveLength(2);
@@ -365,7 +365,7 @@ describe("POST /api/approvals/team/rules/translate", () => {
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({
       error:
-        "OpenBot needs a model key to write rules from a description. Add one in the Vault, or add the rule by hand.",
+        "Principal AI needs a model key to write rules from a description. Add one in the Vault, or add the rule by hand.",
     });
     expect(mock.getRequests()).toHaveLength(0);
     expect(audit.map((event) => event.payload)).toEqual([
@@ -468,13 +468,13 @@ describe("the rows' check", () => {
       "an app that is not set up",
       row({ toolRef: "composio-hubspot/*", scope: "composio-hubspot" }),
       "toolRef",
-      "matches no tool OpenBot has",
+      "matches no tool Principal AI has",
     ],
     [
       "a tool the app does not have",
       row({ toolRef: "composio-gmail/GMAIL_SEND_FAX" }),
       "toolRef",
-      "is not a tool OpenBot has. composio-gmail has: GMAIL_ADD_LABEL_TO_EMAIL",
+      "is not a tool Principal AI has. composio-gmail has: GMAIL_ADD_LABEL_TO_EMAIL",
     ],
     [
       "a kind of action the tool never takes",
@@ -511,7 +511,7 @@ describe("the rows' check", () => {
       vocabulary,
     );
     expect((check as { error: string }).error).toStartWith(
-      'Rule 2, Tool or app: "composio-gmail/NOPE" is not a tool OpenBot has.',
+      'Rule 2, Tool or app: "composio-gmail/NOPE" is not a tool Principal AI has.',
     );
   });
 

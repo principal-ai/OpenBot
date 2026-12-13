@@ -11,7 +11,7 @@ import {
   canRecogniseOnDevice,
   installOnDeviceSpeech,
   onDeviceSpeech,
-} from "@openbot/shared/on-device-speech";
+} from "@principal-ai/shared/on-device-speech";
 import {
   browserNarrationDeps,
   type NarrationStatus,

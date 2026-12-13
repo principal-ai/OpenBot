@@ -157,7 +157,7 @@ export const mcpServers = pgTable(
      */
     entraScope: text("entra_scope"),
     /**
-     * How a server added by URL signs each person in, when it answered OpenBot with an OAuth
+     * How a server added by URL signs each person in, when it answered Principal AI with an OAuth
      * challenge (the MCP authorization spec): its authorization server's metadata, the resource to
      * ask a token for, and the scope it named. Set, the server is reached as the person asking, on
      * their own token; null, it is reached on its own key or with nothing. Discovered when the
@@ -181,7 +181,7 @@ export const mcpServers = pgTable(
      * `plugins/plugin-store/model.ts` as of the refresh that stored them, 0 for rows stored before
      * this column existed.
      *
-     * What OpenBot records from a listing can change between releases while the vendor's answer
+     * What Principal AI records from a listing can change between releases while the vendor's answer
      * does not: #1177 started recording a broker's silence as `unclassified`, where Arcade's had been
      * recorded as `destructive`. Nothing stored tells those rows apart from an action the vendor did
      * flag, so they are listed again instead. At each start, every app of the active broker whose

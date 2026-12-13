@@ -1,5 +1,5 @@
 /**
- * OpenBot as an OAuth authorization server for its own `/mcp`, so Claude can connect by address.
+ * Principal AI as an OAuth authorization server for its own `/mcp`, so Claude can connect by address.
  *
  * Two surfaces. The public one is what an app talks to and needs no session: discovery documents,
  * registration, `/oauth/authorize` (which only sends the person to the consent screen), the token
@@ -156,7 +156,7 @@ export function metadataFor(baseUrl: string) {
       resource: `${baseUrl}/mcp`,
       authorization_servers: [baseUrl],
       bearer_methods_supported: ["header"],
-      resource_name: "OpenBot",
+      resource_name: "Principal AI",
     },
   };
 }

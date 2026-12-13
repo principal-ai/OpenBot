@@ -1,7 +1,7 @@
 /**
  * THE PERSON'S OWN BROWSER: their everyday Google Chrome or Microsoft Edge, with their own profile,
- * extensions and logins, as opposed to the OpenBot-profile browser `browser-host.ts` opens. OpenBot
- * Desktop registers the Recorder with it from the store, and these routes do the two things OpenBot
+ * extensions and logins, as opposed to the Principal AI-profile browser `browser-host.ts` opens. Principal AI
+ * Desktop registers the Recorder with it from the store, and these routes do the two things Principal AI
  * then needs of it: bring it forward when its Recorder is connected, and open the Recorder's store
  * page in it while the Recorder is not there yet.
  *
@@ -11,7 +11,7 @@
  *
  * NOTHING HERE DRIVES THE BROWSER. It is not started on a DevTools pipe and no Playwright reaches it:
  * the person's everyday browser is started, or handed an address, the way the person's own desktop
- * does it, and is never this process's child. That last part matters as much as the first. OpenBot
+ * does it, and is never this process's child. That last part matters as much as the first. Principal AI
  * Desktop stops the computer by stopping its whole process tree (`stop_host_children`), so a browser
  * started as this process's child would be killed, with every tab the person had open, the next time
  * they pressed Stop. Each command below hands the browser to something else and exits:
@@ -46,7 +46,7 @@ import {
 
 type Environment = Record<string, string | undefined>;
 
-/** The person's own browsers, in the order OpenBot prefers them, as the OpenBot browser prefers them. */
+/** The person's own browsers, in the order Principal AI prefers them, as the Principal AI browser prefers them. */
 const REAL_BROWSERS: readonly RealBrowser[] = ["chrome", "msedge"];
 
 const NAMES: Record<RealBrowser, string> = {
@@ -192,7 +192,7 @@ export function realBrowserEnv(
 export type InstalledRealBrowser = { browser: RealBrowser; executable: string };
 
 /**
- * The person's own browsers installed here, found exactly where the OpenBot browser finds them
+ * The person's own browsers installed here, found exactly where the Principal AI browser finds them
  * (`browserExecutableCandidates`, Playwright's own stable-channel locations). Nothing is started.
  */
 export async function installedRealBrowsers(

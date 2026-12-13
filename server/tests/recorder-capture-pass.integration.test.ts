@@ -4,15 +4,15 @@ import {
   CopilotKitIntelligence,
   LearnedSkillsError,
 } from "@copilotkit/runtime/v2";
-import type { LearningSettings } from "@openbot/shared/learning";
+import type { LearningSettings } from "@principal-ai/shared/learning";
 import {
   type ExchangeResponse,
   isAllowedGatewayUrl,
   RECORDER_SIGNED_OUT,
   recorderPaths,
   type TrajectoryGrant,
-} from "@openbot/shared/recorder-api";
-import { RECORDER_EXTENSION_ID } from "@openbot/shared/recorder-extension";
+} from "@principal-ai/shared/recorder-api";
+import { RECORDER_EXTENSION_ID } from "@principal-ai/shared/recorder-extension";
 import { eq, inArray } from "drizzle-orm";
 import { createActorAgentResolver } from "../src/agents/agent-resolver";
 import { createApp } from "../src/app";
@@ -301,7 +301,7 @@ describe("the capture pass", () => {
     expect(await bindingOf(mine)).toEqual([{ userId: owner }]);
   });
 
-  test("the person's space was made once, on first need, and OpenBot remembers it", async () => {
+  test("the person's space was made once, on first need, and Principal AI remembers it", async () => {
     expect(created.filter((spec) => spec.id === OWNER_SPACE)).toHaveLength(1);
     expect(
       await database

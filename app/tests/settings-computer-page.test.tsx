@@ -4,7 +4,7 @@
  * hash naming their section, and the page scrolls to it, even when the section draws only after its data has loaded.
  *
  * The page says what it holds for the edition: the personal edition's one shared computer, with the warning that a
- * command one Bot runs can read another Bot's files; and in the team edition, what OpenBot runs on this computer only
+ * command one Bot runs can read another Bot's files; and in the team edition, what Principal AI runs on this computer only
  * where there is one to show, inside OpenBot Desktop.
  */
 import {
@@ -154,17 +154,17 @@ test("with no section named, the page scrolls nowhere", async () => {
   expect(scrolledTo).toEqual([]);
 });
 
-test("in the team edition, what OpenBot runs on this computer is promised only inside OpenBot Desktop", async () => {
+test("in the team edition, what Principal AI runs on this computer is promised only inside OpenBot Desktop", async () => {
   const browser = renderPage("team");
   expect(await descriptionOf(browser)).toContain(
     "Connect the browsers you teach your Bots in.",
   );
-  expect(await descriptionOf(browser)).not.toContain("what OpenBot runs");
+  expect(await descriptionOf(browser)).not.toContain("what Principal AI runs");
   cleanup();
 
   const desktop = renderPage("team", { desktop: true });
   expect(await descriptionOf(desktop)).toContain(
-    "Connect the browsers you teach your Bots in, and see what OpenBot runs on this computer.",
+    "Connect the browsers you teach your Bots in, and see what Principal AI runs on this computer.",
   );
 });
 

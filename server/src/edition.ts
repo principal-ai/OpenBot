@@ -1,7 +1,7 @@
 /**
  * Which product this deployment is.
  *
- * `team` is OpenBot as an organization runs it. `personal` is one person on their own machine: no
+ * `team` is Principal AI as an organization runs it. `personal` is one person on their own machine: no
  * sign-in, one shared computer, and none of the screens that govern other people. The governance
  * itself (the gateway, its policy, approvals and the audit trail) runs the same in both; the edition
  * only fixes what feeds it.
@@ -21,7 +21,7 @@ export type Edition = "team" | "personal";
  *
  * Local computer access is on: folders on the person's own machine, through OpenBot Desktop. The
  * person picks each folder in the desktop's native picker, a folder is read-only, the desktop asks
- * before each write or command, every call leaves an audit row, and access ends when OpenBot stops
+ * before each write or command, every call leaves an audit row, and access ends when Principal AI stops
  * (`host-access/`, `desktop/src-tauri/src/desktop_host_access.rs`). Without the desktop there is no
  * host to reach: the folder routes refuse and Settings → Computer says it needs the desktop.
  */
@@ -87,7 +87,7 @@ export function parseEdition(raw: string | undefined): Edition {
  * tools, no sources and no place in a Bot's context.
  *
  * The edition, not Intelligence's memory entitlement: that answer only chooses where memory is kept
- * (Intelligence, or OpenBot's own tables when Intelligence is unlicensed or unreachable), and it
+ * (Intelligence, or Principal AI's own tables when Intelligence is unlicensed or unreachable), and it
  * changes while Intelligence starts. The browser reads the same rule (`offersMemory` in the app's
  * `lib/deployment/queries.ts`).
  */

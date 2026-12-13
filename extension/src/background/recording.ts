@@ -15,13 +15,13 @@ import {
   type RecorderMe,
   recorderPaths,
   TRAJECTORY_GATE_REFUSALS,
-} from "@openbot/shared/recorder-api";
+} from "@principal-ai/shared/recorder-api";
 import {
   type CapturedEvent,
   scrubText,
   scrubTranscript,
   scrubUrl,
-} from "@openbot/shared/recorder-masking";
+} from "@principal-ai/shared/recorder-masking";
 import type {
   BackgroundToContent,
   BackgroundToOffscreen,
@@ -44,7 +44,7 @@ import {
   KEPT_FOR_PERSON_MS,
   RECORDER_ACTION_NOTICE_AT,
 } from "../shared/limits";
-import { OpenBotError, openbotJson } from "../shared/openbot-client";
+import { PrincipalAIError, openbotJson } from "../shared/openbot-client";
 import { isRecordablePage } from "../shared/origin";
 import {
   allowsOpenBot,
@@ -563,14 +563,14 @@ type StopMode =
   | { kind: "discard" }; // the person's Stop on the recording mark, answered Discard: discarded right after
 
 const signedOutReason = (error: unknown): SignedOutReason | null =>
-  error instanceof OpenBotError && error.signedOut
+  error instanceof PrincipalAIError && error.signedOut
     ? (error.body?.reason ?? "revoked")
     : null;
 
 /** What the popup says when OpenBot refused a request: the Recorder's own sentence for what OpenBot answered, never the
  * text in its answer, which the popup would show in the Recorder's own voice. */
 const sentenceFor = (error: unknown, fallback: string): string => {
-  if (!(error instanceof OpenBotError)) return fallback;
+  if (!(error instanceof PrincipalAIError)) return fallback;
   if (error.body?.code === RECORDER_AUTHORITY_UNAVAILABLE)
     return SENTENCES.authorityUnavailable;
   return error.status === 403 ? SENTENCES.forbidden : fallback;

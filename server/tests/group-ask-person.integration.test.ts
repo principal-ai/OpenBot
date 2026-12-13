@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import type { TurnRunner } from "@openbot/toolkit/run-turn";
+import type { TurnRunner } from "@principal-ai/toolkit/run-turn";
 import { and, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { wireCoordination } from "../src/agents/coordination-wiring";

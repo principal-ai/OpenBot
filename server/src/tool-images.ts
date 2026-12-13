@@ -4,7 +4,7 @@ import {
   ACCEPTED_IMAGE_MIME,
   MAX_IMAGE_BYTES,
   mediaTypeOf,
-} from "@openbot/shared/attachments";
+} from "@principal-ai/shared/attachments";
 import { sniffMimeType } from "./channels/attachment-mime";
 
 /**

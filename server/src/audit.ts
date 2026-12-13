@@ -1,5 +1,5 @@
-import { currentApprovalContext } from "@openbot/toolkit/continuation";
-import type { AuditInitiator } from "@openbot/toolkit/initiator";
+import { currentApprovalContext } from "@principal-ai/toolkit/continuation";
+import type { AuditInitiator } from "@principal-ai/toolkit/initiator";
 import {
   and,
   desc,
@@ -526,7 +526,7 @@ export const auditEventTypes = [
    */
   "what_if.asked",
   /**
-   * An admin checked what OpenBot's controls decide about one action: one they confirmed from a
+   * An admin checked what Principal AI's controls decide about one action: one they confirmed from a
    * question (`from: "question"`), or an audit row's (`from: "audit_row"`, with `eventId`, for "Why
    * did this happen?"). Nothing changed. Target `governance`; payload `actor`, `action`, `outcome`
    * and `decidedBy`, the control that settled it.
@@ -789,7 +789,7 @@ export const auditEventTypes = [
    */
   "recorder.bearer_refused",
   /*
-   * A browser connected to OpenBot as the Recorder, by whom and through which extension copy. Never
+   * A browser connected to Principal AI as the Recorder, by whom and through which extension copy. Never
    * the token or the code; the label is the person's own name for the browser.
    */
   "recorder.connected",
@@ -806,7 +806,7 @@ export const auditEventTypes = [
    * a sign-out, sessions ended another way, the person removed, their organization ending the session it holds a copy
    * of) or expired (its lifetime ran out: the deployment ended it, payload `owner`); for a Bot's browser's connection,
    * which lasts one recording, stopped (the person's Stop), ended (the recording ended without one) or not-started (the
-   * start it was for did not happen); for the person's own OpenBot browser's, cleared (they cleared that browser, and its
+   * start it was for did not happen); for the person's own Principal AI browser's, cleared (they cleared that browser, and its
    * token went with the profile). Written in the transaction that ends the connection, as `recorder.connected` is in
    * the one that makes it.
    */
@@ -931,7 +931,7 @@ export type AuditEventQuery = {
   excludeEventType?: string;
   /**
    * Tools whose successful calls to leave out, separated by commas: a call whose change is recorded
-   * on its own row (`CALLS_RECORDED_AS_CHANGES` in `@openbot/shared/activity-rows`). A call that
+   * on its own row (`CALLS_RECORDED_AS_CHANGES` in `@principal-ai/shared/activity-rows`). A call that
    * failed is kept.
    */
   excludeCalls?: string;

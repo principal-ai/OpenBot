@@ -975,8 +975,8 @@ function KeyGuideNote({
   return (
     <div className="mb-3 flex flex-col gap-1.5 text-sm" data-testid="key-guide">
       <p>
-        OpenBot connects to {title} with a key from your {title} account, not a
-        sign-in.
+        Principal AI connects to {title} with a key from your {title} account,
+        not a sign-in.
       </p>
       {guide ? <p className="text-muted-foreground">{guide.steps}</p> : null}
       {guide?.url ? (
@@ -1242,7 +1242,7 @@ export function BrokeredAccountRow({
             ) : (
               <>
                 <NotConnected />
-                {/* The arrow says this leaves OpenBot for the vendor's consent page. It does, for
+                {/* The arrow says this leaves Principal AI for the vendor's consent page. It does, for
                  every app but a key app. */}
                 <Button
                   disabled={account.connecting}
@@ -1319,7 +1319,7 @@ export function BrokeredAccountRow({
              * RECONNECT OVER THE ACCOUNT THAT STANDS, where the broker adds a consent to it.
              * This is where a Bot's card sends somebody whose call the vendor refused, and on
              * Arcade one press asks for everything the app needs. The arrow says it leaves
-             * OpenBot for the vendor's consent page, as Connect's does.
+             * Principal AI for the vendor's consent page, as Connect's does.
              */}
             {account.reconnectsInPlace && account.kind === "consent" ? (
               <Button

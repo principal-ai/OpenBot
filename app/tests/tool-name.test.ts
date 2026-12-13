@@ -3,7 +3,7 @@ import {
   answersTheModel,
   approvalWords,
   readToolName,
-} from "@openbot/shared/tool-name";
+} from "@principal-ai/shared/tool-name";
 
 /**
  * What the person watching is told a Bot just did.

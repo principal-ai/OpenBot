@@ -613,7 +613,7 @@ test("the Claude Agent SDK harness out of credit gets the billing sentence, nami
 test("a Bot's own failure is not a provider's refusal, and keeps its words", async () => {
   for (const message of [
     "The model requested a tool that was not offered for this run.",
-    "This Bot couldn't start, so it didn't answer. Send your message again, and restart OpenBot if it keeps happening.",
+    "This Bot couldn't start, so it didn't answer. Send your message again, and restart Principal AI if it keeps happening.",
   ]) {
     const failure = await harnessRefusedWith({ message });
     expect(failure.message).toBe(message);
@@ -633,7 +633,7 @@ test("a refusal with no particular reason says what the person can do, in each e
     return [harness.message, builtIn.message];
   };
   try {
-    // A team has an admin who runs OpenBot for everybody.
+    // A team has an admin who runs Principal AI for everybody.
     setEdition("team");
     expect(await both()).toEqual([said.other("OpenAI"), said.other(UNNAMED)]);
     // The personal edition is one person on their own machine: no admin to ask.

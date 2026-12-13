@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { offersStandingRule } from "@openbot/shared/standing-rule";
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
+import { offersStandingRule } from "@principal-ai/shared/standing-rule";
+import { HeadlessToolSuspension } from "@principal-ai/toolkit/headless-tools";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { createApprovalService } from "../src/approvals/service";
 import { createApprovalStore } from "../src/approvals/store";

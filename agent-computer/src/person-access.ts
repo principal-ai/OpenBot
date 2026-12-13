@@ -121,7 +121,7 @@ export function computerOwner(
     : { kind: "person", id: person };
 }
 
-/** Why a person's browser is refused on a computer Bots run on. Said to whoever runs OpenBot: the server tells the
+/** Why a person's browser is refused on a computer Bots run on. Said to whoever runs Principal AI: the server tells the
  * person their browser cannot open and who can see to it. */
 export const NOT_ITS_OWN_COMPUTER =
   "A person's own browser runs only on a computer of its own, and Bots run on this one. Give people's browsers their own computers (COMPUTER_SUPERVISOR_URL or a Sandbox), or OpenBot Desktop's.";
@@ -129,7 +129,7 @@ export const NOT_ITS_OWN_COMPUTER =
 /**
  * Why Record is refused in a Bot's browser on the computer every person shares (`shared`, not a person's own). Record hands the Recorder there a person's own
  * connection, kept in the Bot's profile until Stop, and every other Bot here can run a shell as the same user and read
- * it. Said to whoever runs OpenBot, as `NOT_ITS_OWN_COMPUTER` is; the server tells the person in its own words.
+ * it. Said to whoever runs Principal AI, as `NOT_ITS_OWN_COMPUTER` is; the server tells the person in its own words.
  */
 export const NOT_ITS_OWN_COMPUTER_RECORD =
   "Record in a Bot's browser runs only on a computer that Bot does not share, and every Bot runs on this one. Give each Bot its own computer (COMPUTER_SUPERVISOR_URL or a Sandbox).";

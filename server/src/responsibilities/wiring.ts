@@ -1,11 +1,11 @@
 import { productHeadlessBoundary } from "../telemetry/product-boundaries";
-import { buildResponsibilityTurn } from "@openbot/shared/responsibility-turn";
-import type { ComponentCatalog } from "@openbot/toolkit/ports";
+import { buildResponsibilityTurn } from "@principal-ai/shared/responsibility-turn";
+import type { ComponentCatalog } from "@principal-ai/toolkit/ports";
 import {
   createTurnRunner,
   type IntelligenceLike,
   type RunnerLike,
-} from "@openbot/toolkit/run-turn";
+} from "@principal-ai/toolkit/run-turn";
 import { z } from "zod";
 import { canUseComputer } from "../agents/computer-access";
 import type { AgentProfileStore } from "../agents/profile-store";

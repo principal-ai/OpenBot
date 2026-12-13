@@ -1,4 +1,4 @@
-import { RECORDER_EXTENSION_ID } from "@openbot/shared/recorder-extension";
+import { RECORDER_EXTENSION_ID } from "@principal-ai/shared/recorder-extension";
 import {
   RECORDER_CONNECT_STATUS,
   RECORDER_PAGE_MESSAGES,
@@ -6,7 +6,7 @@ import {
   type RecorderPageResult,
   type RecorderPageState,
   recorderPageMessageSchema,
-} from "@openbot/shared/recorder-page";
+} from "@principal-ai/shared/recorder-page";
 
 /**
  * A STAND-IN FOR THE RECORDER IN THE BROWSER OPENBOT IS OPEN IN, answering a page's `chrome.runtime.sendMessage` as
@@ -16,9 +16,9 @@ import {
  * What it holds to, from the contract and from Chrome:
  * - Messages are checked with the contract's own strict schema; anything else, including any message type this
  *   Recorder does not know, is refused `{ ok: false, error: "invalid" }`, as the Recorder's router refuses one today.
- * - `openbot.state` tells a page that is not the connected OpenBot `{ connected: false }` and nothing more.
+ * - `openbot.state` tells a page that is not the connected Principal AI `{ connected: false }` and nothing more.
  * - `openbot.record` and `openbot.stop` answer `RecorderPageResult`; a refusal carries the Recorder's own sentence.
- * - `openbot.connect` connects a trusted OpenBot with no Connect page, answering `connected: true`, and leaves any
+ * - `openbot.connect` connects a trusted Principal AI with no Connect page, answering `connected: true`, and leaves any
  *   other awaiting the person's Connect click (`confirm`), answering `awaitingConfirmation` and nothing about itself,
  *   as the Recorder does.
  * - `openbot.connect.status` says where that connect has got to: waiting, cancelled on the Connect page (`cancel`),
@@ -29,9 +29,9 @@ import {
  */
 export class FakeRecorder {
   readonly id: string;
-  /** Connected to the OpenBot this page is. */
+  /** Connected to the Principal AI this page is. */
   connected = false;
-  /** This OpenBot is one the Recorder connects with no Connect page (policy-pinned, or OpenBot Desktop). */
+  /** This Principal AI is one the Recorder connects with no Connect page (policy-pinned, or OpenBot Desktop). */
   trusted = false;
   older = false;
   /** A connect waiting for the person's Connect click on the Recorder's page. */
@@ -40,7 +40,7 @@ export class FakeRecorder {
   private connectWait: RecorderConnectWait = "none";
   /** What `openbot.connect` is refused with, when it is. */
   refuseConnect: string | null = null;
-  /** What `openbot.record` is refused with, when it is: the Recorder's own sentence ("Record from OpenBot's own tab."
+  /** What `openbot.record` is refused with, when it is: the Recorder's own sentence ("Record from Principal AI's own tab."
    * when a frame inside another page asks). */
   refuseRecord: string | null = null;
   phase: "idle" | "starting" | "recording" | "stopping" = "idle";
@@ -136,7 +136,10 @@ export class FakeRecorder {
 
   private record(title: string): RecorderPageResult {
     if (!this.connected)
-      return { ok: false, error: "Connect the Recorder to OpenBot first." };
+      return {
+        ok: false,
+        error: "Connect the Recorder to Principal AI first.",
+      };
     if (this.refuseRecord) return { ok: false, error: this.refuseRecord };
     if (this.phase !== "idle")
       return { ok: false, error: "The Recorder is already recording." };
@@ -150,7 +153,10 @@ export class FakeRecorder {
 
   private stop(): RecorderPageResult {
     if (!this.connected)
-      return { ok: false, error: "Connect the Recorder to OpenBot first." };
+      return {
+        ok: false,
+        error: "Connect the Recorder to Principal AI first.",
+      };
     if (this.phase !== "recording")
       return { ok: false, error: "Nothing is being recorded." };
     this.recordings += 1;

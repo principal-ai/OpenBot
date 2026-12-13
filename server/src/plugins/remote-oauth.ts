@@ -30,14 +30,14 @@ export type { RemoteOAuthConfig };
  * The catalogue's OAuth vendors have their endpoints reviewed and pinned in code. A server added by
  * URL has none of that, so this follows the MCP authorization spec instead: the server's 401 names
  * its protected resource metadata (RFC 9728), that names the authorization server, whose own
- * metadata (RFC 8414 or OpenID discovery) names the endpoints. OpenBot registers itself there (RFC
+ * metadata (RFC 8414 or OpenID discovery) names the endpoints. Principal AI registers itself there (RFC
  * 7591), sends the person to consent with PKCE (S256) and the `resource` parameter (RFC 8707), and
  * redeems the code on the server side.
  *
  * Every one of those steps is the official MCP TypeScript SDK's own (`client/auth.js`), not a copy of
  * it. What this module adds is the part the SDK leaves to its caller: every address it is asked to
  * fetch on the server side is held to the same floor as the server's own address
- * ({@link customUrlRefusal}), and nothing follows a redirect. Discovery hands OpenBot addresses that
+ * ({@link customUrlRefusal}), and nothing follows a redirect. Discovery hands Principal AI addresses that
  * somebody else's server chose, so without the floor "add a server" would become a way to make this
  * deployment fetch whatever its network can reach.
  */
@@ -65,7 +65,7 @@ export const guardedFetch = async (
   const refusal = customUrlRefusal(address);
   if (refusal) {
     throw new RemoteServerRefusedError(
-      `The server pointed OpenBot at ${safeHost(address)}, which OpenBot won't reach.`,
+      `The server pointed Principal AI at ${safeHost(address)}, which Principal AI won't reach.`,
     );
   }
   return fetch(address, {
@@ -83,7 +83,7 @@ function safeHost(address: string): string {
   }
 }
 
-/** What a server said when OpenBot first asked it something, with no credential at all. */
+/** What a server said when Principal AI first asked it something, with no credential at all. */
 export type RemoteProbe =
   /** It answered. Nothing to sign in to. */
   | { kind: "open" }
@@ -110,7 +110,7 @@ const PROBE_BODY = JSON.stringify({
  * A 401 or 403 with a Bearer challenge is the MCP authorization spec's answer; whatever the challenge
  * names (or the well-known addresses, where it names none) is followed to an authorization server.
  * A refusal that leads to no authorization server is a server that wants a key. Anything else that is
- * not a success means the address is not an MCP server OpenBot can talk to.
+ * not a success means the address is not an MCP server Principal AI can talk to.
  */
 export async function probeRemoteServer(
   url: string,
@@ -168,7 +168,7 @@ export async function probeRemoteServer(
   const trimmed = (value: string) => value.replace(/\/+$/, "");
   if (trimmed(metadata.issuer) !== trimmed(info.authorizationServerUrl)) {
     throw new RemoteServerRefusedError(
-      `${host}'s sign-in details don't match the server that published them, so OpenBot won't use them.`,
+      `${host}'s sign-in details don't match the server that published them, so Principal AI won't use them.`,
     );
   }
 
@@ -186,7 +186,7 @@ export async function probeRemoteServer(
       })
     ) {
       throw new RemoteServerRefusedError(
-        `${host} says its sign-in is for a different address, so OpenBot won't use it.`,
+        `${host} says its sign-in is for a different address, so Principal AI won't use it.`,
       );
     }
     resource = info.resourceMetadata.resource;
@@ -200,20 +200,20 @@ export async function probeRemoteServer(
   ]) {
     if (endpoint && customUrlRefusal(endpoint)) {
       throw new RemoteServerRefusedError(
-        `${host} signs people in at ${safeHost(endpoint)}, which OpenBot won't reach.`,
+        `${host} signs people in at ${safeHost(endpoint)}, which Principal AI won't reach.`,
       );
     }
   }
   // The authorization endpoint is opened in the person's browser, never fetched here, but it is still
-  // an address OpenBot sends somebody to, so it has to be a web address and not a script.
+  // an address Principal AI sends somebody to, so it has to be a web address and not a script.
   if (!/^https?:$/.test(new URL(metadata.authorization_endpoint).protocol)) {
     throw new RemoteServerRefusedError(
-      `${host} names a sign-in page OpenBot can't open.`,
+      `${host} names a sign-in page Principal AI can't open.`,
     );
   }
   if (!metadata.registration_endpoint) {
     throw new RemoteServerRefusedError(
-      `${host} signs people in, but it doesn't let apps like OpenBot register themselves, so OpenBot can't connect to it yet.`,
+      `${host} signs people in, but it doesn't let apps like Principal AI register themselves, so Principal AI can't connect to it yet.`,
     );
   }
 
@@ -249,7 +249,7 @@ function clientInformation(client: OAuthClient): OAuthClientInformationMixed {
 }
 
 /**
- * Register OpenBot as a client of the server's authorization server (RFC 7591).
+ * Register Principal AI as a client of the server's authorization server (RFC 7591).
  *
  * A public client proving itself with PKCE where the server allows one; otherwise a confidential one,
  * whose secret the server issues and this deployment keeps in the vault like any other.
@@ -272,7 +272,7 @@ export async function registerRemoteClient(input: {
     input.redirectUri,
   );
   const clientMetadata = {
-    client_name: "OpenBot",
+    client_name: "Principal AI",
     redirect_uris: [input.redirectUri],
     grant_types: ["authorization_code", "refresh_token"],
     response_types: ["code"],
@@ -302,7 +302,7 @@ export async function registerRemoteClient(input: {
       }),
     );
     throw new RemoteServerRefusedError(
-      `${input.serverTitle} didn't let OpenBot register to sign you in. Some servers only accept apps they've approved.`,
+      `${input.serverTitle} didn't let Principal AI register to sign you in. Some servers only accept apps they've approved.`,
     );
   }
 }

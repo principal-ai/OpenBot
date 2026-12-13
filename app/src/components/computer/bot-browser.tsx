@@ -1,6 +1,6 @@
-import type { BotBrowserApiState } from "@openbot/shared/bot-browser";
+import type { BotBrowserApiState } from "@principal-ai/shared/bot-browser";
 import { IconLock, IconPlayerStop } from "@tabler/icons-react";
-import { RECORDER_COLLECTS_SHORT } from "@openbot/shared/recorder-disclosure";
+import { RECORDER_COLLECTS_SHORT } from "@principal-ai/shared/recorder-disclosure";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
 import {

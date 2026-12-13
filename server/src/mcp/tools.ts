@@ -101,7 +101,7 @@ export function botChatTools(
     tool({
       name: "create_routine",
       description:
-        "Set up a routine: the Bot does `instruction` on a schedule, as the token's owner, and reports in a conversation. `cron` is five fields (minute hour day month weekday); the shortest interval OpenBot allows is 15 minutes. Leave out `conversation` to start a new one for it. The routine is real and runs on its own until switched off.",
+        "Set up a routine: the Bot does `instruction` on a schedule, as the token's owner, and reports in a conversation. `cron` is five fields (minute hour day month weekday); the shortest interval Principal AI allows is 15 minutes. Leave out `conversation` to start a new one for it. The routine is real and runs on its own until switched off.",
       input: z.object({
         bot,
         cron: z.string().describe('Five-field cron, e.g. "*/15 * * * *".'),
@@ -148,7 +148,7 @@ export function botChatTools(
     tool({
       name: "propose_bot",
       description:
-        "Ask the token's person to create a Bot. Nothing is created until they approve it in OpenBot, where they can edit the instructions first. It arrives private, with no computer or address. List the MCP servers it needs in servers: the person sees them on the card, and they are added and given to the Bot only when they approve. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+        "Ask the token's person to create a Bot. Nothing is created until they approve it in Principal AI, where they can edit the instructions first. It arrives private, with no computer or address. List the MCP servers it needs in servers: the person sees them on the card, and they are added and given to the Bot only when they approve. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
       input: z.object({
         name: z.string().min(1).max(80),
         title: z.string().max(120).optional().describe("A short subtitle."),
@@ -186,7 +186,7 @@ export function botChatTools(
     tool({
       name: "propose_mcp_server",
       description:
-        "Ask the token's person to add an MCP server by its address. Nothing is added until they approve it in OpenBot. https addresses only, and no credential can be sent. Needs a token made with 'can propose'.",
+        "Ask the token's person to add an MCP server by its address. Nothing is added until they approve it in Principal AI. https addresses only, and no credential can be sent. Needs a token made with 'can propose'.",
       input: z.object({
         title: z.string().min(1).max(80),
         url: z.string().describe("The server's https address."),
@@ -197,7 +197,7 @@ export function botChatTools(
     tool({
       name: "propose_bot_instructions",
       description:
-        "Ask the token's person to replace the instructions of a Bot this token reaches. Send the whole new text, not a change to it. Nothing changes until they approve it in OpenBot, where they see the Bot's current instructions beside yours. Only the instructions can be proposed: not the Bot's name, who sees it, or what it may use. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+        "Ask the token's person to replace the instructions of a Bot this token reaches. Send the whole new text, not a change to it. Nothing changes until they approve it in Principal AI, where they see the Bot's current instructions beside yours. Only the instructions can be proposed: not the Bot's name, who sees it, or what it may use. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
       input: z.object({
         bot,
         instructions: z

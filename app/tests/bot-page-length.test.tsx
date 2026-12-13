@@ -83,7 +83,7 @@ test("a goal that runs only when asked is counted as on demand, never as schedul
     ...(routine as ActivityItem),
     id: "responsibility:watch",
     kind: "responsibility",
-    title: "Watch OpenBot releases",
+    title: "Watch Principal AI releases",
     detail: "Runs when asked",
     status: "active",
   } as ActivityItem;
@@ -98,7 +98,7 @@ test("a goal that runs only when asked is counted as on demand, never as schedul
 
   const page = glance(data);
   expect(await page.findByText("1 scheduled · 1 on demand")).toBeTruthy();
-  expect(page.getByText("Watch OpenBot releases")).toBeTruthy();
+  expect(page.getByText("Watch Principal AI releases")).toBeTruthy();
   cleanup();
 
   // The Activity page doesn't list them a second time: one row goes to the Bot's Routines.
@@ -107,7 +107,7 @@ test("a goal that runs only when asked is counted as on demand, never as schedul
   expect(routines?.getAttribute("href")).toBe("/bots/scout/routines");
   expect(routines?.textContent).toContain("1 scheduled · 1 on demand");
   expect(sections.queryByRole("heading", { name: "On demand" })).toBeNull();
-  expect(sections.queryByText("Watch OpenBot releases")).toBeNull();
+  expect(sections.queryByText("Watch Principal AI releases")).toBeNull();
   expect(sections.queryByText("Check releases 1")).toBeNull();
 });
 
@@ -131,14 +131,14 @@ test("Scheduled keeps the follow-ups and queued runs Routines doesn't list, with
     ...base,
     id: "responsibility-run:7",
     kind: "responsibility",
-    title: "Run of Watch OpenBot releases",
+    title: "Run of Watch Principal AI releases",
     status: "queued",
   };
   const goal: ActivityItem = {
     ...base,
     id: "responsibility:watch",
     kind: "responsibility",
-    title: "Watch OpenBot releases",
+    title: "Watch Principal AI releases",
     status: "active",
   };
   const data: BotActivity = {
@@ -168,10 +168,10 @@ test("Scheduled keeps the follow-ups and queued runs Routines doesn't list, with
     .getByText("Chase the invoice reply")
     .closest("[data-slot=item]") as HTMLElement;
   expect(followUpRow).toBeTruthy();
-  expect(view.getByText("Run of Watch OpenBot releases")).toBeTruthy();
+  expect(view.getByText("Run of Watch Principal AI releases")).toBeTruthy();
   // The routine and the goal are on the Routines page, so not here.
   expect(view.queryByText("Check releases 1")).toBeNull();
-  expect(view.queryByText("Watch OpenBot releases")).toBeNull();
+  expect(view.queryByText("Watch Principal AI releases")).toBeNull();
   const routines = view.getByText("Routines").closest("a");
   expect(routines?.textContent).toContain("2 scheduled");
   expect(routines?.textContent).not.toContain("4 scheduled");

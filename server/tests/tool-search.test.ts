@@ -7,14 +7,14 @@ import {
   type RunAgentInput,
 } from "@ag-ui/client";
 import { LLMock } from "@copilotkit/aimock";
-import { MODEL_TOOL_LIMIT } from "@openbot/shared/model-tool-limit";
-import { ownToolLabel } from "@openbot/shared/tool-name";
+import { MODEL_TOOL_LIMIT } from "@principal-ai/shared/model-tool-limit";
+import { ownToolLabel } from "@principal-ai/shared/tool-name";
 import {
   RUNTIME_STATE_TOOLS,
   TOOL_LIMIT_EXCEEDED,
   toolNamesSent,
-} from "@openbot/toolkit/copilotkit/agents";
-import type { GrantedTool } from "@openbot/toolkit/granted-tool";
+} from "@principal-ai/toolkit/copilotkit/agents";
+import type { GrantedTool } from "@principal-ai/toolkit/granted-tool";
 import { lastValueFrom, toArray } from "rxjs";
 import { z } from "zod";
 import {
@@ -463,7 +463,7 @@ describe.each(PROVIDERS)("a Bot holding 279 tools, on $name", (current) => {
       expect((seen[1] as { code?: string }).code).toBe(TOOL_LIMIT_EXCEEDED);
       expect(llm.sent).toEqual([]);
       expect(recorded).toHaveLength(1);
-      // Chat Completions' limit is the provider's; anywhere else 128 is OpenBot's own.
+      // Chat Completions' limit is the provider's; anywhere else 128 is Principal AI's own.
       expect(recorded[0]?.[1].provider).toBe(
         current.wire === "chat" ? "OpenAI" : OPENBOT_TOOL_LIMIT,
       );
@@ -798,7 +798,7 @@ describe("the pre-flight count", () => {
         limit: 128,
       }),
     ).toBe(
-      "General Assistant can't answer. It needs 131 tools on every step, and OpenBot sends at most 128 at once. Ask an admin to check this Bot's setup.",
+      "General Assistant can't answer. It needs 131 tools on every step, and Principal AI sends at most 128 at once. Ask an admin to check this Bot's setup.",
     );
   });
 

@@ -71,7 +71,7 @@ export type RecorderConnectWait = "waiting" | "cancelled" | "closed" | "none";
 
 /**
  * Which `openbot.connect` requests the Recorder accepts with no Connect page (David, 2026-10-22: "only for trusted
- * OpenBots"): an origin the organization's policy pins (`OpenBotUrl`), or OpenBot Desktop's own loopback address on this
+ * OpenBots"): an origin the organization's policy pins (`PrincipalAIUrl`), or OpenBot Desktop's own loopback address on this
  * computer, exactly as OpenBot Desktop's native host confirms it (any program can serve a page on a loopback port), and
  * either only while the Recorder is connected to nothing: replacing a connection always goes through the Connect page.
  * Every other site still gets the one Connect click, so no site can quietly take the Recorder for itself.

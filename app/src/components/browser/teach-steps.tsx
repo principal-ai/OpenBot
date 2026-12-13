@@ -1,4 +1,4 @@
-import type { BrowserApiState } from "@openbot/shared/openbot-browser";
+import type { BrowserApiState } from "@principal-ai/shared/openbot-browser";
 import { IconArrowLeft, IconPlayerRecordFilled } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";

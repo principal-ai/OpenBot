@@ -1,4 +1,4 @@
-import { isPersonBrowserId } from "@openbot/shared/openbot-browser";
+import { isPersonBrowserId } from "@principal-ai/shared/openbot-browser";
 import {
   IconAlertTriangle,
   IconBolt,
@@ -61,7 +61,7 @@ function rowId(computer: ComputerProfile): string {
 }
 
 /**
- * A person's own OpenBot browser, the one Teach a Bot records in. It is listed beside the Bots' browsers, under an id
+ * A person's own Principal AI browser, the one Teach a Bot records in. It is listed beside the Bots' browsers, under an id
  * that is no Bot's, so it read "A Bot no longer here" until it was named for what it is.
  */
 function isOwnBrowser(computer: ComputerProfile): boolean {
@@ -128,7 +128,7 @@ export function ComputersPage({
   const queryClient = useQueryClient();
   const nameFor = useBotNames();
   /*
-   * The person's own OpenBot browser is cleared the way Teach a Bot clears it: a recording in it ends first, and its
+   * The person's own Principal AI browser is cleared the way Teach a Bot clears it: a recording in it ends first, and its
    * Recorder connection ends with the profile. A Bot's Reset does neither.
    */
   const clearOwnBrowser = useMutation(clearBrowserMutationOptions(queryClient));
@@ -200,11 +200,11 @@ export function ComputersPage({
    */
   const titleOf = (computer: ComputerProfile): string => {
     if (isOwnBrowser(computer)) {
-      if (personal) return "Your OpenBot browser";
+      if (personal) return "Your Principal AI browser";
       const owner = computer.person?.name ?? computer.person?.email;
       return owner
-        ? `${owner}'s OpenBot browser`
-        : "A person's OpenBot browser";
+        ? `${owner}'s Principal AI browser`
+        : "A person's Principal AI browser";
     }
     // One person, so a row is one of their Bots.
     if (personal) return computer.botId ? nameFor(computer.botId) : "Computer";
@@ -525,8 +525,8 @@ export function ComputersPage({
           deletes a Bot's browser profile and signs it out of everything.{" "}
           {computers?.some(isOwnBrowser) ? (
             <>
-              <strong>Clear browser data</strong> does the same for your OpenBot
-              browser.{" "}
+              <strong>Clear browser data</strong> does the same for your
+              Principal AI browser.{" "}
             </>
           ) : null}
           Each shows in{" "}
@@ -570,7 +570,7 @@ export function ComputersPage({
 type HostFoldersSectionProps = {
   botIds: string[];
   connected: boolean;
-  /** This OpenBot runs in OpenBot Desktop. Without it no folder can ever be chosen here. */
+  /** This Principal AI runs in OpenBot Desktop. Without it no folder can ever be chosen here. */
   desktop: boolean;
   grants: HostFolderGrant[];
   loading: boolean;
@@ -619,7 +619,7 @@ function HostFoldersSection({
 
   return (
     <PageSection
-      description="Choose folders a Bot can read on this computer. The desktop app asks before each edit or command. Access ends when you stop OpenBot."
+      description="Choose folders a Bot can read on this computer. The desktop app asks before each edit or command. Access ends when you stop Principal AI."
       title="Folders on this computer"
     >
       {problem ? (
@@ -640,8 +640,8 @@ function HostFoldersSection({
 
       {loading ? null : !desktop ? (
         <PageEmpty icon={IconDeviceDesktop} title="Needs OpenBot Desktop">
-          This OpenBot isn't running in the desktop app. Use OpenBot Desktop to
-          let Bots read folders on this computer.
+          This Principal AI isn't running in the desktop app. Use OpenBot
+          Desktop to let Bots read folders on this computer.
         </PageEmpty>
       ) : botIds.length === 0 ? (
         <PageEmpty icon={IconBolt} title="No Bots yet">

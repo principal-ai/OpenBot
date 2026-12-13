@@ -38,10 +38,10 @@ describe("when the routines page should say nothing is running them", () => {
 });
 
 describe("what the routines page tells the person who reads it", () => {
-  test("a personal owner whose worker went quiet is told to restart OpenBot, not to ask an admin", () => {
+  test("a personal owner whose worker went quiet is told to restart Principal AI, not to ask an admin", () => {
     const said = stoppedRoutinesGuidance("3 hours ago", "personal");
     expect(said).toBe(
-      "OpenBot last checked them 3 hours ago. None will run until it starts again. Restart OpenBot to start them.",
+      "Principal AI last checked them 3 hours ago. None will run until it starts again. Restart Principal AI to start them.",
     );
     expect(said).not.toMatch(/admin/i);
   });
@@ -49,23 +49,23 @@ describe("what the routines page tells the person who reads it", () => {
   test("a personal owner whose worker never started is told the same", () => {
     const said = stoppedRoutinesGuidance(null, "personal");
     expect(said).toBe(
-      "OpenBot hasn't started running routines yet, so none of these will run. Restart OpenBot to start them.",
+      "Principal AI hasn't started running routines yet, so none of these will run. Restart Principal AI to start them.",
     );
     expect(said).not.toMatch(/admin/i);
   });
 
   test("a team member is pointed at their admin, keeping when it last checked", () => {
     expect(stoppedRoutinesGuidance("3 hours ago", "team")).toBe(
-      "OpenBot last checked them 3 hours ago. None will run until it starts again. Ask an admin if this keeps happening.",
+      "Principal AI last checked them 3 hours ago. None will run until it starts again. Ask an admin if this keeps happening.",
     );
     expect(stoppedRoutinesGuidance(null, "team")).toBe(
-      "OpenBot hasn't started running routines yet, so none of these will run. Ask an admin to set this up.",
+      "Principal AI hasn't started running routines yet, so none of these will run. Ask an admin to set this up.",
     );
   });
 
   test("before the edition is known it says only what is true for both", () => {
     expect(stoppedRoutinesGuidance("3 hours ago", undefined)).toBe(
-      "OpenBot last checked them 3 hours ago. None will run until it starts again.",
+      "Principal AI last checked them 3 hours ago. None will run until it starts again.",
     );
     expect(stoppedRoutinesGuidance(null, undefined)).not.toMatch(
       /admin|Restart/,

@@ -13,7 +13,7 @@ import { compile } from "tailwindcss";
  * right border, because the badge was placed against the button, not the icon.
  *
  * Rendered in a real Chromium, because what matters is where the badge lands once the browser has
- * laid the frame out. The frame is OpenDots' own, with the app's stylesheet; only OpenBot's API is a
+ * laid the frame out. The frame is OpenDots' own, with the app's stylesheet; only Principal AI's API is a
  * fake (skins-window-buttons.fixture.tsx), answering with a Bot that has an unread message or
  * things waiting on the person.
  *

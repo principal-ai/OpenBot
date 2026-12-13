@@ -130,7 +130,7 @@ describe("computerGuidance", () => {
     // A model reading an emphatic rule beside a calm one picks the emphatic one, and current
     // models overtrigger on capitals. Tool names are lower case, so any capitalised word of two
     // letters or more is emphasis.
-    const acronyms = new Set(["CAPTCHA"]);
+    const acronyms = new Set(["CAPTCHA", "AI"]);
     const shouted = (guidance.match(/\b[A-Z]{2,}\b/g) ?? []).filter(
       (word) => !acronyms.has(word),
     );
@@ -163,11 +163,13 @@ describe("how a Bot asks, and how an unattended run ends", () => {
     }
   });
 
-  test("a brought Bot is told OpenBot asks only for what OpenBot gives it", () => {
+  test("a brought Bot is told Principal AI asks only for what Principal AI gives it", () => {
     const said = flat(BROUGHT_BOT_ASKING_GUIDANCE);
-    expect(said).toContain("when you use the apps and tools openbot gives you");
     expect(said).toContain(
-      "tools of your own that openbot did not give you are not covered",
+      "when you use the apps and tools principal ai gives you",
+    );
+    expect(said).toContain(
+      "tools of your own that principal ai did not give you are not covered",
     );
     expect(flat(ASKING_GUIDANCE)).not.toContain("tools of your own");
   });
@@ -247,7 +249,7 @@ describe("how a Bot asks, and how an unattended run ends", () => {
     ])
       expect(
         (guidance.match(/\b[A-Z]{2,}\b/g) ?? []).filter(
-          (word) => word !== "ID",
+          (word) => word !== "ID" && word !== "AI",
         ),
       ).toEqual([]);
   });

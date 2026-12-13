@@ -5,7 +5,7 @@ import {
 import {
   answeredTooEarly,
   drawnTooEarlyAnswer,
-} from "@openbot/shared/tool-steps";
+} from "@principal-ai/shared/tool-steps";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import * as z from "zod";

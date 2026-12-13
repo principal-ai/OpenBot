@@ -5,20 +5,20 @@ import {
   useRenderActivityMessage,
   useRenderToolCall,
 } from "@copilotkit/react-core/v2";
-import { outcomeForPerson } from "@openbot/shared/approval-outcomes";
+import { outcomeForPerson } from "@principal-ai/shared/approval-outcomes";
 import {
   readConnectPrompt,
   SHOW_APP_ACCESS_TOOL,
-} from "@openbot/shared/connect-prompt";
-import { answeredBy } from "@openbot/shared/handoff-markers";
-import { SUBAGENT_TOOL } from "@openbot/shared/subagent";
+} from "@principal-ai/shared/connect-prompt";
+import { answeredBy } from "@principal-ai/shared/handoff-markers";
+import { SUBAGENT_TOOL } from "@principal-ai/shared/subagent";
 import {
   answersTheModel,
   ownToolAttempt,
   ownToolSubject,
   readToolName,
-} from "@openbot/shared/tool-name";
-import { SEARCH_TOOLS, toolsFound } from "@openbot/shared/tool-search";
+} from "@principal-ai/shared/tool-name";
+import { SEARCH_TOOLS, toolsFound } from "@principal-ai/shared/tool-search";
 import {
   IconAlertTriangle,
   IconBox,

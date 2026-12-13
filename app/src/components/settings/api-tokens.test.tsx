@@ -48,9 +48,9 @@ test("a token kept to its named Bots says only", () => {
   ).toStartWith("Trail Builder, gone only · expires ");
 });
 
-test("an OpenBot that offers no tokens says so, and any other failure keeps its sentence", () => {
+test("a Principal AI that offers no tokens says so, and any other failure keeps its sentence", () => {
   expect(apiTokensError(new ClientError("Not found", 404))).toBe(
-    "API tokens aren't available on this OpenBot.",
+    "API tokens aren't available on this Principal AI.",
   );
   expect(apiTokensError(new ClientError("Try again.", 503))).toBe("Try again.");
 });

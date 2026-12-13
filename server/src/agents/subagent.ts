@@ -28,10 +28,13 @@ import {
   SUBAGENTS_PER_ANSWER,
   type SubagentResult,
   subagentThreadId,
-} from "@openbot/shared/subagent";
-import type { GrantedTool, ToolExecution } from "@openbot/toolkit/granted-tool";
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
-import { createTurnRunner } from "@openbot/toolkit/run-turn";
+} from "@principal-ai/shared/subagent";
+import type {
+  GrantedTool,
+  ToolExecution,
+} from "@principal-ai/toolkit/granted-tool";
+import { HeadlessToolSuspension } from "@principal-ai/toolkit/headless-tools";
+import { createTurnRunner } from "@principal-ai/toolkit/run-turn";
 import { z } from "zod";
 import { currentApprovalContext } from "../approvals/types";
 import type { AuditInitiator } from "../audit";

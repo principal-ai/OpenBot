@@ -10,7 +10,7 @@ import {
   type RecorderPageMessage,
   type RecorderPageResult,
   type RecorderPageState,
-} from "@openbot/shared/recorder-page";
+} from "@principal-ai/shared/recorder-page";
 import type { ExternalToBackground, PageResponse } from "../protocol/messages";
 import { normaliseOpenBotOrigin } from "../shared/origin";
 import { currentConnection } from "./connection";
@@ -19,7 +19,7 @@ import type { LauncherSide } from "./recording";
 import type { RouterHandlers } from "./router";
 
 /** What OpenBot's page drives: the recording controller the popup drives (recording.ts). */
-export type OpenBotPageControls = Pick<RouterHandlers, "page"> &
+export type PrincipalAIPageControls = Pick<RouterHandlers, "page"> &
   Pick<LauncherSide, "current">;
 
 const SENTENCES = {
@@ -52,7 +52,7 @@ async function fromConnectedOpenBot(
 
 /** What the launcher's `state()` reports of the recording (launcher.ts), for the connected OpenBot. */
 async function connectedState(
-  controls: OpenBotPageControls,
+  controls: PrincipalAIPageControls,
 ): Promise<RecorderPageState> {
   const state = await controls.current();
   const stopped = lastStopped(state);
@@ -70,7 +70,7 @@ async function connectedState(
 export async function answerOpenBotPage(
   message: RecorderPageMessage,
   sender: chrome.runtime.MessageSender,
-  controls: OpenBotPageControls,
+  controls: PrincipalAIPageControls,
 ): Promise<RecorderPageState | RecorderPageResult> {
   const connected = await fromConnectedOpenBot(sender);
   if (message.type === RECORDER_PAGE_MESSAGES.state)

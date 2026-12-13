@@ -1,5 +1,5 @@
 /**
- * What OpenBot learned, when a server added by URL was added, about how that server signs a person
+ * What Principal AI learned, when a server added by URL was added, about how that server signs a person
  * in. Stored on `mcp_servers.oauth`; read by `plugins/remote-oauth.ts`.
  *
  * Types only, in the schema directory, so the table can name its column's shape without the schema

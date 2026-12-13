@@ -1,5 +1,5 @@
-import { NOT_RUN_AFTER_FAILURE } from "@openbot/shared/approval-outcomes";
-import { calledTooEarly } from "@openbot/shared/tool-steps";
+import { NOT_RUN_AFTER_FAILURE } from "@principal-ai/shared/approval-outcomes";
+import { calledTooEarly } from "@principal-ai/shared/tool-steps";
 import { useMemo, useSyncExternalStore } from "react";
 import { readOutcome } from "@/lib/computers/activity";
 import {
@@ -26,7 +26,7 @@ type StepMessage = {
 
 /**
  * Which tools draw a component in the conversation: this build's gallery, its cards that ask the
- * person included, and the components authored in this OpenBot that are published.
+ * person included, and the components authored in this Principal AI that are published.
  *
  * Read from the gallery each time, not once: the registry is filled when its modules load.
  */

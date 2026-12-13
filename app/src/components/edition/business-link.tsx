@@ -2,7 +2,7 @@ import { IconX } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Trademark } from "@/components/edition/brand-name";
-import { OpenBotLogo } from "@/components/edition/openbot-logo";
+import { PrincipalAILogo } from "@/components/edition/openbot-logo";
 import { openTeamFeatures } from "@/components/edition/team-features-dialog";
 import { Button } from "@/components/ui/button";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
@@ -25,10 +25,10 @@ function readDismissed(): boolean {
 }
 
 /**
- * The home page's way to OpenBot for Business, in the personal edition only. It opens the OpenBot
+ * The home page's way to Principal AI for Business, in the personal edition only. It opens the Principal AI
  * for Business dialog, with its calendar, in the app.
  *
- * An outlined button with OpenBot's mark, so it reads as an offer at a glance without competing
+ * An outlined button with Principal AI's mark, so it reads as an offer at a glance without competing
  * with the greeting and the composer below it.
  *
  * Hidden until the deployment says which edition it is, so it never flashes on a team deployment.
@@ -42,9 +42,9 @@ export function BusinessLink() {
   return (
     <span className="flex items-center gap-1">
       <Button onClick={openTeamFeatures} size="sm" variant="outline">
-        <OpenBotLogo />
+        <PrincipalAILogo />
         <span>
-          Meet OpenBot for Business
+          Meet Principal AI for Business
           <Trademark />
         </span>
       </Button>

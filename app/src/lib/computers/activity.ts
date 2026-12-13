@@ -5,8 +5,8 @@ import {
   declinedByPerson,
   doneByPerson,
   outcomeForPerson,
-} from "@openbot/shared/approval-outcomes";
-import type { DecisionToolName } from "@openbot/shared/decision-tools";
+} from "@principal-ai/shared/approval-outcomes";
+import type { DecisionToolName } from "@principal-ai/shared/decision-tools";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import {

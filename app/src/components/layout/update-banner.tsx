@@ -1,4 +1,4 @@
-import { updateOffered } from "@openbot/shared/desktop-updates";
+import { updateOffered } from "@principal-ai/shared/desktop-updates";
 import { IconX } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";

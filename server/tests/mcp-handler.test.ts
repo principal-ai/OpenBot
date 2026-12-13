@@ -38,7 +38,7 @@ function trailsServer(options: { down?: boolean } = {}) {
                 properties: { query: { type: "string" } },
               },
             },
-            // A trail tool may not shadow one of OpenBot's own.
+            // A trail tool may not shadow one of Principal AI's own.
             { name: "send_message", inputSchema: { type: "object" } },
           ],
         },
@@ -138,7 +138,7 @@ test("it initializes, lists its own tools with schemas, and adds the trails tool
       "search_trails",
     ]),
   );
-  // One send_message, and it is OpenBot's.
+  // One send_message, and it is Principal AI's.
   expect(names.filter((n) => n === "send_message")).toHaveLength(1);
   const send = listed.find((t) => t.name === "send_message");
   expect(send?.inputSchema.required).toEqual(

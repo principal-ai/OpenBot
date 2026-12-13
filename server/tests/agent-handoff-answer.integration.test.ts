@@ -9,9 +9,12 @@ import {
 } from "bun:test";
 import { randomUUID } from "node:crypto";
 import type { AbstractAgent, BaseEvent } from "@ag-ui/client";
-import { answeredBy, answerMessageId } from "@openbot/shared/handoff-markers";
-import { IntelligenceKnowingANewThread } from "@openbot/toolkit/copilotkit/agents";
-import { createIntelligenceThreadLock } from "@openbot/toolkit/copilotkit/thread-lock";
+import {
+  answeredBy,
+  answerMessageId,
+} from "@principal-ai/shared/handoff-markers";
+import { IntelligenceKnowingANewThread } from "@principal-ai/toolkit/copilotkit/agents";
+import { createIntelligenceThreadLock } from "@principal-ai/toolkit/copilotkit/thread-lock";
 import { and, eq, gte, like, sql } from "drizzle-orm";
 import { Observable } from "rxjs";
 import { z } from "zod";

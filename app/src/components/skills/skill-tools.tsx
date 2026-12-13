@@ -1,4 +1,4 @@
-import { RESEARCH_ROLES } from "@openbot/shared/research";
+import { RESEARCH_ROLES } from "@principal-ai/shared/research";
 import { IconChevronRight, IconPlugOff, IconWorld } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";

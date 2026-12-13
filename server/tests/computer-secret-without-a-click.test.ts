@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { computerGuidance } from "@openbot/shared/bot-prompt";
-import { SECRET_FIELD_BY_REF } from "@openbot/shared/computer-control";
+import { computerGuidance } from "@principal-ai/shared/bot-prompt";
+import { SECRET_FIELD_BY_REF } from "@principal-ai/shared/computer-control";
 import { safetyRequirement } from "../src/approvals/policy";
 import type { ApprovalCandidate } from "../src/approvals/types";
 import { botSeat } from "../src/computer/computer-key";

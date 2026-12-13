@@ -1,7 +1,7 @@
 import {
   joinedLearningContainer,
   type LearningSpaceState,
-} from "@openbot/shared/recorder-api";
+} from "@principal-ai/shared/recorder-api";
 import { IconMicrophone } from "@tabler/icons-react";
 import { useState } from "react";
 import { PageSection } from "@/components/layout/page-parts";
@@ -45,7 +45,7 @@ const TITLE_MAX = 120;
  * The title, narration and Record. Every recording goes into the person's own Learning space, so there is nothing to
  * pick. Narration is the person's own choice, made once and kept: until they made it (on the setup page, or here) the
  * form asks before its first recording, and the Recorder opens no microphone; after, a switch shows it and changes it.
- * Deviation from openbot-screen-layout: the title `Input` sits in a `Field` inside the section rather than as a summary
+ * Deviation from principal-ai-screen-layout: the title `Input` sits in a `Field` inside the section rather than as a summary
  * row that opens a dialog, because a toolbar popup is one short form whose only job is to name and press Record, and a
  * dialog over a 384px popup would hide the very button it serves.
  */

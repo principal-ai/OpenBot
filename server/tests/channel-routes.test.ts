@@ -856,7 +856,7 @@ describe("channel route composition", () => {
       user: {
         id: actor.id,
         email: actor.email,
-        name: "OpenBot Member",
+        name: "Principal AI Member",
         image: "https://example.test/member.png",
       },
     };
@@ -870,7 +870,7 @@ describe("channel route composition", () => {
         "get",
         {
           ...actor,
-          name: "OpenBot Member",
+          name: "Principal AI Member",
           image: "https://example.test/member.png",
         },
         "channel-1",

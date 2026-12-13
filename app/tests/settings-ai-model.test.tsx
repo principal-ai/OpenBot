@@ -130,11 +130,11 @@ test("Change asks the desktop app to change the AI connection", async () => {
   await waitFor(() =>
     expect(calls).toContain("plugin:openbot-desktop|change_ai_connection"),
   );
-  // OpenBot is stopping and this page goes with it; nothing more to press.
+  // Principal AI is stopping and this page goes with it; nothing more to press.
   expect(
     (
       within(dialog).getByRole("button", {
-        name: "Stopping OpenBot…",
+        name: "Stopping Principal AI…",
       }) as HTMLButtonElement
     ).disabled,
   ).toBe(true);

@@ -1,5 +1,5 @@
-import { DECLINED_BY_PERSON } from "@openbot/shared/approval-outcomes";
-import { connectAppRefusal } from "@openbot/shared/connect-prompt";
+import { DECLINED_BY_PERSON } from "@principal-ai/shared/approval-outcomes";
+import { connectAppRefusal } from "@principal-ai/shared/connect-prompt";
 import { and, eq } from "drizzle-orm";
 import { safetyRequirement } from "../../approvals/policy";
 import {
@@ -571,7 +571,7 @@ export function callMethods(context: StoreContext) {
             })
           : {
               allowed: false as const,
-              message: `${row.title} is shared, and OpenBot can't check who may use it, so it wasn't called.`,
+              message: `${row.title} is shared, and Principal AI can't check who may use it, so it wasn't called.`,
             };
         if (!verdict.allowed) {
           await recordAuditEvent(auditStore, {

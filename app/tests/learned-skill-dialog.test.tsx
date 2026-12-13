@@ -7,7 +7,7 @@ import {
   test,
 } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import type { LearnedSkillContent } from "@openbot/shared/learning";
+import type { LearnedSkillContent } from "@principal-ai/shared/learning";
 import { environmentManager, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { LearnedSkillDialog } from "@/components/learning/learned-skill-dialog";

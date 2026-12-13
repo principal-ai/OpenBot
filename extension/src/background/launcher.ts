@@ -15,14 +15,14 @@ import {
   type LauncherResult,
   type LauncherState,
   type Narration,
-} from "@openbot/shared/openbot-browser";
+} from "@principal-ai/shared/openbot-browser";
 import {
   joinedLearningContainer,
   type RecorderMe,
   recorderPaths,
-} from "@openbot/shared/recorder-api";
+} from "@principal-ai/shared/recorder-api";
 import type { PageResponse, RecorderState } from "../protocol/messages";
-import { OpenBotError, openbotJson } from "../shared/openbot-client";
+import { PrincipalAIError, openbotJson } from "../shared/openbot-client";
 import { normaliseOpenBotOrigin } from "../shared/origin";
 import { allowsOpenBot, readPolicy } from "../shared/policy";
 import { narrationLanguage } from "../shared/speech-language";
@@ -295,7 +295,7 @@ export function createLauncher(
       );
       return { kind: "ok", value };
     } catch (error) {
-      if (error instanceof OpenBotError && error.signedOut)
+      if (error instanceof PrincipalAIError && error.signedOut)
         return { kind: "signed-out", reason: error.body?.reason ?? "revoked" };
       return { kind: "unknown" };
     }

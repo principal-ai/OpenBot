@@ -49,7 +49,7 @@ import { testEnvironment } from "./support/environment";
  * sets it up, and no response ever carries a secret, whoever asks.
  */
 
-const PRODUCT = "OpenBot";
+const PRODUCT = "Principal AI";
 
 const READY: SetupFacts = {
   intelligence: { state: "ready" },
@@ -133,7 +133,9 @@ describe("setup rows", () => {
 
     const model = row(rows, "model");
     expect(model.ready).toBe(false);
-    expect(model.detail).toBe("Without a model key, OpenBot can't answer.");
+    expect(model.detail).toBe(
+      "Without a model key, Principal AI can't answer.",
+    );
     expect(model.fix).toEqual({
       kind: "env",
       names: ["OPENAI_API_KEY"],
@@ -198,7 +200,7 @@ describe("setup rows", () => {
     );
     expect(row(key, "model").status).toBe("needs_setup");
     expect(row(key, "model").detail).toBe(
-      "OpenAI refused the model key, so OpenBot can't answer.",
+      "OpenAI refused the model key, so Principal AI can't answer.",
     );
 
     const model = setupRows(
@@ -206,7 +208,7 @@ describe("setup rows", () => {
       { productName: PRODUCT, audience: "admin" },
     );
     expect(row(model, "model").detail).toBe(
-      "The model key can't use gpt-5.6-terra, so OpenBot can't answer.",
+      "The model key can't use gpt-5.6-terra, so Principal AI can't answer.",
     );
   });
 
@@ -229,7 +231,7 @@ describe("setup rows", () => {
     );
     expect(row(custom, "model")).toMatchObject({
       status: "not_checked",
-      detail: "The key is set. OpenBot can't check a custom endpoint.",
+      detail: "The key is set. Principal AI can't check a custom endpoint.",
     });
 
     const member = setupRows(
@@ -276,7 +278,8 @@ describe("setup rows", () => {
     );
     expect(row(rows, "intelligence")).toMatchObject({
       status: "needs_setup",
-      detail: "OpenBot couldn't reach its backend. Check its address and key.",
+      detail:
+        "Principal AI couldn't reach its backend. Check its address and key.",
       fix: {
         kind: "env",
         names: [
@@ -686,7 +689,7 @@ describe("GET /api/setup", () => {
     const after = await checklistFrom(app);
     expect(row(after.checklist.rows, "model")).toMatchObject({
       status: "needs_setup",
-      detail: "OpenAI refused the model key, so OpenBot can't answer.",
+      detail: "OpenAI refused the model key, so Principal AI can't answer.",
     });
 
     // Check again inside the interval is answered from that ask, with no second call out.
@@ -807,7 +810,7 @@ describe("GET /api/setup", () => {
     );
     expect(row(checklist.rows, "model")).toMatchObject({
       ready: false,
-      detail: "OpenAI refused the model key, so OpenBot can't answer.",
+      detail: "OpenAI refused the model key, so Principal AI can't answer.",
     });
   });
 
@@ -875,7 +878,7 @@ describe("GET /api/setup", () => {
 
 /*
  * The answers that need another service are kept between reads, and a read asks again for any
- * that failed or are old. Without that, an Intelligence slower to start than OpenBot read red until
+ * that failed or are old. Without that, an Intelligence slower to start than Principal AI read red until
  * somebody pressed Check again, and a key refused days after boot still read Ready.
  */
 describe("answers a read asks again for", () => {
@@ -1438,7 +1441,7 @@ const PERSONAL = {
 describe("Slack and Teams on the personal edition", () => {
   /*
    * On the Mac, Settings › Setup in OpenBot Desktop said "Slack and Teams: Needs setup. Set
-   * OPENTAG_SHARED_SECRET and OPENTAG_URL, then restart OpenBot", which nobody running the Desktop
+   * OPENTAG_SHARED_SECRET and OPENTAG_URL, then restart Principal AI", which nobody running the Desktop
    * app can do, and the sidebar counted it as "1 needs setup" for good.
    */
   test("the personal edition has no Slack and Teams row, and nothing names its variables", async () => {

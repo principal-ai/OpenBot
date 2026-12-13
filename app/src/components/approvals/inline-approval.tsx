@@ -1,5 +1,5 @@
-import { offersStandingRule } from "@openbot/shared/standing-rule";
-import { approvalPhrase } from "@openbot/shared/tool-name";
+import { offersStandingRule } from "@principal-ai/shared/standing-rule";
+import { approvalPhrase } from "@principal-ai/shared/tool-name";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useState } from "react";

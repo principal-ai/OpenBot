@@ -1,4 +1,4 @@
-import type { HandoffRequest } from "@openbot/shared/computer-control";
+import type { HandoffRequest } from "@principal-ai/shared/computer-control";
 import type { NavigateResult } from "./schema";
 import { checkNavigationTarget } from "./target";
 

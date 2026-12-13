@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
+import { HeadlessToolSuspension } from "@principal-ai/toolkit/headless-tools";
 import {
   createCoordinationTools,
   handoffTool,

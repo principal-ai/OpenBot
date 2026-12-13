@@ -18,7 +18,7 @@ import {
   test,
 } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { DOESNT_UPDATE_ITSELF } from "@openbot/shared/desktop-updates";
+import { DOESNT_UPDATE_ITSELF } from "@principal-ai/shared/desktop-updates";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ComponentType } from "react";

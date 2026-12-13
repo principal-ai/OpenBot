@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { createHash, randomUUID } from "node:crypto";
 import { LLMock } from "@copilotkit/aimock";
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
+import { HeadlessToolSuspension } from "@principal-ai/toolkit/headless-tools";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { guidanceForPrompt, reviewPrompt } from "../src/approvals/policy";
 import { REFUSALS } from "../src/approvals/reviewer-guidance";

@@ -1,4 +1,4 @@
-import { RECORDER_DESTINATION } from "@openbot/shared/recorder-disclosure";
+import { RECORDER_DESTINATION } from "@principal-ai/shared/recorder-disclosure";
 import {
   IconChevronRight,
   IconReplace,

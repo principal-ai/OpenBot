@@ -14,7 +14,7 @@ import type { SkinId } from "@/skins/types";
 
 /**
  * A skin's frame around a page, as `_authed/_app` draws it, as a page of its own for
- * skins-window-buttons.test.tsx to bundle and load in Chromium. OpenBot's API is a fake that
+ * skins-window-buttons.test.tsx to bundle and load in Chromium. Principal AI's API is a fake that
  * answers in the shapes the real endpoints return, and the live socket never connects.
  *
  * `?skin=<id>&path=<path>` picks the skin and the page the frame opens on. `&attention=dot` gives
@@ -106,7 +106,7 @@ window.fetch = (async (input: RequestInfo | URL) => {
   return Response.json({ error: "not served" }, { status: 404 });
 }) as typeof fetch;
 
-/** The frame keeps OpenBot's live socket open; here it never connects. */
+/** The frame keeps Principal AI's live socket open; here it never connects. */
 class QuietSocket {
   onopen: unknown = null;
   onclose: unknown = null;

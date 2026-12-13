@@ -459,7 +459,7 @@ function serveRecorded() {
   mock.clearFixtures();
   mock.on({ userMessage: /<description>/ }, { content: recording.writer[0] });
   mock.on(
-    { userMessage: /You explain one OpenBot network allowlist/ },
+    { userMessage: /You explain one Principal AI network allowlist/ },
     { content: recording.reader },
   );
 }

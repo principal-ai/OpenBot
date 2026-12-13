@@ -1,8 +1,8 @@
 import {
   connectAppRefusal,
   SHOW_APP_ACCESS_TOOL,
-} from "@openbot/shared/connect-prompt";
-import type { GrantedTool } from "@openbot/toolkit/granted-tool";
+} from "@principal-ai/shared/connect-prompt";
+import type { GrantedTool } from "@principal-ai/toolkit/granted-tool";
 import { z } from "zod";
 import { currentEdition } from "../edition";
 import type { AppAccess, AppAccessState } from "./app-access";
@@ -20,7 +20,7 @@ import type { PluginStore } from "./store";
  * administrator can grant it", and did — correctly, and uselessly: the person was handed the name of
  * a role and no way to reach it, about an app the Bot could have had all along. The other ways an
  * app is out of reach already drew a card, because each of them is a refused call and the refusal
- * carries one (`@openbot/shared/connect-prompt`). An app the Bot holds nothing for is never called,
+ * carries one (`@principal-ai/shared/connect-prompt`). An app the Bot holds nothing for is never called,
  * so nothing was refused and there was nothing to draw. This is the call.
  *
  * THE ANSWER IS THE SAME MARKER A REFUSAL CARRIES, with `reason: "access"`, so the transcript draws
@@ -88,7 +88,7 @@ export function appAccessTools(options: {
          * and nothing to offer, and the model is better told plainly so it can say so.
          */
         /*
-         * An app OpenBot doesn't list may still be an MCP server with an address of its own (Figma's,
+         * An app Principal AI doesn't list may still be an MCP server with an address of its own (Figma's,
          * Fireflies'). The person can add one of those themselves, from Connections, and the model
          * is told so, so it does not answer that a server can't be used by its URL.
          */

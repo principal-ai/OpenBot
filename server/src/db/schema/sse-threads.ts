@@ -12,7 +12,7 @@ import { jsonb } from "./json";
  * Conversations kept by SSE runtime mode (`OPENBOT_RUNTIME_MODE=sse`).
  *
  * The runtime's in-memory runner holds every conversation in the server's memory, so a restart empties
- * them while OpenBot's own conversation list survives. These two tables are what the persistent runner
+ * them while Principal AI's own conversation list survives. These two tables are what the persistent runner
  * saves after each run and replays on the next start. In Intelligence mode nothing writes here:
  * Intelligence keeps the threads.
  *

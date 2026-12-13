@@ -1,5 +1,5 @@
 {
-  "name": "@openbot/supervisor",
+  "name": "@principal-ai/supervisor",
   "license": "MIT",
   "private": true,
   "type": "module",

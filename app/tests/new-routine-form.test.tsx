@@ -500,7 +500,7 @@ test("switching back to Act for you brings Starts back", async () => {
 });
 
 /**
- * A Bot's default check-in, as `GET /api/proactive/settings` sends it: no Name, no link. OpenBot
+ * A Bot's default check-in, as `GET /api/proactive/settings` sends it: no Name, no link. Principal AI
  * seeds one for a Bot (`server/src/memory/defaults.ts`).
  */
 const unnamedCheckIn = {

@@ -39,14 +39,14 @@ reachable from another's.
 
 ### Automatic project setup
 
-In OpenBot Desktop, once you sign in to CopilotKit, OpenBot connects this installation's apps.
+In OpenBot Desktop, once you sign in to CopilotKit, Principal AI connects this installation's apps.
 The CopilotKit CLI bundled with the app uses its own sign-in to create or reuse the installation's
 isolated Composio project. The app saves the project key in protected local storage and supplies it
-to the server when you start or restart OpenBot. No terminal or key copying is needed. If it fails,
+to the server when you start or restart Principal AI. No terminal or key copying is needed. If it fails,
 the Account step offers Connect apps to try again or Continue without apps, and every Start tries
-again by itself; OpenBot starts with apps unavailable until it succeeds. An installation that
+again by itself; Principal AI starts with apps unavailable until it succeeds. An installation that
 signed in with an earlier release gets its key on its next Start. A `COMPOSIO_API_KEY` you put in
-`.env` or the environment always wins over a provisioned key, and OpenBot never moves or removes
+`.env` or the environment always wins over a provisioned key, and Principal AI never moves or removes
 it. Individual apps still require their own account consent after an administrator enables them.
 See [Desktop install](../desktop-install.md#apps-through-composio) for where each part lives.
 
@@ -54,7 +54,7 @@ The source-checkout flow below requires a compatible published CopilotKit CLI.
 
 After `npx --yes copilotkit@latest login`, `bash scripts/start.sh` provisions Composio before
 starting services. This step is best-effort, like Learning setup. If it cannot complete,
-`start.sh` prints the helper's reason and starts OpenBot with apps unavailable. To prepare only
+`start.sh` prints the helper's reason and starts Principal AI with apps unavailable. To prepare only
 this connection, or to retry, run:
 
 ```sh
@@ -64,7 +64,7 @@ bun run setup:composio
 The helper persists a fresh `OPENBOT_INSTALLATION_ID` UUID in private, ignored
 `.env.openbot-installation-id` before invoking the CLI. The CLI uses your existing sign-in to
 create or reuse one isolated Composio project for that installation and writes its project key to
-`.env` as `COMPOSIO_API_KEY`. It prints only completion metadata; OpenBot reloads the saved key.
+`.env` as `COMPOSIO_API_KEY`. It prints only completion metadata; Principal AI reloads the saved key.
 Retries reuse the same UUID and project, including when a request finished remotely but the local
 process was interrupted. Concurrent setup attempts share one identity; the CLI serializes its
 environment write and an overlapping attempt may ask you to retry. If an interrupted CLI leaves
@@ -77,15 +77,15 @@ uses `DEPLOYMENT_ID`, whose packaged default can be shared by multiple clones.
 
 A supplied `COMPOSIO_API_KEY` is left intact. `OPENBOT_BROKER_PROVIDER=arcade`, or an Arcade key
 without an explicit Composio selection, also skips provisioning. Learning setup and container
-creation are independent. No parent Composio organization credential is stored in OpenBot; its
+creation are independent. No parent Composio organization credential is stored in Principal AI; its
 runtime receives only the provisioned project's key. That key is still deployment-wide: this does
-not create a separate Composio project for each OpenBot organization or person. Enabling an app
+not create a separate Composio project for each Principal AI organization or person. Enabling an app
 continues to create or reuse that project's app authorization config.
 
 The helper needs a CopilotKit CLI release that supports `integrations composio provision` and a
 CopilotKit deployment with the hosted provisioning service enabled. Missing `npx`, an older CLI,
 an expired sign-in, unavailable provisioning or a network error makes `bun run setup:composio`
-exit with a sanitized action to take, and `start.sh` then starts OpenBot with apps unavailable.
+exit with a sanitized action to take, and `start.sh` then starts Principal AI with apps unavailable.
 Sign in again and rerun `bun run setup:composio`; the saved identity is retained. Preparing `.env`
 with your own project key remains supported.
 
@@ -293,7 +293,7 @@ for.
 ### A secret the person already holds
 
 This is most of the catalogue, and it is the kind that has no consent screen in it. **Connect** on a
-key app does not leave OpenBot: it asks Composio what the app wants, draws those boxes, and the
+key app does not leave Principal AI: it asks Composio what the app wants, draws those boxes, and the
 press after that carries what was typed in them.
 
 The boxes are the app's own. Their names, labels, help text, defaults and which of them are secret
@@ -301,7 +301,7 @@ are published per app by Composio (one key for most apps, a key and a workspace 
 Shopify, two values for Firecrawl), and the names are sent back exactly as they came, because a
 name renamed on the way through is a box somebody filled in that no app ever reads. Only the words
 a person reads change: a generic label is put in plain words ("Access token" for "Bearer Token",
-"Web address" for "Base URL"), help text that names Composio says OpenBot, and above the boxes the
+"Web address" for "Base URL"), help text that names Composio says Principal AI, and above the boxes the
 form says where the key comes from, with a link to the app's own page for it where one is known. A
 field Composio marks as not user-visible is not drawn. A field of any type other than text, or one
 with no name at all, is a refusal rather than a box drawn blind: somebody typing a path into a box
@@ -540,7 +540,7 @@ the deployment's account.
 
 At `/connections`, a brokered app appears beside the OAuth connectors once an
 administrator has enabled it. Open it and press **Connect**. On a consent app — and on one whose
-OAuth client registers itself, which is the same trip from here — that leaves OpenBot for Composio's
+OAuth client registers itself, which is the same trip from here — that leaves Principal AI for Composio's
 consent screen and returns to the same page, or, for an administrator who started from the app's own
 page under `/admin/plugins`, back to that page, because leaving a page mid-task and being returned
 to a different one is the round trip this exists to remove. On an app whose secret the person
@@ -553,11 +553,11 @@ page and never which site: an address taken from a body or a query would be an o
 consent screen in front of it, which is the same reason this deployment's own OAuth flow narrows its
 `returnTo` to a name. The third page is for OpenBot Desktop, whose window opens the consent screen in
 the person's browser: it comes back to `/desktop-return`, which records the account and brings the
-Desktop window forward, rather than leaving OpenBot open in a browser tab. A deployment with no app
+Desktop window forward, rather than leaving Principal AI open in a browser tab. A deployment with no app
 URL configured has no absolute address to hand over (the consent screen is on Composio's origin,
 so a relative one resolves against theirs), and **Connect** refuses there rather than minting a
 link that would strand somebody on Composio's page having just granted access to their mailbox. The
-person is told to ask an administrator to set OpenBot's address, and the server log names
+person is told to ask an administrator to set Principal AI's address, and the server log names
 `OPENBOT_APP_URL`.
 
 **The link is yours alone.** It is minted for the session's own id and can be asked for on nobody

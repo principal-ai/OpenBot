@@ -7,7 +7,7 @@ import {
   test,
 } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import type { UserPreferences } from "@openbot/shared/user-preferences";
+import type { UserPreferences } from "@principal-ai/shared/user-preferences";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { TeamFeaturesDialog } from "@/components/edition/team-features-dialog";
@@ -62,7 +62,7 @@ afterAll(async () => {
   await GlobalRegistrator.unregister();
 });
 
-const banner = { name: "Self-host OpenBot" } as const;
+const banner = { name: "Self-host Principal AI" } as const;
 
 function setup({
   enabled = true,
@@ -107,17 +107,17 @@ function setup({
   return { client, view };
 }
 
-test("offers self-hosting, and Book a call opens the OpenBot for Business dialog in the app", async () => {
+test("offers self-hosting, and Book a call opens the Principal AI for Business dialog in the app", async () => {
   const { view } = setup();
   expect(
-    view.getByText("Self-host OpenBot for your organization."),
+    view.getByText("Self-host Principal AI for your organization."),
   ).toBeTruthy();
   expect(view.queryByRole("link", { name: "Book a call" })).toBeNull();
 
   fireEvent.click(view.getByRole("button", { name: "Book a call" }));
 
   const dialog = await view.findByRole("dialog", {
-    name: "OpenBot for Business",
+    name: "Principal AI for Business",
   });
   expect(dialog.querySelector('iframe[title="Booking calendar"]')).toBeTruthy();
 });

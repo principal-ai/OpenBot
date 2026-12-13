@@ -55,7 +55,7 @@ function containerEnv(env: Env): Record<string, string> {
 }
 
 export class OpenBot extends Container<Env> {
-  // The OpenBot server listens on 3001. The browser port (4100) is off and never exposed.
+  // The Principal AI server listens on 3001. The browser port (4100) is off and never exposed.
   defaultPort = 3001;
   // The container sleeps after this long with no requests. Open connections may or may not count as
   // activity: that is one of the things this deployment exists to find out.
@@ -92,7 +92,7 @@ async function wake(container: DurableObjectStub<OpenBot>, env: Env) {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    // One container for everyone. The OpenBot server does its own sign-in.
+    // One container for everyone. The Principal AI server does its own sign-in.
     const container = getContainer(env.OPENBOT, "primary");
     // Admin only (needs the x-admin-token header): stop the container so the next request starts a fresh one with current settings.
     if (

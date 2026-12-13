@@ -1,6 +1,6 @@
 /**
  * The model local Intelligence's Learning agent thinks with when the person signed in to a Claude or
- * ChatGPT plan rather than giving OpenBot an API key.
+ * ChatGPT plan rather than giving Principal AI an API key.
  *
  * A plan has no key to hand over. The Bots answer on it through the plan's own harness, which holds
  * the sign-in and renews it (`agents/plan-model.ts`), and Learning is answered the same way: this is
@@ -57,7 +57,7 @@ export function learningModelEndpointFor(
 
 /**
  * What became of one call to the endpoint. Intelligence keeps only a code for a failed run, never the
- * agent's own error, so this is how Settings can tell a Learning agent that never reached OpenBot from
+ * agent's own error, so this is how Settings can tell a Learning agent that never reached Principal AI from
  * a plan that needs signing in again.
  */
 export type LearningModelCallOutcome =
@@ -250,14 +250,18 @@ function failureOf(
   record: (outcome: LearningModelCallOutcome) => void,
 ): Response {
   const signIn =
-    error instanceof Error && error.name === "OpenBotModelAuthenticationError";
+    error instanceof Error &&
+    error.name === "PrincipalAIModelAuthenticationError";
   record(signIn ? "sign-in" : "unanswered");
   if (signIn)
     return refused(
       401,
-      "The model plan OpenBot is signed in to needs signing in again.",
+      "The model plan Principal AI is signed in to needs signing in again.",
     );
-  return refused(502, "The model plan OpenBot is signed in to didn't answer.");
+  return refused(
+    502,
+    "The model plan Principal AI is signed in to didn't answer.",
+  );
 }
 
 type Completion = {
@@ -293,7 +297,10 @@ export function createLearningModelHandler(
     const offered = incoming.headers.get("authorization") ?? "";
     if (!sameToken(offered, `Bearer ${endpoint.token}`)) {
       record("refused");
-      return refused(401, "This endpoint answers OpenBot's Learning only.");
+      return refused(
+        401,
+        "This endpoint answers Principal AI's Learning only.",
+      );
     }
 
     let body: ChatRequest;

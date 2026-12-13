@@ -1,7 +1,7 @@
-# Lint for OpenBot's API spec. Run with `bun run api:lint`; CI runs the same command.
+# Lint for Principal AI's API spec. Run with `bun run api:lint`; CI runs the same command.
 #
 # Redocly's recommended rules, every warning raised to an error so a pull request cannot add one, plus
-# OpenBot's own conventions (api/redocly/rules.mjs), which are CopilotKit Intelligence's v2 conventions
+# Principal AI's own conventions (api/redocly/rules.mjs), which are CopilotKit Intelligence's v2 conventions
 # so the two read as one API.
 apis:
   openbot:
@@ -14,7 +14,7 @@ extends:
   - recommended-strict
 
 rules:
-  # OpenBot's conventions. See api/redocly/rules.mjs for what each one checks and why.
+  # Principal AI's conventions. See api/redocly/rules.mjs for what each one checks and why.
   openbot/openapi-3-1: error
   openbot/organization-scoped: error
   openbot/no-intelligence-collision: error

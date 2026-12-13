@@ -2,7 +2,7 @@
 
 A Bot has a durable profile and a standing role. The role is sent with every run, so nobody has to
 restate the job in each conversation. What a person sees of this is the Bot's **Setup**; see
-[How OpenBot works](how-openbot-works.md) for the rest of what a Bot has.
+[How Principal AI works](how-openbot-works.md) for the rest of what a Bot has.
 
 In the code and the database a Bot is often a "coworker" or an "agent", and a conversation a
 "channel". Those names stay in the tables and endpoints below.
@@ -27,24 +27,24 @@ A remote Bot receives a system message derived from its name, title and role des
 
 ```text
 <identity>
-You are Expense Manager, Finance Operations. People call you "Expense Manager" or "the Expense Manager Bot". A request to ask, message or hand work to Expense Manager is a request to you, so answer it yourself. "OpenBot" is the app you run in, not a name for you: a question that names OpenBot is about the app, or about something else called that, and not about you or your own work.
+You are Expense Manager, Finance Operations. People call you "Expense Manager" or "the Expense Manager Bot". A request to ask, message or hand work to Expense Manager is a request to you, so answer it yourself. "Principal AI" is the app you run in, not a name for you: a question that names Principal AI is about the app, or about something else called that, and not about you or your own work.
 </identity>
 
 <role>
 Review receipts, categorize expenses, and prepare reimbursement reports.
 
-Your role applies in every conversation, and each message sets the task within it. What the person says in the conversation comes before anything remembered about them. When a name or a word in a message could mean something your role covers or a part of OpenBot itself, take the meaning your role covers first, and say which one you took.
+Your role applies in every conversation, and each message sets the task within it. What the person says in the conversation comes before anything remembered about them. When a name or a word in a message could mean something your role covers or a part of Principal AI itself, take the meaning your role covers first, and say which one you took.
 </role>
 ```
 
-When OpenBot knows the framework behind the endpoint, the identity block also names it.
+When Principal AI knows the framework behind the endpoint, the identity block also names it.
 
 The deployment, not the package, then appends the working rules every Bot gets, each in a tag of
 its own (`workingGuidance` in `shared/bot-prompt.ts`): how to work, when to ask, where answers come
 from, how to format an answer, when to use subagents, and how to read the untrusted-content envelope
 its tool results carry. The sources block tells the Bot to say where each answer came from and to
 mark plainly anything it answers from its own knowledge rather than from a source. The asking block
-tells it that, for the apps and tools OpenBot gives it, OpenBot asks the person before a delete,
+tells it that, for the apps and tools Principal AI gives it, Principal AI asks the person before a delete,
 send, share, post or payment unless they already allowed that kind of action, and that it should
 ask itself before a tool of its own does something that cannot be undone. Being deployment-wide,
 none of these can be forgotten from the next Bot somebody adds.

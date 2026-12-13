@@ -1,7 +1,7 @@
 import type {
   LearningSharingMode,
   PersonalLearningSharing,
-} from "@openbot/shared/learning";
+} from "@principal-ai/shared/learning";
 import {
   IconCheck,
   IconChevronRight,
@@ -56,7 +56,7 @@ export const SHARING_CHOICES: {
     mode: "open",
     icon: IconUsersGroup,
     title: "Everyone's Bots",
-    description: "Every Bot on OpenBot draws on all of your skills.",
+    description: "Every Bot on Principal AI draws on all of your skills.",
   },
   {
     mode: "choose",
@@ -104,8 +104,8 @@ function emptySentence(
 /** What the Your Skills section says about who draws on them, in the mode chosen. */
 const SKILLS_DESCRIPTION: Record<LearningSharingMode, string> = {
   closed: "Only the Bots you use draw on these skills.",
-  open: "Every Bot on OpenBot draws on these skills.",
-  choose: "Open a skill to let every Bot on OpenBot use it.",
+  open: "Every Bot on Principal AI draws on these skills.",
+  choose: "Open a skill to let every Bot on Principal AI use it.",
 };
 
 /** How a skill was made, beside its title on the Skills page's one list. */

@@ -5,7 +5,7 @@ import type { AuditEventInput } from "../src/audit";
 import { DEV_ACTOR } from "../src/auth/dev-actor";
 import type { AuthenticatedActor } from "../src/auth/guards";
 import { AuthorityUnavailable } from "../src/auth/organization";
-import type { OpenBotRole } from "../src/auth/roles";
+import type { PrincipalAIRole } from "../src/auth/roles";
 import {
   createRecorderResolver,
   createRequireRecorder,
@@ -21,9 +21,9 @@ const TOKEN = `obr_${"a".repeat(43)}`;
 const SECOND_TOKEN = `obr_${"b".repeat(43)}`;
 const STRANGER_TOKEN = `obr_${"c".repeat(43)}`;
 const SIGNED_OUT_SENTENCE =
-  "This browser is no longer connected to OpenBot. Connect it again.";
+  "This browser is no longer connected to Principal AI. Connect it again.";
 const ORGANIZATION_SENTENCE =
-  "Your organization sign-in ended. Connect this browser to OpenBot again.";
+  "Your organization sign-in ended. Connect this browser to Principal AI again.";
 
 type Refusal = Parameters<RecorderRefusalSink>[0];
 type UserRow = {
@@ -416,7 +416,7 @@ describe("organization mode", () => {
   }
 
   const signedIn =
-    (role: OpenBotRole = "user") =>
+    (role: PrincipalAIRole = "user") =>
     async () => ({
       id: owner.id,
       email: owner.email,

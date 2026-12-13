@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { appKey } from "@openbot/shared/audit-filters";
+import { appKey } from "@principal-ai/shared/audit-filters";
 import { sql } from "drizzle-orm";
 import { createApp } from "../src/app";
 import { appKeySql } from "../src/audit-filters";

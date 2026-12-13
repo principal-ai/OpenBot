@@ -12,7 +12,10 @@ import {
   McpServer,
   WebStandardStreamableHTTPServerTransport,
 } from "@modelcontextprotocol/server";
-import { createTurnRunner, type RunnerLike } from "@openbot/toolkit/run-turn";
+import {
+  createTurnRunner,
+  type RunnerLike,
+} from "@principal-ai/toolkit/run-turn";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Observable } from "rxjs";
 import { z } from "zod";

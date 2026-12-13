@@ -3,8 +3,8 @@ import type { Message } from "@ag-ui/core";
 import {
   DECLINED_BY_PERSON,
   HANDLED_BY_PERSON,
-} from "@openbot/shared/approval-outcomes";
-import { withFinishedAt } from "@openbot/shared/computer-control";
+} from "@principal-ai/shared/approval-outcomes";
+import { withFinishedAt } from "@principal-ai/shared/computer-control";
 import type { ApprovalInboxData } from "../src/lib/approvals";
 import {
   activityFor,

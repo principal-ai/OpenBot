@@ -1,5 +1,5 @@
-import type { LauncherState } from "@openbot/shared/openbot-browser";
-import type { RecordingRow } from "@openbot/shared/recorder-api";
+import type { LauncherState } from "@principal-ai/shared/openbot-browser";
+import type { RecordingRow } from "@principal-ai/shared/recorder-api";
 import { IconVideo } from "@tabler/icons-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import React, { type ReactNode } from "react";

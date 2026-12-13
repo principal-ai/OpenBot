@@ -1,7 +1,7 @@
 import {
   RECORDER_DISCLOSURE_TITLE,
   recorderDisclosureFor,
-} from "@openbot/shared/recorder-disclosure";
+} from "@principal-ai/shared/recorder-disclosure";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { PageSection } from "@/components/layout/page-shell";
@@ -16,7 +16,7 @@ import { COMPUTER_SECTION } from "@/lib/settings/computer-sections";
  * says the same, from the same sentences); then this browser's Recorder, then every browser connected as you, the row
  * of this browser's own copy marked.
  *
- * Where a recording goes is said for the edition: an organization's OpenBot in the team edition, the person's own
+ * Where a recording goes is said for the edition: an organization's Principal AI in the team edition, the person's own
  * Learning space in the personal one, which has no organization.
  */
 export function BrowserSections() {
