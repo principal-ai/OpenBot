@@ -8,7 +8,8 @@
  * token guard, the Bot list, the limits and the audit trail all apply as they do for any caller, and
  * nothing about a token can be widened here.
  *
- * The trails search tools are passed through from the trails server, so one address gives both.
+ * The dictionary tools are passed through from the trails server, which keeps them for our own
+ * servers. Its reading tools are public: a person adds that server beside this one.
  */
 import { z } from "zod";
 import { createBotChat } from "./bot-chat";
@@ -120,7 +121,7 @@ export function createMcpHandler(deps: McpHandlerDeps) {
         return toolText(
           error instanceof Error
             ? error.message
-            : "The trails could not be read.",
+            : "The dictionary could not be reached.",
           true,
         );
       }
@@ -139,7 +140,7 @@ export function createMcpHandler(deps: McpHandlerDeps) {
           capabilities: { tools: {} },
           serverInfo: SERVER,
           instructions:
-            "Talk to the person's Principal AI Bots, set their routines, and ask them to create a Bot or add a server. Anything that creates something waits for the person's approval in Principal AI. Trail tools search and read code trails.",
+            "Talk to the person's Principal AI Bots, set their routines, and ask them to create a Bot or add a server. Anything that creates something waits for the person's approval in Principal AI. Dictionary tools say what a term of the trade means and propose new ones. To search and read code trails, add the public Principal AI connector as well.",
         });
       }
       case "ping":

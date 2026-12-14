@@ -3642,6 +3642,7 @@ const app = createApp(
       },
       mcp: {
         trailsUrl: process.env.TRAILS_MCP_URL?.trim() || undefined,
+        trailsToken: process.env.TRAILS_INGEST_TOKEN?.trim() || undefined,
         publicUrl: config.publicUrl ?? undefined,
         oauth: oauthStore,
         ...(reviewAccount

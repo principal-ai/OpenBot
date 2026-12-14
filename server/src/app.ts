@@ -493,6 +493,8 @@ export function createApp(
       /** The hosted Bot chat MCP at `/mcp`. `trailsUrl` is the trails server whose tools it passes through. */
       mcp?: {
         trailsUrl?: string;
+        /** This deployment's key for the trails server, which offers the dictionary only to it. */
+        trailsToken?: string;
         /** This deployment's public address. With it, apps can sign in to `/mcp` with OAuth. */
         publicUrl?: string;
         oauth?: OAuthStore;
@@ -1940,7 +1942,15 @@ export function createApp(
         appUrl: publicUrl,
         dispatch: (request) => app.fetch(request),
         verify: async (token) => Boolean(await tokens.store.resolve(token)),
-        trails: trailsUrl ? createTrailsProxy({ url: trailsUrl }) : undefined,
+        // The trails server's reading tools are public, and a person adds that server itself.
+        // What it keeps for us is the dictionary, so that is all that is passed through.
+        trails: trailsUrl
+          ? createTrailsProxy({
+              url: trailsUrl,
+              token: coworker.delivery.mcp?.trailsToken,
+              only: ["define_term", "list_terms", "propose_term"],
+            })
+          : undefined,
       });
       app.all("/mcp", (context) => mcp(context.req.raw));
     }

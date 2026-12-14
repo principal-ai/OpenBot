@@ -311,3 +311,30 @@ test("a proposal says which page the person answers it on", async () => {
   const text = JSON.stringify(answer.result);
   expect(text).toContain("https://openbot.test/settings/api-tokens");
 });
+
+test("a proxy told which tools to pass through offers only those, and sends the deployment's key", async () => {
+  const sent: (string | null)[] = [];
+  const proxy = createTrailsProxy({
+    url: "https://trails.test/mcp",
+    token: "the-ingest-token",
+    only: ["define_term"],
+    fetch: async (_url, init) => {
+      sent.push(new Headers(init?.headers).get("authorization"));
+      return Response.json({
+        jsonrpc: "2.0",
+        id: 1,
+        result: {
+          tools: [
+            { name: "search_trails", inputSchema: { type: "object" } },
+            { name: "define_term", inputSchema: { type: "object" } },
+          ],
+        },
+      });
+    },
+  });
+  expect((await proxy.tools()).map((tool) => tool.name)).toEqual([
+    "define_term",
+  ]);
+  expect(await proxy.owns("search_trails")).toBe(false);
+  expect(sent).toEqual(["Bearer the-ingest-token"]);
+});

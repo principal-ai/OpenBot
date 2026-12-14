@@ -1,11 +1,14 @@
 /**
- * The trails search tools, passed through from the trails MCP server.
+ * Tools passed through from the trails MCP server.
  *
  * The trails server is the only place those tools and their descriptions are defined. This asks it
- * for its list and forwards calls to it unchanged, so a new trail tool shows up here without a
- * change. Its address comes from the deployment's own setting, never from a request, so a caller
- * cannot make this fetch anything else. Trails are public and the server needs no credential, so
- * none is sent: a token's own authority is not handed to it.
+ * for its list and forwards calls to it unchanged. Its address comes from the deployment's own
+ * setting, never from a request, so a caller cannot make this fetch anything else.
+ *
+ * `only` names the tools passed through. The trails server is public and offers its reading tools
+ * to anyone, so a person adds it beside this one: here only what it keeps for our own servers is
+ * passed on, which is the dictionary. `token` is the deployment's own key for that server, the
+ * one that marks a request as ours. A caller's token is never handed to it.
  *
  * A server that is down costs only its tools. The list falls back to the last good answer, then to
  * nothing, and Principal AI's own tools carry on.
@@ -49,6 +52,10 @@ async function resultOf(response: Response): Promise<Record<string, unknown>> {
 
 export function createTrailsProxy(options: {
   url: string;
+  /** The deployment's key for the trails server. Left out, only what the server offers anyone is seen. */
+  token?: string;
+  /** The tools to pass through. Left out, all of them. */
+  only?: readonly string[];
   fetch?: Fetch;
   now?: () => number;
 }) {
@@ -63,6 +70,9 @@ export function createTrailsProxy(options: {
         headers: {
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
+          ...(options.token
+            ? { authorization: `Bearer ${options.token}` }
+            : {}),
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -79,7 +89,10 @@ export function createTrailsProxy(options: {
           tools?: ProxiedTool[];
         };
         const tools = (listed.tools ?? []).filter(
-          (tool) => typeof tool.name === "string" && tool.inputSchema,
+          (tool) =>
+            typeof tool.name === "string" &&
+            tool.inputSchema &&
+            (!options.only || options.only.includes(tool.name)),
         );
         cached = { tools, until: now() + LIST_TTL_MS };
       } catch {
