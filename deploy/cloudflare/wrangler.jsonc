@@ -26,7 +26,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OpenBot"] }],
   "vars": {
     "OPENBOT_RUNTIME_MODE": "sse",
-    "INITIAL_ADMIN_EMAILS": "squall.leonhart.51993@gmail.com",
+    "INITIAL_ADMIN_EMAILS": "squall.leonhart.51993@gmail.com,mikefflannery@gmail.com,jflanneryallen@gmail.com",
     "GOOGLE_OAUTH_CLIENT_ID": "760058282700-6bejgfiqgrh7uqvga0sn6dukco3965uf.apps.googleusercontent.com",
     "GITHUB_APP_CLIENT_ID": "Iv23likJfCmVEmxq7VLp",
     "OPENBOT_SSE_RETENTION_DAYS": "365",
