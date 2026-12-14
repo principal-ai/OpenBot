@@ -1,0 +1,136 @@
+{
+  "repo": "earendil-works/pi",
+  "pr": 12574,
+  "prTitle": "fix(ai): retry Bedrock \"Too many tokens\" throttling",
+  "title": "Bedrock token throttling is retried like request throttling",
+  "description": "Bedrock ThrottlingException is prefixed \"Throttling error:\" and the retry classifier now matches that prefix, so \"Too many tokens\" errors retry.",
+  "components": [
+    {
+      "symbol": "stream",
+      "file": "packages/ai/src/api/bedrock-converse-stream.ts",
+      "purpose": "Runs the Bedrock Converse stream and turns any thrown error into an error AssistantMessage."
+    },
+    {
+      "symbol": "formatBedrockError",
+      "file": "packages/ai/src/api/bedrock-converse-stream.ts",
+      "purpose": "Builds the user-facing error text, prefixing the SDK exception with a readable label."
+    },
+    {
+      "symbol": "BEDROCK_ERROR_PREFIXES",
+      "file": "packages/ai/src/api/bedrock-converse-stream.ts",
+      "purpose": "Maps exception names such as ThrottlingException to the \"Throttling error\" prefix."
+    },
+    {
+      "symbol": "retryAssistantCall",
+      "file": "packages/ai/src/utils/retry.ts",
+      "purpose": "Re-runs an assistant call with backoff while the failure looks transient."
+    },
+    {
+      "symbol": "isRetryableAssistantError",
+      "file": "packages/ai/src/utils/retry.ts",
+      "purpose": "Decides whether a failed assistant message is a transient provider error."
+    },
+    {
+      "symbol": "RETRYABLE_PROVIDER_ERROR_PATTERN",
+      "file": "packages/ai/src/utils/retry.ts",
+      "purpose": "Holds the regex of transient error wordings, now including the anchored \"throttling error:\" prefix."
+    }
+  ],
+  "seconds": 205,
+  "turns": 9,
+  "steps": [
+    {
+      "kind": "pr",
+      "title": "Reading the pull request",
+      "detail": "fix(ai): retry Bedrock \"Too many tokens\" throttling",
+      "files": []
+    },
+    {
+      "kind": "fetch",
+      "title": "Getting the code as it was merged",
+      "detail": "",
+      "files": []
+    },
+    {
+      "kind": "diff",
+      "title": "Reading the change",
+      "detail": "2 files changed",
+      "files": [
+        "packages/ai/src/utils/retry.ts",
+        "packages/ai/test/retry.test.ts"
+      ]
+    },
+    {
+      "kind": "read",
+      "title": "Reading retry.ts",
+      "detail": "packages/ai/src/utils/retry.ts",
+      "files": ["packages/ai/src/utils/retry.ts"]
+    },
+    {
+      "kind": "search",
+      "title": "Searching for formatBedrockError, isRetryableProviderError and 1 more",
+      "detail": "Found in 9 files",
+      "files": [
+        "packages/mcp/src/transports/streamable-http.ts",
+        "packages/durable/src/harness/generation.ts",
+        "packages/durable/src/harness/compaction.ts",
+        "packages/ai/src/utils/provider-retry.ts",
+        "packages/ai/src/utils/overflow.ts",
+        "packages/ai/src/utils/retry.ts",
+        "packages/ai/src/api/openai-codex-responses.ts",
+        "packages/durable/docs/spec.md",
+        "packages/ai/src/api/bedrock-converse-stream.ts"
+      ]
+    },
+    {
+      "kind": "read",
+      "title": "Reading retry.ts",
+      "detail": "packages/ai/src/utils/retry.ts",
+      "files": ["packages/ai/src/utils/retry.ts"]
+    },
+    {
+      "kind": "search",
+      "title": "Searching for formatBedrockError",
+      "detail": "in bedrock-converse-stream.ts",
+      "files": ["packages/ai/src/api/bedrock-converse-stream.ts"]
+    },
+    {
+      "kind": "read",
+      "title": "Reading bedrock-converse-stream.ts",
+      "detail": "packages/ai/src/api/bedrock-converse-stream.ts",
+      "files": ["packages/ai/src/api/bedrock-converse-stream.ts"]
+    },
+    {
+      "kind": "search",
+      "title": "Searching for BEDROCK_ERROR_PREFIXES, Throttling",
+      "detail": "in bedrock-converse-stream.ts",
+      "files": ["packages/ai/src/api/bedrock-converse-stream.ts"]
+    },
+    {
+      "kind": "search",
+      "title": "Searching for isRetryableAssistantError, retryAssistantCall",
+      "detail": "Found in 3 files",
+      "files": [
+        "packages/coding-agent/src/core/agent-session.ts",
+        "packages/coding-agent/src/core/compaction/compaction.ts",
+        "packages/coding-agent/src/modes/interactive/interactive-mode.ts"
+      ]
+    },
+    {
+      "kind": "write",
+      "title": "Writing the trail",
+      "detail": "",
+      "files": [
+        "packages/ai/src/api/bedrock-converse-stream.ts",
+        "packages/ai/src/utils/retry.ts"
+      ]
+    },
+    {
+      "kind": "check",
+      "title": "Checking the trail against the code",
+      "ok": true,
+      "files": [],
+      "detail": "Every function and line was found."
+    }
+  ]
+}
