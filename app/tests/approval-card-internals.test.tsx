@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { WaitingForYou } from "@/components/approvals/waiting";
 import { BotNeedsYou } from "@/components/needs-you/board";
 import { settleReactWork } from "./settle-react-work";
+import { readText } from "./read-text";
 
 /*
  * FOUND IN THE 1.0 RC1 MAC PASS: a pending click's "Needs you" card read "Click / en.wikipedia.org"
@@ -123,7 +124,7 @@ test("on the Needs you board, a click names the link and shows no raw JSON", asy
   expect(view.getByText("Text")).toBeTruthy();
   expect(view.getByText("monty python")).toBeTruthy();
   expect(view.getAllByText("en.wikipedia.org").length).toBeGreaterThan(0);
-  expectNoInternals(view.container.textContent ?? "");
+  expectNoInternals(readText(view.container));
 });
 
 test("on the Bot's page, a click says what the Bot wants to do and shows no raw JSON", async () => {
@@ -135,5 +136,5 @@ test("on the Bot's page, a click says what the Bot wants to do and shows no raw 
     ),
   ).toBeTruthy();
   expect(view.getByText("monty python")).toBeTruthy();
-  expectNoInternals(view.container.textContent ?? "");
+  expectNoInternals(readText(view.container));
 });

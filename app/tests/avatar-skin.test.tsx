@@ -18,8 +18,9 @@ import { SKINS } from "@/skins/registry";
 import { settleReactWork } from "./settle-react-work";
 
 /*
- * Bots appear as their orb where the active skin asks for it (`botLook: "orb"`). Principal AI's own look
- * does; a skin that has not opted in keeps the faces it was designed with.
+ * Bots appear as their file-city face where the active skin asks for it (`botLook: "orb"`, named
+ * for the orb that face replaced). Principal AI's own look does; a skin that has not opted in keeps
+ * the generated avatars it was designed with.
  */
 
 beforeAll(() => GlobalRegistrator.register());
@@ -55,16 +56,15 @@ const avatars = {
 };
 
 describe.each(Object.entries(avatars))("%s", (_, Avatar) => {
-  test("is an orb where Bots are orbs", () => {
+  test("is the Bot's file-city face where the skin asks for it", () => {
     const view = renderAs("orb", <Avatar />);
-    expect(view.container.querySelector("[data-variant]")).not.toBeNull();
-    expect(view.container.querySelector("svg")).toBeNull();
+    expect(view.container.querySelector("[data-face=bot]")).not.toBeNull();
   });
 
-  test("is a face where they are not", () => {
+  test("is a generated avatar where it does not", () => {
     const view = renderAs("face", <Avatar />);
     expect(view.container.querySelector("svg")).not.toBeNull();
-    expect(view.container.querySelector("[data-variant]")).toBeNull();
+    expect(view.container.querySelector("[data-face]")).toBeNull();
   });
 });
 
@@ -75,7 +75,7 @@ test("Principal AI's own look opts in to orbs and the skins do not", () => {
   }
 });
 
-test("a group shows two orbs", () => {
+test("a group shows two faces", () => {
   const view = renderAs(
     "orb",
     <ChannelAvatar
@@ -83,14 +83,15 @@ test("a group shows two orbs", () => {
       size={32}
     />,
   );
-  expect(view.container.querySelectorAll("[data-variant]")).toHaveLength(2);
+  expect(view.container.querySelectorAll("[data-face]")).toHaveLength(2);
 });
 
-test("a conversation's orb is drawn from the Bot's seed, as its own avatar is", () => {
+test("a conversation's face is drawn from the Bot's seed, as its own avatar is", () => {
+  // The drawing itself, less the ids React gives each copy's clip path.
   const color = (view: ReturnType<typeof render>) =>
     view.container
-      .querySelector<HTMLElement>("[data-variant]")
-      ?.style.getPropertyValue("--c1");
+      .querySelector<HTMLElement>("[data-face]")
+      ?.innerHTML.replace(/fcba-[^"')]+/g, "");
   const own = color(
     renderAs("orb", <AbstractAvatar name="Copy" seed="knowledge" size={32} />),
   );
@@ -105,7 +106,7 @@ test("a conversation's orb is drawn from the Bot's seed, as its own avatar is", 
   expect(inSidebar).toBe(own);
 });
 
-test("a busy conversation keeps its working badge as an orb", () => {
+test("a busy conversation keeps its working badge on a face", () => {
   const view = renderAs(
     "orb",
     <ChannelAvatar participantIds={["knowledge"]} size={32} typing />,

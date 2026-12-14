@@ -1,6 +1,6 @@
 import Avatar from "boring-avatars";
 import { useBotLook } from "@/components/agents/bot-look";
-import { BotOrb } from "@/components/agents/bot-orb";
+import { BotFace } from "@/components/agents/bot-face";
 
 /** A Bot's avatar: its orb, or its face in a skin that has not opted in to orbs. */
 export function AbstractAvatar({
@@ -13,7 +13,7 @@ export function AbstractAvatar({
   size?: number;
 }) {
   if (useBotLook() === "orb") {
-    return <BotOrb name={name} seed={seed} size={size} />;
+    return <BotFace name={name} seed={seed} size={size} />;
   }
 
   return (

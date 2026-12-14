@@ -18,7 +18,7 @@ import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { CustomAgentCta } from "@/components/agents/custom-agent-cta";
 import { HarnessMark } from "@/components/agents/harness-mark";
-import AgentOrb from "@/components/agents/orb/agent-orb";
+import { Face } from "@/components/agents/bot-face";
 import { BusinessComputerLink } from "@/components/edition/team-features-dialog";
 import { PluginLogo } from "@/components/plugins/plugin-logo";
 import { RoutinesAppHint } from "@/components/routines/routines-app-hint";
@@ -418,9 +418,9 @@ function NewBotFlow({ onCreated }: { onCreated: (agentId: string) => void }) {
           {/* Shares its layout id with the orb on the created view, so it travels there. */}
           <div className="flex items-center gap-3">
             <motion.div className="w-fit" layoutId={ORB_LAYOUT_ID}>
-              <AgentOrb
-                size="40px"
-                state={busy ? "thinking" : named ? "listening" : "idle"}
+              <Face
+                size={40}
+                state={busy ? "working" : named ? "listening" : "idle"}
               />
             </motion.div>
             <SheetTitle className="text-2xl font-semibold tracking-tight">
@@ -585,7 +585,7 @@ function CreatedView({ name }: { name: string }) {
           layoutId={ORB_LAYOUT_ID}
           transition={{ type: "spring", bounce: 0.25, duration: 0.7 }}
         >
-          <AgentOrb size="88px" state="done" />
+          <Face size={88} state="done" />
         </motion.div>
         <motion.span
           animate={{ opacity: 1, scale: 1 }}

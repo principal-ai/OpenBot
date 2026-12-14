@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { NewBotSheet } from "@/components/agents/new-bot-sheet";
-import AgentOrb from "@/components/agents/orb/agent-orb";
+import { Face } from "@/components/agents/bot-face";
 import { ChannelAvatar } from "@/components/channels/avatar";
 import {
   canSend,
@@ -343,7 +343,7 @@ function NewConversation({ composition }: { composition: string }) {
                   setCreatingBot(true);
                 }}
               >
-                <AgentOrb size="24px" state="idle" />
+                <Face size={24} />
                 <span className="font-medium">New Bot</span>
                 <span className="text-muted-foreground">Create a new Bot</span>
               </button>

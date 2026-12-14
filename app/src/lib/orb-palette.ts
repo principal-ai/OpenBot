@@ -1,4 +1,4 @@
-/** The colors `AgentOrb` draws with: a ground and four mesh stops. */
+/** A Bot's colours: a ground and four stops. Its face is drawn in `c2`. */
 export type OrbColors = {
   bg: string;
   c1: string;

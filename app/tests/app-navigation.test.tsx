@@ -313,7 +313,7 @@ test("in the personal edition the menu opens Admin, and Principal AI for Busines
   });
   // As wide as the links beside it, and marked with Principal AI's own logo.
   expect(entry.className).toContain("w-full");
-  expect(entry.querySelector("svg image")).toBeTruthy();
+  expect(entry.querySelector("svg svg")).toBeTruthy();
   await user.click(entry);
   const dialog = await view.findByRole("dialog");
   expect(

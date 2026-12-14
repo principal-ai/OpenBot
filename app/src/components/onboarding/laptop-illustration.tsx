@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
-import AgentOrb from "@/components/agents/orb/agent-orb";
+import { PrincipalAILogo } from "@/components/edition/openbot-logo";
 import { BrandName } from "@/components/edition/brand-name";
 import { appConfig } from "@/lib/generated/application-config";
 
@@ -32,7 +32,7 @@ export function LaptopIllustration() {
             initial={reduceMotion ? false : { opacity: 0, filter: "blur(8px)" }}
             transition={{ delay: 1, duration: 0.6 }}
           >
-            <AgentOrb size="44px" />
+            <PrincipalAILogo size={44} />
             <span className="text-xs font-semibold tracking-tight">
               <BrandName>{appConfig.brand.productName}</BrandName>
             </span>

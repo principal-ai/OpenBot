@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { type CSSProperties, useId, useState } from "react";
-import { ORB_GLOW_REACH } from "@/components/agents/orb/agent-orb";
-import { DemoOrb } from "@/components/onboarding/demo-orb";
+import { useId, useState } from "react";
+import { Face } from "@/components/agents/bot-face";
 import { useSaveProfileName } from "@/components/settings/profile";
 import { Input } from "@/components/ui/input";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
@@ -16,7 +15,7 @@ import type { OnboardingStep } from "./onboarding-wizard";
  * beside Continue everywhere else, and Enter in the field submits as it would in any form.
  *
  * THREE STATES ON THE WAY OUT. Get started; Saving… while the name and then the completion are
- * saved; then, while the orb plays its finish (`finished`), All set, green with a check, which is
+ * saved; then, while the face plays its finish (`finished`), All set, green with a check, which is
  * what has happened. Nothing can be submitted twice: the field is disabled from the first press,
  * and a press during the finish does nothing. A save or a completion that fails is said under the
  * field, and the button reads Get started again.
@@ -27,7 +26,7 @@ export function useNameStep({
 }: {
   /** Saves completion and plays the finish. Resolves when the app is about to open. */
   finish: () => Promise<void>;
-  /** The orb is playing its finish. */
+  /** The face is playing its finish. */
   finished: boolean;
 }): OnboardingStep {
   const formId = useId();
@@ -78,7 +77,7 @@ export function useNameStep({
         <p>You can change your name later in Settings.</p>
       </StepIntro>
     ),
-    demo: () => <NameOrb finished={finished} size={128} />,
+    demo: () => <NameFace finished={finished} size={128} />,
     demoFirst: true,
     primaryForm: formId,
     primaryLabel: finished
@@ -91,20 +90,17 @@ export function useNameStep({
   };
 }
 
-/** How long the orb holds its done state before the app opens. */
+/** How long the face holds its done state before the app opens. */
 export const FINISH_MS = 1_200;
 
 /**
- * Principal AI's orb, listening while somebody types their name. `finished` settles it into done, which
- * is how onboarding ends.
+ * Principal AI's face, listening while somebody types their name. `finished` settles it into done,
+ * which is how onboarding ends.
  *
- * ROOM FOR ITS GLOW. In one column the orb comes first, right under the header with the step
- * dashes, which is sticky and painted over the page. The orb's glow reaches past its box
- * (`ORB_GLOW_REACH`), so without room above it the header cut the top of the orb flat (reported on
- * a fresh Windows install). Two columns centre it in its own pane, where the same room above and
- * below keeps it centred and clear of the pane's edges.
+ * In one column it comes first, right under the sticky header with the step dashes, so it keeps
+ * some room above it; two columns centre it in its own pane with the same room above and below.
  */
-export function NameOrb({
+export function NameFace({
   finished = false,
   size = 64,
 }: {
@@ -113,15 +109,10 @@ export function NameOrb({
 }) {
   return (
     <span
-      className="flex justify-center pt-(--orb-glow) lg:py-(--orb-glow)"
+      className="flex justify-center pt-6 lg:py-6"
       data-onboarding-finish={finished ? "" : undefined}
-      style={
-        {
-          "--orb-glow": `${Math.ceil(size * ORB_GLOW_REACH)}px`,
-        } as CSSProperties
-      }
     >
-      <DemoOrb size={size} state={finished ? "done" : "listening"} />
+      <Face size={size} state={finished ? "done" : "listening"} />
     </span>
   );
 }

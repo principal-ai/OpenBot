@@ -1,13 +1,10 @@
-import AgentOrb from "@/components/agents/orb/agent-orb";
+import { PrincipalAILogo } from "@/components/edition/openbot-logo";
 import { ORB_PALETTES } from "@/lib/orb-palette";
 
-/** The big orb's palette: periwinkle, the nearest of the eight to Principal AI's own mark. */
-const ORB_COLORS = ORB_PALETTES[2];
-
 /**
- * A Bot's live orb, the one at the top of a conversation, over an endless field of smaller orbs in
- * every Bot colour drifting upwards: one Principal AI, and the many a team runs. The field is CSS, so it
- * costs nothing to load; its animation is in styles.css. Both hold still under reduced motion.
+ * Principal AI's mark over an endless field of small tiles in every Bot colour drifting upwards: one
+ * Principal AI, and the many Bots a team runs. The field is CSS, so it costs nothing to load; its
+ * animation is in styles.css, and holds still under reduced motion.
  *
  * `orb={false}` draws the field alone, as the backdrop to something placed in front of it.
  */
@@ -24,10 +21,7 @@ export function BusinessOrb({ orb = true }: { orb?: boolean }) {
       />
       {orb ? (
         <div className="absolute inset-0 flex items-center justify-center">
-          {/* `.bot-orb-live` gives it the same finish as a Bot's orb in a conversation. */}
-          <span className="bot-orb-live inline-flex rounded-full ring-1 ring-foreground/10">
-            <AgentOrb colors={ORB_COLORS} size="176px" />
-          </span>
+          <PrincipalAILogo size={176} />
         </div>
       ) : null}
     </div>
@@ -35,9 +29,9 @@ export function BusinessOrb({ orb = true }: { orb?: boolean }) {
 }
 
 /*
- * One tile of the field: four staggered rows of four orbs, every Bot palette twice and shuffled so
- * no column repeats a colour, lit the way the still `BotOrb` is (`c4` through `c2` to `c3`). The
- * shifted rows' first orb sits on the tile's edge, so it is drawn at both edges and the repeat
+ * One tile of the field: four staggered rows of four rounded squares, the shape of a Bot's face,
+ * every Bot palette twice and shuffled so no column repeats a colour, lit from `c4` through `c2`
+ * to `c3`. The shifted rows' first square sits on the tile's edge, so it is drawn at both edges and the repeat
  * completes it. The tile's height is the distance the field moves in one loop
  * (`--business-orb-tile` in styles.css), which is what makes it seamless.
  */
@@ -68,6 +62,6 @@ const FIELD_TILE = `data:image/svg+xml,${encodeURIComponent(
       `<radialGradient id="p${index}" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="${colors.c4}"/><stop offset=".42" stop-color="${colors.c2}"/><stop offset="1" stop-color="${colors.c3}"/></radialGradient>`,
   ).join("")}</defs>${FIELD_ORBS.map(
     ([x, y, palette]) =>
-      `<circle cx="${x}" cy="${y}" r="14" fill="url(#p${palette})"/>`,
+      `<rect x="${x - 14}" y="${y - 14}" width="28" height="28" rx="6" fill="url(#p${palette})"/>`,
   ).join("")}</svg>`,
 )}`;

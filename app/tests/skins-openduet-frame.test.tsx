@@ -574,8 +574,8 @@ describe("the frame carries the deployment's brand, not OpenDuet's", () => {
     const menu = view.getByRole("dialog");
     expect(within(menu).getByText(appConfig.brand.productName)).toBeTruthy();
     expect(readable()).not.toContain("OpenDuet");
-    // Principal AI's own orb, as sign-in and onboarding draw it, and no drawing of OpenDuet's.
-    expect(orb.querySelector(".agent-orb")).not.toBeNull();
+    // Principal AI's own face, as onboarding draws it, and no drawing of OpenDuet's.
+    expect(orb.querySelector('[data-face="product"]')).not.toBeNull();
     expect(orb.querySelector("canvas")).toBeNull();
   });
 

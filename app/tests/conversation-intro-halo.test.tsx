@@ -15,14 +15,13 @@ import {
 import { deploymentKeys } from "../src/lib/deployment/queries";
 
 /**
- * The Bot's orb at the top of a conversation looks the same on the dark page as on the light one.
+ * The halo behind the Bot's face at the top of a conversation looks the same on the dark page as on
+ * the light one.
  *
- * Reported on 1.0.1 in the dark theme: the orb had a thin light ring around it, its halo was cut
- * flat with a hard edge, and a block of pixels sat around it, where the light theme looked fine.
- * The ring was the avatar's outline, left floating off a disc that idles at 94% of its box. The
- * hard edge was the transcript's scroller: in the desktop's default window the column gives the orb
- * a 16px gutter, and the halo reaches 40px. The pixels were the halo's pattern, which stood out far
- * more on the dark page, and showed through the disc where its mesh is clear.
+ * Reported on 1.0.1 in the dark theme: the halo was cut flat with a hard edge, and a block of pixels
+ * sat around the avatar, where the light theme looked fine. The hard edge was the transcript's
+ * scroller: in the desktop's default window the column gives the avatar a 16px gutter, and the halo
+ * reaches 40px. The pixels were the halo's pattern, which stood out far more on the dark page.
  *
  * Rendered in a real Chromium, because what is cut and what is drawn is the browser's to decide. The
  * markup is the real intro inside the transcript's scroller, column and all, as ChatTranscript lays
@@ -149,8 +148,7 @@ type Box = { top: number; right: number; bottom: number; left: number };
 
 /**
  * Where the halo paints, and where it can be seen. The halo is the pattern's box (its mask is gone
- * by the box's edge) and the orb's glow, whose box is blurred outward by the blur's radius. It can
- * be seen inside the window and inside every ancestor that clips what overflows it.
+ * by the box's edge). It can be seen inside the window and inside every ancestor that clips what overflows it.
  */
 async function halo(tab: Page) {
   return tab.evaluate(() => {
@@ -159,27 +157,8 @@ async function halo(tab: Page) {
       return { top, right, bottom, left };
     };
     const pattern = document.querySelector(".orb-pattern");
-    const disc = document.querySelector(".bot-orb-live .agent-orb");
-    const glow = disc?.previousElementSibling;
-    if (!pattern || !disc || !glow) throw new Error("No orb in the intro");
-    const blur = Number.parseFloat(
-      /blur\(([\d.]+)px\)/.exec(getComputedStyle(glow).filter)?.[1] ?? "0",
-    );
-    const bloom = box(glow);
-    const painted = [
-      box(pattern),
-      {
-        top: bloom.top - blur,
-        right: bloom.right + blur,
-        bottom: bloom.bottom + blur,
-        left: bloom.left - blur,
-      },
-    ].reduce((all, one) => ({
-      top: Math.min(all.top, one.top),
-      right: Math.max(all.right, one.right),
-      bottom: Math.max(all.bottom, one.bottom),
-      left: Math.min(all.left, one.left),
-    }));
+    if (!pattern) throw new Error("No halo in the intro");
+    const painted = box(pattern);
     const visible = {
       top: 0,
       right: window.innerWidth,
@@ -212,13 +191,11 @@ const inside = (painted: Box, visible: Box) => ({
 });
 const whole = { top: true, right: true, bottom: true, left: true };
 
-/** How the orb is drawn: its outline, the disc's ground, and the halo's pattern against the page. */
+/** How strongly the halo's pattern stands out against the page. */
 async function drawn(tab: Page) {
   return tab.evaluate(() => {
-    const wrapper = document.querySelector(".bot-orb-live");
-    const disc = wrapper?.querySelector(".agent-orb");
     const pattern = document.querySelector(".orb-pattern");
-    if (!wrapper || !disc || !pattern) throw new Error("No orb in the intro");
+    if (!pattern) throw new Error("No halo in the intro");
     // Resolved to rgb by drawing each color on a canvas, so oklch and rgb compare alike.
     const canvas = document.createElement("canvas").getContext("2d");
     const rgb = (color: string) => {
@@ -240,17 +217,7 @@ async function drawn(tab: Page) {
       document.body.firstElementChild as Element,
     ).backgroundColor;
     const shown = getComputedStyle(pattern);
-    // Every shadow on the wrapper, less the transparent ones Tailwind keeps in its stack.
-    const outlines = getComputedStyle(wrapper)
-      .boxShadow.split(/,(?![^(]*\))/)
-      .map((shadow) => shadow.trim())
-      .filter((shadow) => {
-        const color = /^(\w+\([^)]*\)|#\w+|\w+)/.exec(shadow)?.[1];
-        return shadow !== "none" && color !== undefined && rgb(color)[3] > 0;
-      });
     return {
-      outlines,
-      ground: rgb(getComputedStyle(disc).backgroundColor),
       halo:
         Number(shown.opacity) *
         Math.abs(lightness(shown.backgroundColor) - lightness(page)),
@@ -264,61 +231,36 @@ const panes = [
   { name: "a wide window", width: 1100 },
 ];
 
-describe.skipIf(!asked)("the Bot's orb at the top of a conversation", () => {
-  for (const theme of ["light", "dark"] as const) {
-    for (const pane of panes) {
-      test(`${theme}, in ${pane.name} (${pane.width}px): the halo is drawn whole`, async () => {
-        const tab = await open(pane.width, theme);
+describe.skipIf(!asked)(
+  "the halo behind the Bot's face at the top of a conversation",
+  () => {
+    for (const theme of ["light", "dark"] as const) {
+      for (const pane of panes) {
+        test(`${theme}, in ${pane.name} (${pane.width}px): the halo is drawn whole`, async () => {
+          const tab = await open(pane.width, theme);
+          try {
+            const { painted, visible } = await halo(tab);
+            expect(inside(painted, visible)).toEqual(whole);
+          } finally {
+            await tab.close();
+          }
+        });
+      }
+    }
+
+    test("the halo's pattern stands out no more on the dark page than on the light one", async () => {
+      const strength: Record<Theme, number> = { light: 0, dark: 0 };
+      for (const theme of ["light", "dark"] as const) {
+        const tab = await open(650, theme);
         try {
-          const { painted, visible } = await halo(tab);
-          expect(inside(painted, visible)).toEqual(whole);
+          strength[theme] = (await drawn(tab)).halo;
         } finally {
           await tab.close();
         }
-      });
-    }
-  }
-
-  test("has no outline in either theme", async () => {
-    for (const theme of ["light", "dark"] as const) {
-      const tab = await open(650, theme);
-      try {
-        expect({ theme, outlines: (await drawn(tab)).outlines }).toEqual({
-          theme,
-          outlines: [],
-        });
-      } finally {
-        await tab.close();
       }
-    }
-  });
-
-  test("the disc stands on the same opaque ground in both themes", async () => {
-    const grounds: number[][] = [];
-    for (const theme of ["light", "dark"] as const) {
-      const tab = await open(650, theme);
-      try {
-        grounds.push((await drawn(tab)).ground);
-      } finally {
-        await tab.close();
-      }
-    }
-    expect(grounds[0][3]).toBe(255);
-    expect(grounds[1]).toEqual(grounds[0]);
-  });
-
-  test("the halo's pattern stands out no more on the dark page than on the light one", async () => {
-    const strength: Record<Theme, number> = { light: 0, dark: 0 };
-    for (const theme of ["light", "dark"] as const) {
-      const tab = await open(650, theme);
-      try {
-        strength[theme] = (await drawn(tab)).halo;
-      } finally {
-        await tab.close();
-      }
-    }
-    expect(strength.light).toBeGreaterThan(0);
-    // Within the rounding of 8-bit color; before the fix the dark one was 1.6 times as strong.
-    expect(strength.dark).toBeLessThanOrEqual(strength.light * 1.05);
-  });
-});
+      expect(strength.light).toBeGreaterThan(0);
+      // Within the rounding of 8-bit color; before the fix the dark one was 1.6 times as strong.
+      expect(strength.dark).toBeLessThanOrEqual(strength.light * 1.05);
+    });
+  },
+);

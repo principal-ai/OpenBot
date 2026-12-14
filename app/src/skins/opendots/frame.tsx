@@ -17,7 +17,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
-import AgentOrb from "@/components/agents/orb/agent-orb";
+import { PrincipalAILogo } from "@/components/edition/openbot-logo";
 import { BotsNavBadge } from "@/components/bot-profile/attention";
 import { NavigationTarget } from "@/components/edition/team-features-dialog";
 import { PrincipalAIVersion } from "@/components/layout/openbot-version";
@@ -210,7 +210,7 @@ function Rail({
         className="mb-3 grid size-9 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
         to="/"
       >
-        <AgentOrb size="26px" />
+        <PrincipalAILogo size={26} />
       </Link>
       <RailTip label={navCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
         <button

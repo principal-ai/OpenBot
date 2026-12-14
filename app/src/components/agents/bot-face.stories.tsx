@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BotLookProvider } from "@/components/agents/bot-look";
-import { BotOrb } from "@/components/agents/bot-orb";
+import { BotFace } from "@/components/agents/bot-face";
 import { ChannelAvatar } from "@/components/channels/avatar";
 
 const BOTS = [
@@ -25,7 +25,7 @@ function Sheet() {
           <div className="flex gap-6">
             {STATES.map((state) => (
               <div className="flex flex-col items-center gap-2" key={state}>
-                <BotOrb
+                <BotFace
                   name="Knowledge"
                   seed="knowledge"
                   size={96}
@@ -34,9 +34,9 @@ function Sheet() {
                 <span className="text-muted-foreground text-sm">{state}</span>
               </div>
             ))}
-            <BotOrb name="Risk Analyst" seed="risk-analyst" size={96} />
-            <BotOrb name="Scheduler" seed="scheduler" size={96} />
-            <BotOrb name="Expense Review" seed="expense-review" size={96} />
+            <BotFace name="Risk Analyst" seed="risk-analyst" size={96} />
+            <BotFace name="Scheduler" seed="scheduler" size={96} />
+            <BotFace name="Expense Review" seed="expense-review" size={96} />
           </div>
         </section>
 
@@ -44,7 +44,7 @@ function Sheet() {
           <h2 className="font-semibold text-sm">Every colour, 40px</h2>
           <div className="flex gap-4">
             {BOTS.map(([seed, name]) => (
-              <BotOrb key={seed} name={name} seed={seed} size={40} />
+              <BotFace key={seed} name={name} seed={seed} size={40} />
             ))}
           </div>
         </section>
@@ -75,10 +75,10 @@ function Sheet() {
           </h2>
           <div className="flex items-center gap-3">
             {BOTS.map(([seed, name]) => (
-              <BotOrb key={seed} name={name} seed={seed} size={20} />
+              <BotFace key={seed} name={name} seed={seed} size={20} />
             ))}
             {BOTS.slice(0, 3).map(([seed, name]) => (
-              <BotOrb
+              <BotFace
                 key={seed}
                 name={name}
                 seed={seed}

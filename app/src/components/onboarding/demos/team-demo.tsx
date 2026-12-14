@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { DemoOrb } from "@/components/onboarding/demo-orb";
+import { Face } from "@/components/agents/bot-face";
 import { type AgentProfile, agentListQueryOptions } from "@/lib/agents/queries";
 import { cn } from "@/lib/utils";
 import { DemoStage } from "../demo-stage";
@@ -91,11 +91,11 @@ export function TeamDemo() {
                 data-working={working ? "" : undefined}
                 key={card.id}
               >
-                <span className="inline-flex shrink-0 overflow-hidden rounded-full">
-                  <DemoOrb
+                <span className="inline-flex shrink-0">
+                  <Face
                     seed={card.avatarSeed}
                     size={44}
-                    state={working ? "thinking" : "idle"}
+                    state={working ? "working" : "idle"}
                     still={!playing}
                   />
                 </span>

@@ -24,6 +24,7 @@ import { deploymentKeys } from "@/lib/deployment/queries";
 import { Route as HomeRoute } from "@/routes/_authed/_app/index";
 import { Route as StartRoute } from "@/routes/_authed/_app/start.$startId";
 import { settleReactWork } from "./settle-react-work";
+import { readText } from "./read-text";
 
 /**
  * THE PLACEHOLDER A MESSAGE FROM HOME OPENS, BEFORE ITS CONVERSATION EXISTS.
@@ -159,8 +160,7 @@ test("the placeholder for a Bot named with @ is that conversation's own screen, 
     ).toBe(true),
   );
   expect(
-    view.container.querySelector('[data-slot="conversation-header"]')
-      ?.textContent,
+    readText(view.container.querySelector('[data-slot="conversation-header"]')),
   ).toBe("Knowledge");
 });
 

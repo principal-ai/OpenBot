@@ -1,6 +1,6 @@
 import { IconArrowUp, IconMicrophone, IconPlus } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
-import { DemoOrb } from "@/components/onboarding/demo-orb";
+import { Face } from "@/components/agents/bot-face";
 import { cn } from "@/lib/utils";
 import { DemoStage } from "../demo-stage";
 
@@ -77,14 +77,10 @@ function WelcomeScene({
   const typing = beat === 0;
   const typed = useTyped(WELCOME_REQUEST, typing && playing);
   const sent = !typing;
-  const state = typing ? "listening" : beat === 1 ? "thinking" : "done";
+  const state = typing ? "listening" : beat === 1 ? "working" : "done";
   return (
     <>
-      <DemoOrb
-        size={72}
-        state={reduced ? "listening" : state}
-        still={!playing}
-      />
+      <Face size={72} state={reduced ? "listening" : state} still={!playing} />
       <div className="w-full max-w-md">
         <div className="flex min-h-[7.5rem] flex-col justify-between gap-3 rounded-2xl bg-card/80 p-3 shadow-[inset_0_0_0_1px_var(--border)]">
           <p

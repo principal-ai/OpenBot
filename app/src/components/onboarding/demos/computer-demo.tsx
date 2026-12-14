@@ -1,4 +1,4 @@
-import { DemoOrb } from "@/components/onboarding/demo-orb";
+import { Face } from "@/components/agents/bot-face";
 import { DesktopIllustration } from "@/components/computer/desktop-illustration";
 import { ComputerPlaceholder } from "@/components/computer/placeholder";
 import { DemoStage } from "../demo-stage";
@@ -25,7 +25,7 @@ export function ComputerDemo() {
           <ComputerPlaceholder className="absolute inset-0 h-full w-full" />
           <DesktopIllustration still={!playing} />
           <div className="bg-background/80 backdrop-blur absolute bottom-3 left-3 flex items-center gap-2 rounded-full py-1 pr-3 pl-1 ring-1 ring-border shadow-lg">
-            <DemoOrb size={28} state="thinking" still={!playing} />
+            <Face size={28} state="working" still={!playing} />
             <span className="text-xs font-medium text-foreground">
               {beat === 0 ? "Reading the page" : "Saving it to a file"}
             </span>

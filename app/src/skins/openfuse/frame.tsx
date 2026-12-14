@@ -12,7 +12,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { AbstractAvatar } from "@/components/agents/abstract-avatar";
-import AgentOrb from "@/components/agents/orb/agent-orb";
+import { PrincipalAILogo } from "@/components/edition/openbot-logo";
 import { BotsNavBadge } from "@/components/bot-profile/attention";
 import { SelfHostBanner } from "@/components/layout/self-host-banner";
 import { UpdateBanner } from "@/components/layout/update-banner";
@@ -183,7 +183,7 @@ export function OpenFuseFrame({ children }: { children: ReactNode }) {
                       size={52}
                     />
                   ) : (
-                    <AgentOrb size="100%" />
+                    <PrincipalAILogo size={52} />
                   )}
                 </span>
                 <span className="flex max-w-full items-center gap-1 font-semibold text-[16px] text-foreground tracking-[-0.4px]">

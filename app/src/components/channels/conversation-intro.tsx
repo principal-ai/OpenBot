@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { BotOrb } from "@/components/agents/bot-orb";
+import { BotFace } from "@/components/agents/bot-face";
 import { Skeleton } from "@/components/ui/skeleton";
 import { shownSubtitle } from "@/lib/agents/subtitle";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
@@ -46,7 +46,7 @@ export function ConversationIntro({
     <div className={`flex items-center gap-5 pt-4 pb-2 ${HALO_ROOM}`}>
       <div className="relative isolate grid shrink-0 place-items-center">
         <div aria-hidden className="orb-pattern" />
-        <BotOrb
+        <BotFace
           name={agent.name}
           seed={agent.avatarSeed || agent.id}
           size={96}

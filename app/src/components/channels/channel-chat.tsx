@@ -14,7 +14,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { BotOrb } from "@/components/agents/bot-orb";
+import { BotFace } from "@/components/agents/bot-face";
 import { ConversationAllowances } from "@/components/approvals/conversation-allowances";
 import {
   answerMessage,
@@ -1893,7 +1893,9 @@ export function ChannelChat({
                   {readingAnswer ? (
                     <ProgressRow
                       label={`${botName} is reading your answer…`}
-                      media={<BotOrb name={botName} seed={botSeed} size={20} />}
+                      media={
+                        <BotFace name={botName} seed={botSeed} size={20} />
+                      }
                     />
                   ) : null}
                   <ChannelWorkRows

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import Avatar from "boring-avatars";
 import { memo, type ReactNode } from "react";
 import { useBotLook } from "@/components/agents/bot-look";
-import { BotOrb } from "@/components/agents/bot-orb";
+import { BotFace } from "@/components/agents/bot-face";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { cn } from "@/lib/utils";
 
@@ -104,7 +104,11 @@ function OrbFace({ id, size }: { id: string; size: number }) {
   });
   return (
     <span aria-hidden="true" className="contents">
-      <BotOrb name={bot?.name ?? ""} seed={bot?.avatarSeed ?? id} size={size} />
+      <BotFace
+        name={bot?.name ?? ""}
+        seed={bot?.avatarSeed ?? id}
+        size={size}
+      />
     </span>
   );
 }
