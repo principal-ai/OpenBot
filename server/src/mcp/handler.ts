@@ -15,7 +15,7 @@ import { createBotChat } from "./bot-chat";
 import { botChatTools } from "./tools";
 import type { TrailsProxy } from "./trails-proxy";
 
-const SERVER = { name: "principal-ai", version: "1.0.0" };
+const SERVER = { name: "principal-ai-team", version: "1.0.0" };
 const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /** A request may last 100 seconds behind Cloudflare, so a send waits less than that. */
 const LIMITS = { defaultWait: 60, maxWait: 85 };
