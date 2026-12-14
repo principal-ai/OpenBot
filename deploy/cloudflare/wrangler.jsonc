@@ -38,6 +38,9 @@
     "SERVER_INTERNAL_URL": "http://127.0.0.1:3001",
     // The trails search server whose tools the hosted /mcp passes through. Unset, it passes none.
     "TRAILS_MCP_URL": "https://dev-feed.dev-feed.workers.dev/mcp",
+    // The Bots whose shell commands are sent to the trails site as they run, so somebody there can
+    // watch a repository being read: Trail Builder. The command only, never its output. Unset, none.
+    "TRAILS_FORWARD_BOTS": "agent_aca59f9b-324a-4726-a91f-f20d82664a96",
     // The Bots the review account may chat with (the email and password are secrets).
     "OAUTH_REVIEW_AGENT_IDS": "knowledge",
     // The Bots the machine account's token reaches: the ones behind dev-feed's chat. Its token is the

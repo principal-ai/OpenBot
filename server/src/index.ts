@@ -376,6 +376,7 @@ import {
   loadTenantPackage,
   synchronizeTenantPackage,
 } from "./tenant-package";
+import { createTrailsForwarder, trailsForwardOptions } from "./trails-forward";
 import { createUserInstructionsStore } from "./user-instructions";
 import { createUserPreferencesStore } from "./user-preferences";
 import { createVoiceSessionStore } from "./voice/sessions";
@@ -413,6 +414,23 @@ const productTelemetry = await createProductTelemetry({
   deploymentId: config.deploymentId,
 });
 addAuditTap(productTelemetry.recordAudit);
+// The commands of the Bots that write trails, sent to the trails site as they run. Off unless
+// TRAILS_FORWARD_BOTS names a Bot. See trails-forward.ts.
+const trailsForward = trailsForwardOptions(process.env);
+if (trailsForward) {
+  addAuditTap(
+    createTrailsForwarder({
+      ...trailsForward,
+      onError: (error) =>
+        console.error(
+          JSON.stringify({
+            type: "trails-forward-failed",
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        ),
+    }).tap,
+  );
+}
 const prepareProductRunInput = productHeadlessBoundary(productTelemetry);
 const profileStore = createProfileStore(database);
 // Every dispatch point asks this database whether its person paused the Bot. See agents/lifecycle.ts.

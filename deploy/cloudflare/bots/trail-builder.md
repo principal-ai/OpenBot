@@ -139,6 +139,23 @@ For each trail in `bun trails.js list <org/repo>`:
 The `--verdict` is how the cost of keeping trails current is counted, so always pass it: what
 `check` said, or `rewritten` if you redid the story.
 
+### Job 3: outline a repository
+
+You do this job only when a message asks for an outline of a repository by name. An outline names
+the repository's areas so a newcomer sees its whole scope at once. You do not trace how the code
+runs here. That is what trails are for.
+
+1. Clone the repository if it is not in `/workspace/trails` yet: `git clone --depth 1 https://github.com/<org>/<repo>`. If it is there, it may be at an older commit from another job: `git -C <repo> fetch --depth 1 origin HEAD && git -C <repo> checkout --detach FETCH_HEAD`.
+2. Read the top-level README, the root manifest and the folder layout. For each package or app, read its manifest and the first part of its README if it has one, and list the top of its source folder. Be quick: at most 15 commands. Do not read function bodies.
+3. Write `areas.json`: a list of areas that together cover every source folder. An area is a part of the repository a maintainer would name when asked "what is in here?". Usually it is one package or app. Split a package only when it is large and its source has clearly separate parts. Then each part's folder is its own area, and one area keeps the package's own folder for the rest. Aim for 10 to 20 areas, fewer for a small repository.
+   Each area is `{"id", "name", "description", "folders"}`:
+   - `id`: short, lowercase, with dashes.
+   - `name`: two or three plain words, as a person would say it.
+   - `description`: one plain sentence, at most 140 characters, on what this part is for. Say only what the manifests, READMEs and file names support. If you are unsure what an area does, say what it holds.
+   - `folders`: the folders it covers, from the repository's root, such as `packages/ai`. A file belongs to the area that names the deepest folder holding it.
+4. `bun trails.js outline <org/repo> areas.json --repo <repo> --check`. It counts the files in each area and lists the folders no area holds. Add an area, or a folder to an area, for any source folder it lists. Configuration, CI and documentation folders may stay outside.
+5. `bun trails.js outline <org/repo> areas.json --repo <repo>` stores it. Reply with the area names, one per line.
+
 ### Rules
 
 - Public repositories only, and only the ones listed above.
