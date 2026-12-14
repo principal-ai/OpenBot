@@ -1943,12 +1943,18 @@ export function createApp(
         dispatch: (request) => app.fetch(request),
         verify: async (token) => Boolean(await tokens.store.resolve(token)),
         // The trails server's reading tools are public, and a person adds that server itself.
-        // What it keeps for us is the dictionary, so that is all that is passed through.
+        // What it keeps for us is the dictionary and following a repository, so that is all that is
+        // passed through.
         trails: trailsUrl
           ? createTrailsProxy({
               url: trailsUrl,
               token: coworker.delivery.mcp?.trailsToken,
-              only: ["define_term", "list_terms", "propose_term"],
+              only: [
+                "define_term",
+                "list_terms",
+                "propose_term",
+                "follow_repository",
+              ],
             })
           : undefined,
       });
