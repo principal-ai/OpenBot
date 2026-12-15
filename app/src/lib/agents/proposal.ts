@@ -279,6 +279,16 @@ export function describeBot(agent: AgentProfile): string {
       : "Runs on this deployment, on the instructions below.",
     "Instructions:",
     agent.roleDescription,
+    /*
+     * What it is told beyond that, which only somebody who may change it is sent. Under the names
+     * `save_bot` takes them by, so one made like this one keeps the two texts apart.
+     */
+    ...(agent.instructions?.trim()
+      ? [
+          "Further instructions (roleDescription is the text above, and these are instructions):",
+          agent.instructions.trim(),
+        ]
+      : []),
   ].join("\n");
 }
 
