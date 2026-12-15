@@ -8,7 +8,10 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import { TokenProposals } from "@/components/settings/token-proposals";
+import {
+  instructionsEdit,
+  TokenProposals,
+} from "@/components/settings/token-proposals";
 import { queryClient } from "@/query-client";
 import { settleReactWork } from "./settle-react-work";
 
@@ -143,4 +146,47 @@ test("declining changes nothing on the Bot, and a Bot the person cannot change c
   );
   expect(sent.some((call) => call.path.endsWith("/bot-a"))).toBe(false);
   expect(sent[0]?.body).toMatchObject({ status: "declined" });
+});
+
+/*
+ * Asked-for instructions replace whichever text the Bot is told. A Bot with instructions of its
+ * own has those replaced. A Bot that runs on what it does has that replaced when the new text is
+ * short enough to show people, and otherwise keeps it and is given the new text as instructions.
+ */
+test("asked-for instructions go where the Bot's instructions are", () => {
+  const long = "Cover every repository. ".repeat(60).trim();
+  expect(long.length).toBeGreaterThan(1000);
+  const plain = { roleDescription: "Only one repository is covered." };
+
+  expect(
+    instructionsEdit(
+      { agentId: "bot-a", instructions: "Cover them all." },
+      plain,
+    ),
+  ).toEqual({
+    patch: { roleDescription: "Cover them all." },
+    now: "Only one repository is covered.",
+  });
+  expect(
+    instructionsEdit({ agentId: "bot-a", instructions: long }, plain),
+  ).toEqual({ patch: { instructions: long }, now: "", added: true });
+  expect(
+    instructionsEdit(
+      { agentId: "bot-a", instructions: "Cover them all." },
+      { ...plain, instructions: "Cite the trail." },
+    ),
+  ).toEqual({
+    patch: { instructions: "Cover them all." },
+    now: "Cite the trail.",
+  });
+  // The older ask names what it does, and still replaces exactly that.
+  expect(
+    instructionsEdit(
+      { agentId: "bot-a", roleDescription: "Many are covered." },
+      { ...plain, instructions: "Cite the trail." },
+    ),
+  ).toEqual({
+    patch: { roleDescription: "Many are covered." },
+    now: "Only one repository is covered.",
+  });
 });

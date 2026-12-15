@@ -11,6 +11,7 @@ import {
   deploymentPackages,
 } from "../db/schema";
 import { teamBotPublications } from "../db/schema/team-bots";
+import { currentEdition } from "../edition";
 import {
   assignedCondition,
   assignedToActor,
@@ -26,7 +27,6 @@ import {
   mintCallbackToken,
   sameToken,
 } from "./callback-token";
-import { currentEdition } from "../edition";
 import { frameworkOf } from "./framework";
 import { mayIsolate } from "./isolation";
 import { canManageAgent } from "./profile-policy";
@@ -212,6 +212,14 @@ export class ManagedAgentUnavailableError extends Error {
   }
 }
 
+/** Emptying the instructions of the starter Bot, which works from them. */
+export class InstructionsRequiredError extends Error {
+  constructor() {
+    super("This Bot needs instructions. Write some, then save.");
+    this.name = "InstructionsRequiredError";
+  }
+}
+
 const joinedProjection = {
   id: agents.id,
   name: agents.name,
@@ -291,7 +299,7 @@ function mapProfile(
     // Whether a key is set, never which. The form needs to show "a key is set" so a person does not
     // wipe one by saving an unrelated edit; showing the value would put a secret in a screenshot.
     hasAuth: authFromConfiguration(row.configuration) !== null,
-    instructions: starterInstructionsOf(row),
+    instructions: instructionsOf(row),
     ...frameworkField(row),
   };
 }
@@ -315,16 +323,27 @@ export function starterInstructionsKey(
   return type === "built_in" ? "systemPrompt" : "standingInstructions";
 }
 
-/** A personal starter's instructions, or null for any other Bot. See `AgentProfile.instructions`. */
-function starterInstructionsOf(row: {
+/**
+ * What a Bot is told beyond what it does, or null when it has nothing more. See
+ * `AgentProfile.instructions`.
+ *
+ * The personal starter keeps them where `starterInstructionsKey` says. A Bot a person made keeps
+ * them in `standingInstructions` whichever way it runs, because its `systemPrompt`, when it has
+ * one, is its role description. A package's own Bot answers null: its prompt is not a person's.
+ */
+function instructionsOf(row: {
   type: "built_in" | "remote_ag_ui" | "remote_mastra";
   configuration: unknown;
+  packageId: string | null;
 }): string | null {
   const configuration = row.configuration as {
     personalStarter?: unknown;
   } | null;
-  if (configuration?.personalStarter !== true) return null;
-  return promptOf(configuration, starterInstructionsKey(row.type));
+  if (configuration?.personalStarter === true) {
+    return promptOf(configuration, starterInstructionsKey(row.type));
+  }
+  if (row.packageId !== null) return null;
+  return promptOf(configuration, "standingInstructions");
 }
 
 /**
@@ -427,8 +446,19 @@ export function runForDuplicate(
   managed: Record<string, unknown> | undefined,
 ): AgentRun | null {
   const systemPrompt = promptOf(source.configuration, "systemPrompt");
+  // What it is told beyond what it does comes with it, whichever way it runs.
+  const standingInstructions = promptOf(
+    source.configuration,
+    "standingInstructions",
+  );
   if (source.type === "built_in" && systemPrompt) {
-    return { type: "built_in", configuration: { systemPrompt } };
+    return {
+      type: "built_in",
+      configuration: {
+        systemPrompt,
+        ...(standingInstructions ? { standingInstructions } : {}),
+      },
+    };
   }
 
   const endpoint = endpointOf(source.configuration);
@@ -443,10 +473,6 @@ export function runForDuplicate(
      * and a copy that forgets the name falls back to a different agent, or refuses. See
      * `pickFromRoster`.
      */
-    const standingInstructions = promptOf(
-      source.configuration,
-      "standingInstructions",
-    );
     const remoteAgentId =
       source.type === "remote_mastra"
         ? remoteAgentIdOf(source.configuration)
@@ -690,6 +716,9 @@ export function createAgentProfileStore(
           ? { endpoint: input.endpoint }
           : managedConfiguration;
         const systemPrompt = input.systemPrompt?.trim();
+        // Told to it after what it does, whichever way it runs. See `instructionsOf`.
+        const standingInstructions = input.instructions?.trim();
+        const instructed = standingInstructions ? { standingInstructions } : {};
         if (endpoint) {
           await transaction.insert(agents).values({
             id,
@@ -703,6 +732,7 @@ export function createAgentProfileStore(
             // auth-header.ts for why a bearer token must not sit next to the endpoint.
             configuration: {
               ...endpoint,
+              ...instructed,
               // The framework they named, for an address they gave. See `frameworkOf`.
               ...(input.endpoint && input.harness
                 ? { harness: input.harness }
@@ -735,7 +765,7 @@ export function createAgentProfileStore(
             id,
             name: input.name,
             type: "built_in",
-            configuration: { systemPrompt },
+            configuration: { systemPrompt, ...instructed },
           });
         } else {
           /*
@@ -822,14 +852,26 @@ export function createAgentProfileStore(
            * what a conversation's header shows, and its instructions are edited on their own
            * (`input.instructions`). Moving its description into its prompt would leave it running on
            * one sentence written for a person.
+           *
+           * INSTRUCTIONS ARE EDITED ON THEIR OWN FOR EVERY BOT. A Bot a person made keeps them in
+           * `standingInstructions` beside the prompt above, so a change to what it does leaves what
+           * it is told alone and the other way round. Empty removes them. Not from the starter: its
+           * description is one sentence written for a person, so its instructions are what it
+           * works from, and the package reads a starter with none as one to seed again.
            */
           const starter = previous.personalStarter === true;
           const described = input.roleDescription !== profile.roleDescription;
+          const instructionsKey =
+            starter && row
+              ? starterInstructionsKey(row.type)
+              : "standingInstructions";
           const instructed =
-            starter &&
             row !== undefined &&
             input.instructions !== undefined &&
-            input.instructions !== profile.instructions;
+            input.instructions !== (profile.instructions ?? "");
+          if (instructed && input.instructions === "" && starter) {
+            throw new InstructionsRequiredError();
+          }
           // An edit that sends the address the Bot already has leaves the stored one as it is.
           const repointed =
             input.endpoint !== undefined &&
@@ -840,8 +882,8 @@ export function createAgentProfileStore(
             ...(!starter && row?.type === "built_in" && described
               ? { systemPrompt: input.roleDescription }
               : {}),
-            ...(instructed
-              ? { [starterInstructionsKey(row.type)]: input.instructions }
+            ...(instructed && input.instructions
+              ? { [instructionsKey]: input.instructions }
               : {}),
             ...(repointed ? { endpoint: input.endpoint } : {}),
             ...(input.auth && vault
@@ -872,8 +914,8 @@ export function createAgentProfileStore(
             configuration.personalConnection = true;
           }
 
-          if (!starter && row?.type !== "built_in" && described) {
-            delete configuration.standingInstructions;
+          if (instructed && input.instructions === "") {
+            delete configuration[instructionsKey];
           }
 
           /*

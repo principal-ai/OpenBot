@@ -233,7 +233,11 @@ async function racePackageAttachment(
  */
 async function agentRow(agentId: string): Promise<{
   type: string;
-  configuration: { systemPrompt?: string; endpoint?: string };
+  configuration: {
+    systemPrompt?: string;
+    endpoint?: string;
+    standingInstructions?: string;
+  };
 }> {
   const [row] = await database
     .select({ type: agents.type, configuration: agents.configuration })
@@ -245,12 +249,18 @@ async function agentRow(agentId: string): Promise<{
     configuration: (row.configuration ?? {}) as {
       systemPrompt?: string;
       endpoint?: string;
+      standingInstructions?: string;
     },
   };
 }
 
 describe("agent profile store integration", () => {
-  test("editing a duplicate replaces its copied standing instructions", async () => {
+  /*
+   * What a Bot does and what it is told are two texts, each edited alone. A copy used to lose the
+   * instructions it was made with the first time its description changed, because a Bot a person
+   * made had nowhere to keep any.
+   */
+  test("a duplicate keeps its copied instructions until they are edited themselves", async () => {
     const owner = await createUser();
     const source = await createProfileFixture({ owner });
     await database
@@ -282,9 +292,75 @@ describe("agent profile store integration", () => {
     expect(after.standingMessage.content).toContain(
       "Only research public sources.",
     );
-    expect(after.standingMessage.content).not.toContain(
+    expect(after.standingMessage.content).toContain(
       "Handle email and calendars.",
     );
+    expect((await store.get(owner, copy.id))?.instructions).toBe(
+      "Handle email and calendars.",
+    );
+
+    const told = "Cite every source. ".repeat(100).trim();
+    const edited = await store.update(owner, copy.id, {
+      name: "Research Bot",
+      title: "Research",
+      roleDescription: "Only research public sources.",
+      visibility: "private",
+      instructions: told,
+    });
+    expect(edited.instructions).toBe(told);
+    const retold = (await runtime(owner)).find((agent) => agent.id === copy.id);
+    if (retold?.type !== "remote_ag_ui")
+      throw new Error("Expected remote copy");
+    expect(retold.standingMessage.content).toContain(told);
+    expect(retold.standingMessage.content).not.toContain(
+      "Handle email and calendars.",
+    );
+
+    // Empty removes them, and it runs on what it does alone.
+    const cleared = await store.update(owner, copy.id, {
+      name: "Research Bot",
+      title: "Research",
+      roleDescription: "Only research public sources.",
+      visibility: "private",
+      instructions: "",
+    });
+    expect(cleared.instructions).toBeNull();
+  });
+
+  test("a Bot that runs here is created with instructions beside what it does, and a copy has both", async () => {
+    const owner = await createUser();
+    const local = createAgentProfileStore(database, undefined);
+    const told = "Ask before approving anything over $500. ".repeat(40).trim();
+    const made = await local.create(owner, {
+      name: "Expenses",
+      title: "Finance",
+      roleDescription: "Reviews receipts.",
+      visibility: "private",
+      systemPrompt: "Reviews receipts.",
+      instructions: told,
+    });
+    createdAgentIds.push(made.id);
+    expect(made.instructions).toBe(told);
+    expect((await agentRow(made.id)).configuration).toEqual({
+      systemPrompt: "Reviews receipts.",
+      standingInstructions: told,
+    });
+
+    // What it does moves its prompt, and what it is told stays where it was.
+    await local.update(owner, made.id, {
+      name: "Expenses",
+      title: "Finance",
+      roleDescription: "Reviews travel receipts.",
+      visibility: "private",
+    });
+    expect((await agentRow(made.id)).configuration).toEqual({
+      systemPrompt: "Reviews travel receipts.",
+      standingInstructions: told,
+    });
+
+    const copy = await local.duplicate(owner, made.id);
+    createdAgentIds.push(copy.id);
+    expect(copy.instructions).toBe(told);
   });
 
   test("refuses to create a coworker with no endpoint when this deployment has no managed Bot", async () => {

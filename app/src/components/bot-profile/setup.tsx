@@ -46,7 +46,9 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   type AgentFormValues,
   agentFormSchema,
+  INSTRUCTIONS_MAX_SHOWN,
   profileUpdateInput,
+  ROLE_DESCRIPTION_MAX,
 } from "@/lib/agents/form";
 import {
   ISOLATED_MAKING_PUBLIC,
@@ -80,22 +82,30 @@ const TEXT_FIELDS: {
   { field: "title", label: "Title", icon: IconTag },
   {
     field: "roleDescription",
-    // Not "Role": beside "Title" it read as a second job title, when it is the standing
-    // instruction the Bot carries into every channel. The create dialog says the same.
-    // The starter Bot is the exception: this is what it does, for the person, and what it is
-    // told is the row below.
+    // Not "Role": beside "Title" it read as a second job title. People see it on the Bot's page,
+    // and the Bot is told it first, before the row below.
     label: "What it does",
     icon: IconTextCaption,
     multiline: true,
   },
   {
-    // Only the starter Bot has this row. See `AgentProfile.instructions`.
+    // What the Bot is told beyond what it does, which may run far longer. Only somebody who may
+    // change the Bot is sent them, so nobody else has this row. See `AgentProfile.instructions`.
     field: "instructions",
     label: "Instructions",
     icon: IconNotes,
     multiline: true,
   },
 ];
+
+/** Said on the Instructions row of a Bot that has none. */
+const NO_INSTRUCTIONS = "None yet. It works from what it does.";
+
+/** Said under the box each multiline text is edited in. */
+const TEXT_HINTS: Partial<Record<TextField, string>> = {
+  roleDescription: `People see this on its page, and Principal AI reads it to choose a Bot. Up to ${ROLE_DESCRIPTION_MAX.toLocaleString("en-US")} characters.`,
+  instructions: `Only the Bot reads these, after what it does. Up to ${INSTRUCTIONS_MAX_SHOWN} characters.`,
+};
 
 const TEXT_SCHEMAS: Record<TextField, ZodType<string>> = {
   name: agentFormSchema.shape.name,
@@ -156,7 +166,10 @@ export function SetupSections({ agent }: { agent: AgentProfile }) {
                 </ItemMedia>
                 <ItemContent>
                   <ItemTitle>{label}</ItemTitle>
-                  <ItemDescription>{shown(field)}</ItemDescription>
+                  <ItemDescription>
+                    {shown(field) ||
+                      (field === "instructions" ? NO_INSTRUCTIONS : "")}
+                  </ItemDescription>
                 </ItemContent>
                 {agent.canManage ? (
                   <ItemActions>
@@ -210,6 +223,7 @@ export function SetupSections({ agent }: { agent: AgentProfile }) {
       <ConnectionSection agent={agent} />
       {open ? (
         <EditTextDialog
+          hint={TEXT_HINTS[open.field]}
           label={open.label}
           multiline={open.multiline ?? false}
           onClose={() => setEditing(null)}
@@ -397,6 +411,7 @@ function sharedSummary(isPublic: boolean): string {
  */
 function EditTextDialog({
   label,
+  hint,
   value,
   multiline,
   schema,
@@ -404,6 +419,8 @@ function EditTextDialog({
   onClose,
 }: {
   label: string;
+  /** What the text is for and how long it may be, under the box. */
+  hint?: string;
   value: string;
   multiline: boolean;
   schema: ZodType<string>;
@@ -446,6 +463,9 @@ function EditTextDialog({
             <Textarea
               aria-label={label}
               autoFocus
+              // The box grows with its text, and instructions may run to pages: it scrolls past
+              // half the window so Save stays on screen.
+              className="max-h-[50vh] overflow-y-auto"
               onChange={(event) => setDraft(event.target.value)}
               rows={5}
               value={draft}
@@ -464,6 +484,9 @@ function EditTextDialog({
               value={draft}
             />
           )}
+          {hint ? (
+            <p className="text-muted-foreground text-sm">{hint}</p>
+          ) : null}
           {error ? (
             <p className="text-destructive text-sm" role="alert">
               {error}

@@ -2,6 +2,10 @@ import { randomUUID } from "node:crypto";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
+import {
+  BOT_INSTRUCTIONS_MAX,
+  ROLE_DESCRIPTION_MAX,
+} from "../agents/profile-types";
 import type { AppVariables } from "../auth/guards";
 import {
   RoutineNotFoundError,
@@ -152,7 +156,9 @@ export function createDeliveryRoutes(deps: {
         ? { principalBot: deps.apiTokens.principalBot }
         : {}),
     }),
-    bodyLimit({ maxSize: 64 * 1024 }),
+    // Room for a proposal's instructions at their longest in a script that takes three bytes a
+    // character, with the rest of the proposal beside them.
+    bodyLimit({ maxSize: 128 * 1024 }),
   );
   errorRoutes(routes);
   /*
@@ -300,7 +306,14 @@ export function createDeliveryRoutes(deps: {
       const botPayload = z.strictObject({
         name: z.string().trim().min(1).max(80),
         title: z.string().trim().max(120).optional(),
-        roleDescription: z.string().trim().min(1).max(1000),
+        roleDescription: z.string().trim().min(1).max(ROLE_DESCRIPTION_MAX),
+        // What it is told beyond what it does. Shown whole on the card, where the person can edit it.
+        instructions: z
+          .string()
+          .trim()
+          .min(1)
+          .max(BOT_INSTRUCTIONS_MAX)
+          .optional(),
         skills: z.array(z.string().min(1).max(100)).max(10).optional(),
         // Servers the Bot would use. The person sees them on the card and nothing is attached until they approve.
         servers: z
@@ -321,13 +334,26 @@ export function createDeliveryRoutes(deps: {
           payload: serverPayload,
         }),
         // New instructions for a Bot that exists. Only the instructions: its name, who sees it and
-        // what it may use are not a token's to ask for.
+        // what it may use are not a token's to ask for. `instructions` is the text the Bot is to be
+        // told, and the card decides where it goes: over the Bot's instructions when it has some,
+        // over what it does when that is all it runs on. `roleDescription` is the older spelling,
+        // which always replaces what it does.
         z.strictObject({
           kind: z.literal("bot_edit"),
-          payload: z.strictObject({
-            agentId: z.string().min(1).max(200),
-            roleDescription: z.string().trim().min(1).max(1000),
-          }),
+          payload: z.union([
+            z.strictObject({
+              agentId: z.string().min(1).max(200),
+              roleDescription: z
+                .string()
+                .trim()
+                .min(1)
+                .max(ROLE_DESCRIPTION_MAX),
+            }),
+            z.strictObject({
+              agentId: z.string().min(1).max(200),
+              instructions: z.string().trim().min(1).max(BOT_INSTRUCTIONS_MAX),
+            }),
+          ]),
         }),
       ]);
       const fromToken = (c: Context<{ Variables: ApiTokenVariables }>) =>

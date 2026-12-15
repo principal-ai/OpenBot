@@ -185,7 +185,7 @@ test("what the person edits is what gets created", async () => {
   await user.clear(box);
   await user.type(box, "  Only ever say hello.  ");
   expect(
-    view.getByText(`${"Only ever say hello.".length} of 1000`),
+    view.getByText(`${"Only ever say hello.".length} of 1,000`),
   ).toBeTruthy();
 
   await user.click(view.getByText("Create it"));
@@ -210,7 +210,7 @@ test("past the limit the count says by how much and Create is off", async () => 
   await user.clear(box);
   await user.type(box, "x".repeat(1003));
 
-  expect(view.getByText(/1003 of 1000\. Cut 3 characters/)).toBeTruthy();
+  expect(view.getByText(/1,003 of 1,000\. Cut 3 characters/)).toBeTruthy();
   const button = view.getByText("Create it") as HTMLButtonElement;
   expect(button.disabled).toBe(true);
   await user.click(button);
@@ -438,4 +438,48 @@ test("a tool that could not be added is named in the answer", () => {
     toolsFailed: ["Trails"],
   });
   expect(text).toContain("Trails could not be added");
+});
+
+/*
+ * A proposal may bring instructions longer than what it does can be. What it does is then a row
+ * of its own, shown whole, and the box edits the instructions, to their own limit.
+ */
+test("a proposal with instructions of its own shows what it does and creates both", async () => {
+  const user = userEvent.setup({ document });
+  const told = "Check each receipt against the policy. ".repeat(40).trim();
+  expect(told.length).toBeGreaterThan(1000);
+  const created: { roleDescription: string; instructions?: string }[] = [];
+  const view = routed(
+    <ProposedBotCard
+      args={{
+        ...DRAFT,
+        roleDescription: "Chases renewals.",
+        instructions: told,
+      }}
+      create={async (values) => {
+        created.push({
+          roleDescription: values.roleDescription,
+          instructions: values.instructions,
+        });
+        return MADE;
+      }}
+      respond={async () => {}}
+    />,
+  );
+
+  expect(await view.findByText("Chases renewals.")).toBeTruthy();
+  const box = (await view.findByLabelText(
+    /Its instructions/,
+  )) as HTMLTextAreaElement;
+  expect(box.value).toBe(told);
+  expect(
+    view.getByText(`${told.length.toLocaleString("en-US")} of 20,000`),
+  ).toBeTruthy();
+
+  await user.click(view.getByText("Create it"));
+  await waitFor(() =>
+    expect(created).toEqual([
+      { roleDescription: "Chases renewals.", instructions: told },
+    ]),
+  );
 });

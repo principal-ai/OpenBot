@@ -6,7 +6,7 @@ import { Badge, GalleryFrame } from "@/components/gallery/frame";
 import { PageSection } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
 import type { AgentFormValues } from "@/lib/agents/form";
-import { profileUpdateInput } from "@/lib/agents/form";
+import { profileUpdateInput, ROLE_DESCRIPTION_MAX } from "@/lib/agents/form";
 import { updateAgentMutationOptions } from "@/lib/agents/mutations";
 import { createdBotIdIn, wasCreated } from "@/lib/agents/proposal";
 import { agentQueryOptions } from "@/lib/agents/queries";
@@ -133,6 +133,7 @@ function BotProposal({
         name: proposal.payload.name,
         title: proposal.payload.title,
         roleDescription: proposal.payload.roleDescription,
+        instructions: proposal.payload.instructions,
         skills: proposal.payload.skills,
       }}
       create={create}
@@ -260,7 +261,7 @@ function BotEditProposal({
   answer: string | undefined;
   onAnswered(text: string): void;
 }) {
-  const { agentId, roleDescription } = proposal.payload;
+  const { agentId } = proposal.payload;
   const bot = useQuery({ ...agentQueryOptions(agentId), retry: false });
   const update = useMutation(updateAgentMutationOptions(queryClient));
   const resolve = useMutation(resolveProposalMutationOptions(queryClient));
@@ -285,7 +286,10 @@ function BotEditProposal({
       });
       await update.mutateAsync({
         agentId,
-        input: profileUpdateInput(current, { roleDescription }),
+        input: profileUpdateInput(
+          current,
+          instructionsEdit(proposal.payload, current).patch,
+        ),
       });
       await finish(
         "approved",
@@ -313,7 +317,10 @@ function BotEditProposal({
         </Link>
       </GalleryFrame>
     );
-  const same = bot.data?.roleDescription.trim() === roleDescription.trim();
+  const edit = bot.data ? instructionsEdit(proposal.payload, bot.data) : null;
+  const asked =
+    proposal.payload.instructions ?? proposal.payload.roleDescription;
+  const same = edit?.now?.trim() === asked.trim();
   return (
     <GalleryFrame
       caption="Something asked to replace this Bot's instructions."
@@ -326,10 +333,18 @@ function BotEditProposal({
         </p>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          <Instructions label="Now" text={bot.data?.roleDescription} />
-          <Instructions label="Asked for" text={roleDescription} />
+          <Instructions
+            label="Now"
+            text={edit ? edit.now || "It has none." : undefined}
+          />
+          <Instructions label="Asked for" text={asked} />
         </div>
       )}
+      {edit?.added ? (
+        <p className="mt-2 text-muted-foreground text-sm">
+          What it does stays as it is. It is told these after that.
+        </p>
+      ) : null}
       {same ? (
         <p className="mt-2 text-muted-foreground text-sm">
           These are the instructions it already has.
@@ -371,11 +386,47 @@ function BotEditProposal({
   );
 }
 
+/**
+ * Where asked-for instructions go on the Bot as it is now, and the text they replace.
+ *
+ * A Bot with instructions of its own has them replaced, and what it does is left alone. A Bot that
+ * runs on what it does has that replaced, as it always was, when the new text is short enough to
+ * be shown to people. Longer text becomes its instructions and what it does stays (`added`), since
+ * nothing else could hold it. The older `roleDescription` ask always replaces what it does.
+ */
+export function instructionsEdit(
+  payload: Extract<TokenProposal, { kind: "bot_edit" }>["payload"],
+  current: { roleDescription: string; instructions?: string },
+): {
+  patch: Pick<AgentFormValues, "roleDescription"> | { instructions: string };
+  now: string;
+  added?: true;
+} {
+  if (payload.instructions === undefined)
+    return {
+      patch: { roleDescription: payload.roleDescription },
+      now: current.roleDescription,
+    };
+  const has = current.instructions?.trim() ?? "";
+  if (has) return { patch: { instructions: payload.instructions }, now: has };
+  if (payload.instructions.trim().length <= ROLE_DESCRIPTION_MAX)
+    return {
+      patch: { roleDescription: payload.instructions },
+      now: current.roleDescription,
+    };
+  return {
+    patch: { instructions: payload.instructions },
+    now: "",
+    added: true,
+  };
+}
+
 function Instructions({ label, text }: { label: string; text?: string }) {
   return (
     <div>
       <p className="font-medium text-muted-foreground text-xs">{label}</p>
-      <p className="mt-1 whitespace-pre-wrap rounded-md border border-border p-2 text-sm">
+      {/* Scrolls in place: instructions may run to pages, and the buttons stay in reach. */}
+      <p className="mt-1 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-md border border-border p-2 text-sm">
         {text ?? "Loading…"}
       </p>
     </div>

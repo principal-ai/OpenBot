@@ -17,7 +17,7 @@ export interface BotFields {
    */
   title: string;
   /**
-   * What it does, 1 to 1000 characters once trimmed. A Bot with no endpoint runs on these words.
+   * What it does, 1 to 1000 characters once trimmed. People see it on the Bot's page, and the Bot is told it before its instructions.
    * @minLength 1
    * @maxLength 1000
    */
@@ -29,9 +29,8 @@ export interface BotFields {
   /** Whether it gets a computer of its own. Absent leaves it as it is. True needs the owner's Isolated Bots switch. */
   isolated?: boolean;
   /**
-   * New instructions for the starter Bot, 1 to 1000 characters once trimmed. Absent leaves them as they are; every other Bot ignores them.
-   * @minLength 1
-   * @maxLength 1000
+   * What the Bot is told beyond what it does, up to 20000 characters once trimmed. Absent leaves them as they are. Empty removes them, except from the starter Bot, which is refused.
+   * @maxLength 20000
    */
   instructions?: string;
 }

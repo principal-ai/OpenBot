@@ -456,8 +456,9 @@ components:
         instructions:
           type: string
           description: >-
-            What the starter Bot is told, kept apart from its role description.
-            Only the starter Bot has instructions.
+            What the Bot is told beyond what it does, kept apart from its role
+            description. Empty when it has none. Present only when the caller
+            may manage the Bot.
         framework:
           type: string
           description: >-
@@ -584,8 +585,8 @@ components:
           minLength: 1
           maxLength: 1000
           description: >-
-            What it does, 1 to 1000 characters once trimmed. A Bot with no
-            endpoint runs on these words.
+            What it does, 1 to 1000 characters once trimmed. People see it on
+            the Bot's page, and the Bot is told it before its instructions.
         visibility:
           $ref: '#/components/schemas/BotVisibility'
         endpoint:
@@ -603,12 +604,11 @@ components:
             True needs the owner's Isolated Bots switch.
         instructions:
           type: string
-          minLength: 1
-          maxLength: 1000
+          maxLength: 20000
           description: >-
-            New instructions for the starter Bot, 1 to 1000 characters once
-            trimmed. Absent leaves them as they are; every other Bot ignores
-            them.
+            What the Bot is told beyond what it does, up to 20000 characters
+            once trimmed. Absent leaves them as they are. Empty removes them,
+            except from the starter Bot, which is refused.
     CreateBotRequest:
       description: A new Bot.
       allOf:

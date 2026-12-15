@@ -227,6 +227,7 @@ export function createBotChat(options: {
               name: string;
               title?: string;
               roleDescription: string;
+              instructions?: string;
               skills?: string[];
               servers?: { title: string; url: string; tools?: string[] }[];
             };
@@ -234,7 +235,7 @@ export function createBotChat(options: {
         | { kind: "mcp_server"; payload: { title: string; url: string } }
         | {
             kind: "bot_edit";
-            payload: { agentId: string; roleDescription: string };
+            payload: { agentId: string; instructions: string };
           },
     ) {
       const { proposal } = await call<{ proposal: Record<string, unknown> }>(

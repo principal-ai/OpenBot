@@ -561,12 +561,23 @@ export function registeredAgentFromRow(
     const systemPrompt = configuration?.systemPrompt;
     const trimmedSystemPrompt =
       typeof systemPrompt === "string" ? systemPrompt.trim() : "";
+    /*
+     * What a person told it beyond what it does, after what it does: the order a remote Bot's
+     * standing role has them in (`standingRoleMessage`). A Bot a person made has its role
+     * description as its prompt, and its instructions are kept beside it so each is edited alone.
+     */
+    const instructions =
+      typeof configuration.standingInstructions === "string"
+        ? configuration.standingInstructions.trim()
+        : "";
     return trimmedSystemPrompt.length > 0
       ? {
           id: row.id,
           name: row.name,
           type: "built_in",
-          systemPrompt: trimmedSystemPrompt,
+          systemPrompt: instructions
+            ? `${trimmedSystemPrompt}\n\n${instructions}`
+            : trimmedSystemPrompt,
           ...(row.title.trim() ? { title: row.title.trim() } : {}),
           framework: frameworkOf(row),
         }

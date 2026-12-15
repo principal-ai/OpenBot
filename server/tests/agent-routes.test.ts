@@ -193,6 +193,33 @@ describe("agent input parser", () => {
     });
   });
 
+  /*
+   * What it does is short because people and the router read it. Instructions are for the Bot
+   * alone, so they run to 20,000 characters, and an empty text is a request to remove them.
+   */
+  test("takes instructions far longer than what it does, and refuses them past their own limit", () => {
+    expect(
+      parseAgentInput({
+        ...validInput,
+        instructions: ` ${"i".repeat(20_000)} `,
+      }),
+    ).toEqual({
+      ok: true,
+      value: { ...validInput, instructions: "i".repeat(20_000) },
+    });
+    expect(parseAgentInput({ ...validInput, instructions: "  " })).toEqual({
+      ok: true,
+      value: { ...validInput, instructions: "" },
+    });
+    expect(
+      parseAgentInput({ ...validInput, instructions: "i".repeat(20_001) }),
+    ).toEqual({
+      ok: false,
+      error: "Instructions must be text of 20000 characters or fewer.",
+    });
+    expect(parseAgentInput({ ...validInput, instructions: 7 }).ok).toBe(false);
+  });
+
   test("trims every accepted field and ignores forged fields", () => {
     expect(
       parseAgentInput({
@@ -351,7 +378,12 @@ describe("agent lifecycle routes", () => {
       async list() {
         return [
           profile(),
-          profile({ id: "agent-2", ownerUserId: "user-2" }),
+          // Somebody else's, with instructions the caller may not change and so is not sent.
+          profile({
+            id: "agent-2",
+            ownerUserId: "user-2",
+            instructions: "Never approve travel.",
+          }),
           profile({
             id: "system-agent",
             ownerUserId: null,
@@ -388,6 +420,8 @@ describe("agent lifecycle routes", () => {
           isolated: false,
           isolationActive: false,
           isolationOffReason: null,
+          // The caller's own, so its instructions come with it: none yet.
+          instructions: "",
         },
         {
           id: "agent-2",

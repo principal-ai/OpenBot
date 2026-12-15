@@ -16,9 +16,9 @@ import {
 } from "@tanstack/react-query";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { Face } from "@/components/agents/bot-face";
 import { CustomAgentCta } from "@/components/agents/custom-agent-cta";
 import { HarnessMark } from "@/components/agents/harness-mark";
-import { Face } from "@/components/agents/bot-face";
 import { BusinessComputerLink } from "@/components/edition/team-features-dialog";
 import { PluginLogo } from "@/components/plugins/plugin-logo";
 import { RoutinesAppHint } from "@/components/routines/routines-app-hint";
@@ -51,6 +51,9 @@ import {
   type AgentFormValues,
   agentFormSchema,
   agentInputFrom,
+  INSTRUCTIONS_MAX,
+  INSTRUCTIONS_MAX_SHOWN,
+  ROLE_DESCRIPTION_MAX,
 } from "@/lib/agents/form";
 import {
   ISOLATION_NOT_ALLOWED,
@@ -206,6 +209,9 @@ function NewBotFlow({ onCreated }: { onCreated: (agentId: string) => void }) {
   const [direction, setDirection] = useState(1);
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string>();
+  /** What it does: what people see on its page. Optional, and short. */
+  const [does, setDoes] = useState("");
+  /** What it is told, at whatever length that takes. Optional. */
   const [instructions, setInstructions] = useState("");
   /** Private until said otherwise: a Bot shown to everybody by accident is the worse mistake. */
   const [visibility, setVisibility] = useState<Visibility>("private");
@@ -266,6 +272,13 @@ function NewBotFlow({ onCreated }: { onCreated: (agentId: string) => void }) {
   }, [createdId, reduceMotion]);
 
   const named = name.trim() !== "";
+  /*
+   * Instructions short enough to show are also what it does when nothing else was written, which
+   * is what this box always did. Longer ones are only for the Bot, so its page needs words of its
+   * own, and the sheet asks for them under the box.
+   */
+  const needsDoes =
+    does.trim() === "" && instructions.trim().length > ROLE_DESCRIPTION_MAX;
   const endpointIssue =
     endpoint.trim() === ""
       ? "Enter your agent's address."
@@ -275,7 +288,7 @@ function NewBotFlow({ onCreated }: { onCreated: (agentId: string) => void }) {
   const canContinue =
     !busy &&
     (step === "about"
-      ? named && (custom || builtInAvailable)
+      ? named && !needsDoes && (custom || builtInAvailable)
       : step === "runtime"
         ? runtime?.kind === "managed"
         : endpointIssue === undefined || !tried);
@@ -295,7 +308,9 @@ function NewBotFlow({ onCreated }: { onCreated: (agentId: string) => void }) {
         name: name.trim(),
         title: poweredBy(chosen),
         roleDescription:
-          instructions.trim() || defaultInstructions(name.trim(), chosen),
+          does.trim() ||
+          instructions.trim() ||
+          defaultInstructions(name.trim(), chosen),
         visibility: personal ? "private" : visibility,
         // A Bot that runs here has no address; whatever was typed on the way past stays behind.
         endpoint: managed ? endpoint.trim() : "",
@@ -303,6 +318,10 @@ function NewBotFlow({ onCreated }: { onCreated: (agentId: string) => void }) {
         // Only what the box shows: a tick the person can no longer change is not sent.
         isolated:
           !personal && isolated && isolationAvailable && isolationAllowed,
+        // Kept apart only beside words for what it does. Alone, they are those words, above.
+        ...(does.trim() && instructions.trim()
+          ? { instructions: instructions.trim() }
+          : {}),
       }),
       // The framework picked from the list, so the Bot is told what runs it. None for an agent
       // somebody already runs, since nobody said what is behind its address.
@@ -441,6 +460,9 @@ function NewBotFlow({ onCreated }: { onCreated: (agentId: string) => void }) {
                   personal={personal}
                   apps={giveable}
                   turnedOn={turnedOn}
+                  does={does}
+                  needsDoes={needsDoes}
+                  onDoes={setDoes}
                   instructions={instructions}
                   leftOut={leftOut}
                   name={name}
@@ -654,14 +676,21 @@ function AboutStep({
   isolation,
   name,
   nameError,
+  does,
+  needsDoes,
   instructions,
   visibility,
   onName,
+  onDoes,
   onInstructions,
   onVisibility,
 }: {
   name: string;
   nameError?: string;
+  does: string;
+  /** Whether the instructions are too long to stand in for what it does. */
+  needsDoes: boolean;
+  onDoes: (value: string) => void;
   instructions: string;
   visibility: Visibility;
   onName: (value: string) => void;
@@ -700,19 +729,54 @@ function AboutStep({
         )}
       </Field>
       <Field>
+        <FieldLabel htmlFor="new-bot-does">
+          What it does
+          {needsDoes ? null : (
+            <span className="font-normal text-muted-foreground">Optional</span>
+          )}
+        </FieldLabel>
+        <Textarea
+          aria-describedby={needsDoes ? "new-bot-does-error" : undefined}
+          aria-invalid={needsDoes}
+          autoComplete="off"
+          id="new-bot-does"
+          maxLength={ROLE_DESCRIPTION_MAX}
+          onChange={(event) => onDoes(event.target.value)}
+          placeholder="Review receipts, categorize expenses, and prepare reimbursement reports."
+          rows={2}
+          value={does}
+        />
+        {needsDoes && (
+          <p
+            id="new-bot-does-error"
+            role="alert"
+            className="text-sm text-destructive"
+          >
+            Say what it does in a sentence or two. People see it on the Bot's
+            page.
+          </p>
+        )}
+      </Field>
+      <Field>
         <FieldLabel htmlFor="new-bot-instructions">
           Instructions
           <span className="font-normal text-muted-foreground">Optional</span>
         </FieldLabel>
         <Textarea
           autoComplete="off"
+          // The box grows with its text, and instructions may run to pages.
+          className="max-h-64 overflow-y-auto"
           id="new-bot-instructions"
-          maxLength={1000}
+          maxLength={INSTRUCTIONS_MAX}
           onChange={(event) => onInstructions(event.target.value)}
-          placeholder="Review receipts, categorize expenses, and prepare reimbursement reports."
+          placeholder="Check each receipt against the travel policy. Ask before approving anything over $500."
           rows={5}
           value={instructions}
         />
+        <p className="text-muted-foreground text-sm">
+          Tell it how to work, in as much detail as it needs. Up to{" "}
+          {INSTRUCTIONS_MAX_SHOWN} characters.
+        </p>
       </Field>
       {personal ? (
         <BusinessComputerLink />

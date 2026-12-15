@@ -145,6 +145,12 @@ export const proposedBotSchema = z.object({
     .describe(
       "The coworker's standing instructions, written as directions to it in the imperative, up to 1000 characters. Say what it does, what it must not conclude, and what it says when the evidence is thin. This text is given to a model on every turn in every channel, so write the rules that should always hold rather than a description of the coworker in the third person. Do not address the person talking to it.",
     ),
+  instructions: z
+    .string()
+    .optional()
+    .describe(
+      "Further standing instructions, up to 20000 characters, for a coworker whose job cannot be said in roleDescription's 1000. The coworker is given roleDescription and then these on every turn, so do not repeat one in the other. Omit for most coworkers.",
+    ),
   skills: z
     .array(z.string())
     .optional()
@@ -177,6 +183,7 @@ export function checkProposal(args: {
   name?: unknown;
   title?: unknown;
   roleDescription?: unknown;
+  instructions?: unknown;
   skills?: unknown;
 }): CheckedBot {
   const parsed = agentFormSchema.safeParse({
@@ -187,6 +194,10 @@ export function checkProposal(args: {
     visibility: "private",
     endpoint: "",
     authValue: "",
+    // Only when there are some: an empty text would ask the server to remove what was never set.
+    ...(typeof args.instructions === "string" && args.instructions.trim()
+      ? { instructions: args.instructions }
+      : {}),
   });
   if (parsed.success) {
     return { ok: true, skills: skillSlugsIn(args.skills), values: parsed.data };

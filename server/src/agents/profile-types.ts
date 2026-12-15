@@ -1,5 +1,16 @@
 export type AgentVisibility = "public" | "private";
 
+/** The most characters "What it does" may hold. It is shown to people and read on every routing. */
+export const ROLE_DESCRIPTION_MAX = 1000;
+
+/**
+ * The most characters a Bot's instructions may hold.
+ *
+ * Far more than {@link ROLE_DESCRIPTION_MAX} because only the Bot reads them: they are not shown on
+ * its profile and are not in the routing prompt, so their length costs the one Bot they belong to.
+ */
+export const BOT_INSTRUCTIONS_MAX = 20_000;
+
 export type AgentActor = {
   id: string;
   role: "admin" | "user";
@@ -44,12 +55,14 @@ export type AgentProfile = {
    */
   principal?: true;
   /**
-   * What the personal starter is told, kept apart from `roleDescription`, which says what it does.
+   * What the Bot is told, kept apart from `roleDescription`, which says what it does.
    *
-   * The starter is the one Bot a person may edit whose instructions are not its description: the
-   * package writes a `system_prompt` for the model and a `role_description` for the person, and a
-   * conversation's header shows the second. Every other Bot answers null or leaves it out: a Bot a
-   * person made runs on its role description, and a package's own Bot keeps its prompt to itself.
+   * A Bot a person made is told what it does and then these, when it has any: null means it runs on
+   * its role description alone. The personal starter always has them, since the package writes a
+   * `system_prompt` for the model and a `role_description` for the person. A package's own Bot
+   * keeps its prompt to itself and answers null.
+   *
+   * Only somebody who may manage the Bot is sent them (`agentDto`).
    */
   instructions?: string | null;
   /**
@@ -88,8 +101,9 @@ export type CreateAgentInput = Pick<
    */
   isolated?: boolean;
   /**
-   * New instructions for the personal starter. Absent leaves them as they are, and any other Bot
-   * ignores it: its instructions are its role description.
+   * The Bot's instructions, kept apart from what it does. Absent leaves them as they are. Empty
+   * removes them, and the Bot runs on its role description alone; the personal starter is the
+   * exception, since its instructions are what it works from (`InstructionsRequiredError`).
    */
   instructions?: string;
   /**

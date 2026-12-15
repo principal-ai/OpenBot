@@ -7,6 +7,10 @@
  * tool added here cannot widen a token.
  */
 import { z } from "zod";
+import {
+  BOT_INSTRUCTIONS_MAX,
+  ROLE_DESCRIPTION_MAX,
+} from "../agents/profile-types";
 import type { createBotChat } from "./bot-chat";
 
 export type BotChat = ReturnType<typeof createBotChat>;
@@ -163,11 +167,21 @@ export function botChatTools(
       input: z.object({
         name: z.string().min(1).max(80),
         title: z.string().max(120).optional().describe("A short subtitle."),
+        description: z
+          .string()
+          .min(1)
+          .max(ROLE_DESCRIPTION_MAX)
+          .optional()
+          .describe(
+            `What the Bot does, in a sentence or two. People see it on the Bot's page, and it decides which messages are sent to the Bot. At most ${ROLE_DESCRIPTION_MAX} characters. Needed when instructions is longer than that; without it, instructions is also what people see.`,
+          ),
         instructions: z
           .string()
           .min(1)
-          .max(1000)
-          .describe("What the Bot does and how. At most 1000 characters."),
+          .max(BOT_INSTRUCTIONS_MAX)
+          .describe(
+            `What the Bot does and how, written as directions to it. At most ${BOT_INSTRUCTIONS_MAX} characters. Only the Bot and the person who manages it read these when description is given.`,
+          ),
         servers: z
           .array(
             z.object({
@@ -188,11 +202,28 @@ export function botChatTools(
             "MCP servers the Bot needs. The person sees them on the approval card; they are added and given to the Bot only when they approve.",
           ),
       }),
-      run: (chat, { name, title, instructions, servers }) =>
-        chat.propose({
+      run: async (
+        chat,
+        { name, title, description, instructions, servers },
+      ) => {
+        // With no description the one text is both, which only what people see is short enough for.
+        if (!description && instructions.trim().length > ROLE_DESCRIPTION_MAX)
+          throw new Error(
+            `Instructions longer than ${ROLE_DESCRIPTION_MAX} characters need a description: what the Bot does, in a sentence or two.`,
+          );
+        return chat.propose({
           kind: "bot",
-          payload: { name, title, roleDescription: instructions, servers },
-        }),
+          payload: description
+            ? {
+                name,
+                title,
+                roleDescription: description,
+                instructions,
+                servers,
+              }
+            : { name, title, roleDescription: instructions, servers },
+        });
+      },
     }),
     tool({
       name: "propose_mcp_server",
@@ -216,15 +247,15 @@ export function botChatTools(
         instructions: z
           .string()
           .min(1)
-          .max(1000)
+          .max(BOT_INSTRUCTIONS_MAX)
           .describe(
-            "The Bot's complete new instructions. At most 1000 characters.",
+            `The Bot's complete new instructions. At most ${BOT_INSTRUCTIONS_MAX} characters.`,
           ),
       }),
       run: (chat, { bot, instructions }) =>
         chat.propose({
           kind: "bot_edit",
-          payload: { agentId: bot, roleDescription: instructions },
+          payload: { agentId: bot, instructions },
         }),
     }),
     tool({

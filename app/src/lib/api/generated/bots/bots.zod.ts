@@ -100,7 +100,7 @@ export const ListBotsResponse = zod.object({
           .string()
           .optional()
           .describe(
-            "What the starter Bot is told, kept apart from its role description. Only the starter Bot has instructions.",
+            "What the Bot is told beyond what it does, kept apart from its role description. Empty when it has none. Present only when the caller may manage the Bot.",
           ),
         framework: zod
           .string()
@@ -194,7 +194,7 @@ export const createBotBodyOneTitleMax = 120;
 export const createBotBodyOneRoleDescriptionMax = 1000;
 
 export const createBotBodyOneAuthHeaderRegExp = new RegExp("^[A-Za-z0-9-]*$");
-export const createBotBodyOneInstructionsMax = 1000;
+export const createBotBodyOneInstructionsMax = 20000;
 
 export const CreateBotBody = zod
   .object({
@@ -214,7 +214,7 @@ export const CreateBotBody = zod
       .min(1)
       .max(createBotBodyOneRoleDescriptionMax)
       .describe(
-        "What it does, 1 to 1000 characters once trimmed. A Bot with no endpoint runs on these words.",
+        "What it does, 1 to 1000 characters once trimmed. People see it on the Bot's page, and the Bot is told it before its instructions.",
       ),
     visibility: zod
       .enum(["public", "private"])
@@ -248,11 +248,10 @@ export const CreateBotBody = zod
       ),
     instructions: zod
       .string()
-      .min(1)
       .max(createBotBodyOneInstructionsMax)
       .optional()
       .describe(
-        "New instructions for the starter Bot, 1 to 1000 characters once trimmed. Absent leaves them as they are; every other Bot ignores them.",
+        "What the Bot is told beyond what it does, up to 20000 characters once trimmed. Absent leaves them as they are. Empty removes them, except from the starter Bot, which is refused.",
       ),
   })
   .and(
@@ -316,7 +315,7 @@ export const CreateBotResponse = zod.object({
         .string()
         .optional()
         .describe(
-          "What the starter Bot is told, kept apart from its role description. Only the starter Bot has instructions.",
+          "What the Bot is told beyond what it does, kept apart from its role description. Empty when it has none. Present only when the caller may manage the Bot.",
         ),
       framework: zod
         .string()
@@ -439,7 +438,7 @@ export const GetBotResponse = zod.object({
         .string()
         .optional()
         .describe(
-          "What the starter Bot is told, kept apart from its role description. Only the starter Bot has instructions.",
+          "What the Bot is told beyond what it does, kept apart from its role description. Empty when it has none. Present only when the caller may manage the Bot.",
         ),
       framework: zod
         .string()
@@ -532,7 +531,7 @@ export const updateBotBodyOneTitleMax = 120;
 export const updateBotBodyOneRoleDescriptionMax = 1000;
 
 export const updateBotBodyOneAuthHeaderRegExp = new RegExp("^[A-Za-z0-9-]*$");
-export const updateBotBodyOneInstructionsMax = 1000;
+export const updateBotBodyOneInstructionsMax = 20000;
 
 export const UpdateBotBody = zod
   .object({
@@ -552,7 +551,7 @@ export const UpdateBotBody = zod
       .min(1)
       .max(updateBotBodyOneRoleDescriptionMax)
       .describe(
-        "What it does, 1 to 1000 characters once trimmed. A Bot with no endpoint runs on these words.",
+        "What it does, 1 to 1000 characters once trimmed. People see it on the Bot's page, and the Bot is told it before its instructions.",
       ),
     visibility: zod
       .enum(["public", "private"])
@@ -586,11 +585,10 @@ export const UpdateBotBody = zod
       ),
     instructions: zod
       .string()
-      .min(1)
       .max(updateBotBodyOneInstructionsMax)
       .optional()
       .describe(
-        "New instructions for the starter Bot, 1 to 1000 characters once trimmed. Absent leaves them as they are; every other Bot ignores them.",
+        "What the Bot is told beyond what it does, up to 20000 characters once trimmed. Absent leaves them as they are. Empty removes them, except from the starter Bot, which is refused.",
       ),
   })
   .describe("A Bot's fields after the change.");
@@ -644,7 +642,7 @@ export const UpdateBotResponse = zod.object({
         .string()
         .optional()
         .describe(
-          "What the starter Bot is told, kept apart from its role description. Only the starter Bot has instructions.",
+          "What the Bot is told beyond what it does, kept apart from its role description. Empty when it has none. Present only when the caller may manage the Bot.",
         ),
       framework: zod
         .string()

@@ -5,8 +5,15 @@ import type { AgentProfile } from "./queries";
  * Browser-side coworker form contract. Limits match the server parser so validation errors can be
  * shown next to fields before submit.
  */
-/** The most characters a Bot's instructions may hold. Shown on the card that proposes one. */
+/** The most characters "What it does" may hold. Shown on the card that proposes a Bot. */
 export const ROLE_DESCRIPTION_MAX = 1000;
+/**
+ * The most characters a Bot's instructions may hold. Far more than what it does, because only the
+ * Bot reads them: they are not on its page for other people and are not read to choose a Bot.
+ */
+export const INSTRUCTIONS_MAX = 20_000;
+/** `INSTRUCTIONS_MAX` as a person reads it. */
+export const INSTRUCTIONS_MAX_SHOWN = INSTRUCTIONS_MAX.toLocaleString("en-US");
 
 export const agentFormSchema = z.object({
   name: z
@@ -47,13 +54,16 @@ export const agentFormSchema = z.object({
    */
   isolated: z.boolean().optional(),
   /**
-   * The starter Bot's instructions, which only its Setup page sends. Absent leaves them as they are.
+   * What the Bot is told beyond what it does. Absent leaves them as they are, and empty removes
+   * them: the server refuses that for the starter Bot, which works from them.
    */
   instructions: z
     .string()
     .trim()
-    .min(1, "Instructions are required.")
-    .max(1000, "Instructions must be 1000 characters or fewer.")
+    .max(
+      INSTRUCTIONS_MAX,
+      `Instructions must be ${INSTRUCTIONS_MAX_SHOWN} characters or fewer.`,
+    )
     .optional(),
 });
 

@@ -17,14 +17,17 @@ import {
   AgentNotFoundError,
   AgentNotManageableError,
   type AgentProfileStore,
+  InstructionsRequiredError,
   IsolationRefusedError,
   ManagedAgentUnavailableError,
   ProtectedAgentError,
 } from "./profile-store";
-import type {
-  AgentActor,
-  AgentProfile,
-  CreateAgentInput,
+import {
+  type AgentActor,
+  type AgentProfile,
+  BOT_INSTRUCTIONS_MAX,
+  type CreateAgentInput,
+  ROLE_DESCRIPTION_MAX,
 } from "./profile-types";
 
 type AgentInputParseResult =
@@ -79,8 +82,8 @@ export function parseAgentInput(
 
   const roleDescription = boundedText(
     input.roleDescription,
-    1000,
-    "What it does must be text between 1 and 1000 characters.",
+    ROLE_DESCRIPTION_MAX,
+    `What it does must be text between 1 and ${ROLE_DESCRIPTION_MAX} characters.`,
   );
   if (typeof roleDescription !== "string") return roleDescription;
 
@@ -158,17 +161,19 @@ export function parseAgentInput(
     if (endpoint) harness = named.id;
   }
 
-  // Absent leaves them as they are. Only the personal starter keeps instructions apart from what
-  // it does, and the same limit holds for them as held when they were edited as that text.
+  // Absent leaves them as they are, and empty removes them. They are kept apart from what it does
+  // and only the Bot reads them, so they may run far longer. See `BOT_INSTRUCTIONS_MAX`.
   let instructions: string | undefined;
   if (input.instructions !== undefined) {
-    const bounded = boundedText(
-      input.instructions,
-      1000,
-      "Instructions must be text between 1 and 1000 characters.",
-    );
-    if (typeof bounded !== "string") return bounded;
-    instructions = bounded;
+    const trimmed =
+      typeof input.instructions === "string" ? input.instructions.trim() : null;
+    if (trimmed === null || trimmed.length > BOT_INSTRUCTIONS_MAX) {
+      return {
+        ok: false,
+        error: `Instructions must be text of ${BOT_INSTRUCTIONS_MAX} characters or fewer.`,
+      };
+    }
+    instructions = trimmed;
   }
 
   return {
@@ -1036,8 +1041,12 @@ function agentDto(actor: AgentActor, agent: AgentProfile) {
     hasCallbackToken: agent.hasCallbackToken,
     // What the owner asked for. Whether it is in effect is `isolationActive`, added by the route.
     isolated: agent.isolated,
-    // The personal starter's, for its Setup page. No other Bot's DTO carries any.
-    ...(agent.instructions ? { instructions: agent.instructions } : {}),
+    // What it is told beyond what it does, for its Setup page, and only for somebody who may change
+    // it: a Bot other people can use does not show them how it was told to work. Empty when it has
+    // none, so the page can tell "none yet" from "not yours to see".
+    ...(canManageAgent(actor, agent)
+      ? { instructions: agent.instructions ?? "" }
+      : {}),
     // What runs it, by name, so a page can say that where it would otherwise show an address.
     ...(agent.framework ? { framework: agent.framework } : {}),
     canManage: canManageAgent(actor, agent),
@@ -1062,7 +1071,10 @@ function mapStoreError(context: Context, error: unknown): Response {
       403,
     );
   }
-  if (error instanceof ManagedAgentUnavailableError) {
+  if (
+    error instanceof ManagedAgentUnavailableError ||
+    error instanceof InstructionsRequiredError
+  ) {
     return context.json({ error: error.message }, 400);
   }
   if (error instanceof AgentAssignedError) {

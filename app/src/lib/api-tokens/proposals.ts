@@ -14,6 +14,8 @@ export type TokenProposal =
         name: string;
         title?: string;
         roleDescription: string;
+        /** What it would be told beyond what it does. */
+        instructions?: string;
         skills?: string[];
         servers?: { title: string; url: string; tools?: string[] }[];
       };
@@ -29,7 +31,13 @@ export type TokenProposal =
       id: string;
       /** New instructions for a Bot that exists. */
       kind: "bot_edit";
-      payload: { agentId: string; roleDescription: string };
+      /**
+       * `instructions` is the text the Bot is to be told, which the card places
+       * (`instructionsEdit`). `roleDescription` is the older spelling, which replaces what it does.
+       */
+      payload:
+        | { agentId: string; roleDescription: string; instructions?: never }
+        | { agentId: string; instructions: string; roleDescription?: never };
       createdAt: string;
     };
 

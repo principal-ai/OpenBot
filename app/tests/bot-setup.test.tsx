@@ -268,17 +268,53 @@ test("the starter Bot's Setup edits its instructions apart from what it does", a
   });
 });
 
-test("a Bot whose instructions are what it does has no separate Instructions row", async () => {
+/*
+ * What it does is held to 1000 characters because people read it and Principal AI reads it to
+ * choose a Bot. A Bot that needs more is told the rest in its instructions, which any Bot a person
+ * may change has a row for, whether or not it has any yet.
+ */
+test("a Bot with no instructions says so, and renaming it sends none", async () => {
   serve(MANAGED);
   const view = draw("personal");
   expect(
     await view.findByRole("button", { name: /^What it does/ }),
   ).toBeTruthy();
-  expect(view.queryByRole("button", { name: /^Instructions/ })).toBeNull();
+  expect(
+    view.getByRole("button", { name: /^Instructions/ }).textContent,
+  ).toContain("None yet.");
 
   await rename(view, "Receipts");
   await waitFor(() => expect(updates).toHaveLength(1));
   expect(updates[0]).not.toHaveProperty("instructions");
+});
+
+test("a Bot is given instructions far longer than what it does may be", async () => {
+  serve(MANAGED);
+  const view = draw("personal");
+  const user = userEvent.setup({ document: view.baseElement.ownerDocument });
+  const long = "Check the policy. ".repeat(60).trim();
+  expect(long.length).toBeGreaterThan(1000);
+
+  await user.click(await view.findByRole("button", { name: /^Instructions/ }));
+  await user.type(
+    await view.findByRole("textbox", { name: "Instructions" }),
+    long,
+  );
+  await user.click(view.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => expect(updates).toHaveLength(1));
+  expect(updates[0]).toMatchObject({
+    roleDescription: "Review receipts.",
+    instructions: long,
+  });
+});
+
+test("somebody who can't change a Bot is not shown its instructions", async () => {
+  serve(MANAGED, "somebody-else", { instructions: "Never approve travel." });
+  const view = draw();
+  expect(await view.findByText("What it does")).toBeTruthy();
+  expect(view.queryByText("Instructions")).toBeNull();
+  expect(view.queryByText("Never approve travel.")).toBeNull();
 });
 
 test("a built-in coworker can be renamed on a deployment whose own Bot lives on localhost", async () => {

@@ -3,7 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { Badge, GalleryFrame } from "@/components/gallery/frame";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { type AgentFormValues, ROLE_DESCRIPTION_MAX } from "@/lib/agents/form";
+import {
+  type AgentFormValues,
+  INSTRUCTIONS_MAX,
+  ROLE_DESCRIPTION_MAX,
+} from "@/lib/agents/form";
 import {
   botCardAnswer,
   checkProposal,
@@ -121,11 +125,22 @@ export function ProposedBotCard({
     return <Unwritable problems={checked.problems} respond={respond} />;
   }
   const { values: proposed, skills } = checked;
-  const instructions = edited ?? proposed.roleDescription;
+  /*
+   * Most proposals are one text: what the Bot does is what it is told, and the box below edits it.
+   * One that brings longer instructions of its own keeps what it does as a row above, shown whole,
+   * and the box edits the instructions, to their own limit.
+   */
+  const separate = proposed.instructions !== undefined;
+  const limit = separate ? INSTRUCTIONS_MAX : ROLE_DESCRIPTION_MAX;
+  const instructions =
+    edited ?? proposed.instructions ?? proposed.roleDescription;
   const length = instructions.trim().length;
-  const over = length - ROLE_DESCRIPTION_MAX;
+  const over = length - limit;
   const empty = length === 0;
-  const values = { ...proposed, roleDescription: instructions.trim() };
+  const values = separate
+    ? { ...proposed, instructions: instructions.trim() }
+    : { ...proposed, roleDescription: instructions.trim() };
+  const count = `${length.toLocaleString("en-US")} of ${limit.toLocaleString("en-US")}`;
 
   const make = async () => {
     setSending("create");
@@ -168,6 +183,14 @@ export function ProposedBotCard({
         <dd className="min-w-0 break-words font-medium">{values.name}</dd>
         <dt className="truncate text-muted-foreground">Job</dt>
         <dd className="min-w-0 break-words">{values.title}</dd>
+        {separate ? (
+          <>
+            <dt className="truncate text-muted-foreground">What it does</dt>
+            <dd className="min-w-0 whitespace-pre-wrap break-words">
+              {values.roleDescription}
+            </dd>
+          </>
+        ) : null}
         {tools?.length ? (
           <>
             <dt className="truncate text-muted-foreground">Tools</dt>
@@ -229,8 +252,8 @@ export function ProposedBotCard({
         {empty
           ? "Instructions can't be empty."
           : over > 0
-            ? `${length} of ${ROLE_DESCRIPTION_MAX}. Cut ${over} ${over === 1 ? "character" : "characters"} to create it.`
-            : `${length} of ${ROLE_DESCRIPTION_MAX}`}
+            ? `${count}. Cut ${over.toLocaleString("en-US")} ${over === 1 ? "character" : "characters"} to create it.`
+            : count}
       </p>
 
       <p className="mt-2 text-muted-foreground text-xs">

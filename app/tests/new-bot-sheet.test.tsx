@@ -280,6 +280,46 @@ test("Create fills in what was left blank, then hands over", async () => {
   expect(handedOver).toEqual(["agent_new"]);
 });
 
+/*
+ * One box used to be both what the Bot does and what it is told, held to 1000 characters. Short
+ * instructions written alone still are both. Longer ones are only for the Bot, so the sheet asks
+ * what it does before it will create one.
+ */
+test("long instructions need words for what it does, and both are sent", async () => {
+  const { view, user } = await opened();
+  await user.type(await view.findByLabelText("Name"), "Expense Review");
+  const long = "Check the policy. ".repeat(60).trim();
+  expect(long.length).toBeGreaterThan(1000);
+  await user.type(view.getByLabelText(/^Instructions/), long);
+
+  expect(view.getByRole("alert").textContent).toContain(
+    "Say what it does in a sentence or two.",
+  );
+  const create = view.getByRole("button", {
+    name: "Create Bot",
+  }) as HTMLButtonElement;
+  expect(create.disabled).toBe(true);
+
+  await user.type(view.getByLabelText(/^What it does/), "Reviews receipts.");
+  expect(view.queryByRole("alert")).toBeNull();
+  await user.click(create);
+  await view.findByText("Expense Review is ready");
+  expect(creates[0]).toMatchObject({
+    roleDescription: "Reviews receipts.",
+    instructions: long,
+  });
+});
+
+test("short instructions written alone are what it does, as they always were", async () => {
+  const { view, user } = await opened();
+  await user.type(await view.findByLabelText("Name"), "Expense Review");
+  await user.type(view.getByLabelText(/^Instructions/), "Review carefully");
+  await user.click(view.getByRole("button", { name: "Create Bot" }));
+  await view.findByText("Expense Review is ready");
+  expect(creates[0]).toMatchObject({ roleDescription: "Review carefully" });
+  expect(creates[0]).not.toHaveProperty("instructions");
+});
+
 test("refuses an empty or unreachable custom endpoint without creating", async () => {
   verdict = { ok: false, reason: "Nothing answered at that address." };
   const { view, user } = await connected("");
