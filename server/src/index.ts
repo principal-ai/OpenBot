@@ -87,12 +87,14 @@ import { readAuditVocabulary } from "./audit-ask";
 import { startRetentionSweeps } from "./audit-retention";
 import { createAuth, sessionLifetimeMs } from "./auth";
 import { DEV_ACTOR, initializeDevActorUser } from "./auth/dev-actor";
+import { emailDomainAllowed } from "./auth/email-domain";
 import { createEntra, withEntraBearer } from "./auth/entra";
 import type { AuthService } from "./auth/guards";
 import { createRoleRepository } from "./auth/guards";
 import { createIdentityProviderStore } from "./auth/identity-provider-store";
 import { createOrganizationAuth } from "./auth/organization";
 import { organizationUserStore } from "./auth/organization-store";
+import { roleForEmail } from "./auth/roles";
 import { openbotAddress } from "./browser/address";
 import { botBrowserNetwork } from "./browser/bot-browser";
 import { personBrowserEgressPolicy } from "./browser/egress";
@@ -200,6 +202,7 @@ import {
   createGithubTokenService,
   createGithubTokenVault,
 } from "./identity/github-token";
+import { GITHUB_DOTCOM_REALM } from "./identity/providers";
 import { retireIdentityLinks, retireOwnedAccounts } from "./identity/retire";
 import { slackCodeRedeemer } from "./identity/slack-redeem";
 import { createIdentityStore } from "./identity/store";
@@ -254,6 +257,7 @@ import { offeredMemoryTools } from "./memory/tools";
 import { reportModelAvailability } from "./model-availability-check";
 import { useModelCallSink } from "./model-calls";
 import { createModelCatalogue } from "./model-catalogue";
+import { handoverFrom } from "./oauth/handover";
 import { reviewAccountFrom } from "./oauth/review";
 import { createOAuthStore } from "./oauth/store";
 import { createSignInNotifier, createSignInResumer } from "./passwords/resume";
@@ -1385,6 +1389,20 @@ const reviewAccount = (() => {
     console.error(
       JSON.stringify({
         type: "review-account-disabled",
+        reason: error instanceof Error ? error.message : String(error),
+      }),
+    );
+    return null;
+  }
+})();
+// The same for the site that hands people over: a mistake turns it off and says so.
+const handoverSite = (() => {
+  try {
+    return handoverFrom(process.env);
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        type: "site-handover-disabled",
         reason: error instanceof Error ? error.message : String(error),
       }),
     );
@@ -3699,6 +3717,128 @@ const app = createApp(
                     .onConflictDoNothing();
                   const made = await find();
                   return made ? grantRole(made) : null;
+                },
+              },
+            }
+          : {}),
+        // Offered where Better Auth signs people in, as tokens are: a handed-over person is one of
+        // its people, let in by the rules its own sign-in applies.
+        ...(handoverSite &&
+        config.auth &&
+        !config.singleUser &&
+        !organizationAuth
+          ? {
+              handover: {
+                ...handoverSite,
+                person: async (who) => {
+                  const admitted = config.auth?.allowedEmailDomains ?? [];
+                  const admins = config.auth?.initialAdminEmails ?? [];
+                  const identity = {
+                    provider: who.provider,
+                    realm: GITHUB_DOTCOM_REALM,
+                    subject: who.subject,
+                  };
+                  /** Why somebody already here is not handed over, or null when they are. */
+                  const turnedAway = (
+                    person: Awaited<ReturnType<typeof peopleStore.find>>,
+                  ) =>
+                    !person
+                      ? "no_such_person"
+                      : person.revoked
+                        ? "access_removed"
+                        : // Whoever holds the site's secret must not be able to become one.
+                          person.role === "admin"
+                          ? "administrator"
+                          : person.role !== "user"
+                            ? "no_role"
+                            : !emailDomainAllowed(person.email, admitted)
+                              ? "email_domain_not_admitted"
+                              : null;
+                  // An account they linked here is who they are, whatever address the site was given.
+                  const linked = await identityStore.linkedUser(identity);
+                  if (linked) {
+                    if (linked.status !== "active")
+                      return { refused: "link_needs_reconnect" };
+                    const why = turnedAway(
+                      await peopleStore.find(linked.userId),
+                    );
+                    if (why) return { refused: why };
+                    await agentProfileStore
+                      .ensurePrincipal(linked.userId)
+                      .catch(() => null);
+                    return { userId: linked.userId };
+                  }
+                  // Otherwise the verified address decides, as it does at every sign-in here, and
+                  // the rules a sign-in applies before an account exists are applied first.
+                  if (!emailDomainAllowed(who.email, admitted))
+                    return { refused: "email_domain_not_admitted" };
+                  if (await peopleStore.isRevoked(who.email))
+                    return { refused: "access_removed" };
+                  if (roleForEmail(who.email, admins) === "admin")
+                    return { refused: "administrator" };
+                  const find = async () =>
+                    (
+                      await database
+                        .select({ id: users.id })
+                        .from(users)
+                        .where(sql`lower(${users.email}) = ${who.email}`)
+                    )[0]?.id ?? null;
+                  let userId = await find();
+                  const isNew = !userId;
+                  if (!userId) {
+                    await database
+                      .insert(users)
+                      .values({
+                        id: crypto.randomUUID(),
+                        email: who.email,
+                        name: who.handle,
+                      })
+                      .onConflictDoNothing();
+                    userId = await find();
+                    if (!userId) return { refused: "account_not_made" };
+                    // Every Bot lookup reads the person's role, and a person with none is refused.
+                    await database
+                      .insert(userRoles)
+                      .values({ userId, role: "user" })
+                      .onConflictDoNothing();
+                  }
+                  const why = turnedAway(await peopleStore.find(userId));
+                  if (why) return { refused: why };
+                  // The provider's account is linked so the next handover finds them by it. Only for
+                  // somebody with no GitHub account here yet: linking replaces the one a person has,
+                  // and with it the connection they made themselves.
+                  const held = await identityStore.identitiesFor(userId);
+                  if (!held.some((link) => link.provider === who.provider))
+                    await identityStore
+                      .linkVerified(identity, userId, {
+                        method: "oauth",
+                        handle: who.handle,
+                      })
+                      .catch((error: unknown) => {
+                        console.warn(
+                          JSON.stringify({
+                            type: "site-handover-not-linked",
+                            userId,
+                            error:
+                              error instanceof Error
+                                ? error.message
+                                : String(error),
+                          }),
+                        );
+                      });
+                  if (isNew)
+                    await recordAuditEvent(bootAuditStore, {
+                      eventType: "handover.signed_in",
+                      targetType: "person",
+                      targetId: userId,
+                      actorUserId: userId,
+                      initiator: DEPLOYMENT_INITIATOR,
+                      payload: { site: handoverSite.issuer, created: true },
+                    }).catch(() => undefined);
+                  await agentProfileStore
+                    .ensurePrincipal(userId)
+                    .catch(() => null);
+                  return { userId };
                 },
               },
             }

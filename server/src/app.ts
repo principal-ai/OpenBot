@@ -500,6 +500,8 @@ export function createApp(
         oauth?: OAuthStore;
         /** The one account that may sign in with a password, for an app store's reviewer. */
         review?: Parameters<typeof createOAuthRoutes>[0]["review"];
+        /** The one other site that signs people in itself and hands them over. */
+        handover?: Parameters<typeof createOAuthRoutes>[0]["handover"];
       };
     };
     memory?: { store: MemoryStore; ingestion: MemoryIngestion };
@@ -1921,11 +1923,14 @@ export function createApp(
           requireUser,
           reachesBot: tokens.reachesBot,
           review: coworker.delivery.mcp?.review,
+          handover: coworker.delivery.mcp?.handover,
           record: auditStore
             ? async (event) => {
                 await recordAuditEvent(auditStore, {
                   eventType: event.type,
-                  targetType: "review_account",
+                  targetType: event.type.startsWith("handover.")
+                    ? "site_handover"
+                    : "review_account",
                   ...(event.userId ? { actorUserId: event.userId } : {}),
                   initiator: DEPLOYMENT_INITIATOR,
                   payload: event.payload,

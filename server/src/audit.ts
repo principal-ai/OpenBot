@@ -653,6 +653,14 @@ export const auditEventTypes = [
    */
   "review.signed_in",
   "review.refused",
+  /*
+   * A person another site of ours signed in and handed over (oauth/handover.ts), or a handover that
+   * was refused. The site is trusted for who a person is, so the trail is where that trust can be
+   * checked. The payload names the site, the provider's id for the person, the Bots and the network,
+   * never the statement or the address in it.
+   */
+  "handover.signed_in",
+  "handover.refused",
   /** An authenticated trigger (webhook, provider, email, Slack) queued a responsibility run. */
   "responsibility.triggered",
   /*

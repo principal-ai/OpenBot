@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
+import { SignJWT } from "jose";
 import type { AppVariables } from "../src/auth/guards";
 import { createDatabase } from "../src/db/client";
 import { users } from "../src/db/schema/core";
@@ -543,6 +544,140 @@ test("registration is limited per caller, so one address cannot fill the list", 
     clientIds.push(((await r.json()) as { client_id: string }).client_id);
   }
   expect(statuses[2]?.status).toBe(429);
+});
+
+test("a site of ours hands over a person it signed in, who gets a token for the listed Bots, and nobody else's statement is taken", async () => {
+  const secret = "a-secret-only-the-two-servers-hold";
+  const site = {
+    issuer: "https://site.test",
+    secret,
+    agentIds: ["bot-a", "elsewhere"],
+    name: "The site",
+  };
+  const recorded: { type: string; payload: Record<string, unknown> }[] = [];
+  const asked: unknown[] = [];
+  let answer: { userId: string } | { refused: string } = { userId: owner };
+  const handed = createOAuthRoutes({
+    record: async (event) => {
+      recorded.push({ type: event.type, payload: event.payload });
+    },
+    store,
+    baseUrl: base,
+    requireUser,
+    reachesBot: async (_owner, agentId) => agentId.startsWith("bot-"),
+    handover: {
+      ...site,
+      person: async (who) => {
+        asked.push(who);
+        return answer;
+      },
+    },
+    limits: { token: 1000 },
+  });
+  const statement = (
+    claims: Record<string, unknown> = {},
+    signedWith = secret,
+  ) => {
+    const issued = Math.floor(Date.now() / 1000);
+    return new SignJWT({
+      login: "ada",
+      email: "ada@example.test",
+      email_verified: true,
+      ...claims,
+    })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuer(site.issuer)
+      .setAudience(base)
+      .setSubject("github:101")
+      .setIssuedAt(issued)
+      .setExpirationTime(issued + 120)
+      .sign(new TextEncoder().encode(signedWith));
+  };
+  const ask = async (assertion: string, on = handed) =>
+    on.open.request(
+      `${base}/oauth/token`,
+      form({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion,
+      }),
+    );
+
+  // No app registers and no client_id is sent: the site is known by its secret.
+  const signedIn = await ask(await statement());
+  expect(signedIn.status).toBe(200);
+  const set = (await signedIn.json()) as {
+    access_token: string;
+    refresh_token: string;
+  };
+  expect(asked).toEqual([
+    {
+      provider: "github",
+      subject: "101",
+      handle: "ada",
+      email: "ada@example.test",
+    },
+  ]);
+  // The Bot the person cannot talk to is left out, and the site cannot propose.
+  const first = await tokens.resolve(set.access_token);
+  expect(first).toMatchObject({
+    userId: owner,
+    agentIds: ["bot-a"],
+    canPropose: false,
+  });
+  // It is an app like any other where the person looks, under the site's name, and theirs to end.
+  const listed = await store.grants(owner);
+  expect(
+    listed.filter((grant) => grant.clientName === "The site"),
+  ).toHaveLength(1);
+  const siteClient = (
+    await database
+      .select({ id: oauthClients.id })
+      .from(oauthClients)
+      .where(eq(oauthClients.name, "The site"))
+  )[0]?.id as string;
+  clientIds.push(siteClient);
+  expect(siteClient).toMatch(/^site_[0-9a-f]{32}$/);
+
+  // Handed over again, the grant before is ended: one a person and site, however often it asks.
+  const again = (await (await ask(await statement())).json()) as {
+    access_token: string;
+  };
+  expect(await tokens.resolve(set.access_token)).toBeNull();
+  expect(await tokens.resolve(again.access_token)).toMatchObject({
+    userId: owner,
+  });
+  expect(
+    (await store.grants(owner)).filter(
+      (grant) => grant.clientName === "The site",
+    ),
+  ).toHaveLength(1);
+
+  // A statement nobody here signed, and a person who is not let in, get one answer and no token.
+  const forged = await ask(await statement({}, "x".repeat(40)));
+  answer = { refused: "administrator" };
+  const turnedAway = await ask(await statement());
+  for (const response of [forged, turnedAway]) {
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "invalid_grant",
+      error_description: "This sign-in was not accepted.",
+    });
+  }
+  expect(asked).toHaveLength(3);
+  expect(recorded.map((event) => event.type)).toEqual([
+    "handover.signed_in",
+    "handover.signed_in",
+    "handover.refused",
+    "handover.refused",
+  ]);
+  expect(recorded[2]?.payload.reason).toBe("statement_not_verified");
+  expect(recorded[3]?.payload.reason).toBe("administrator");
+  // The trail names the provider's id, never the address or the statement.
+  expect(JSON.stringify(recorded)).not.toContain("example.test");
+
+  // Where no site is named, a statement is an unknown grant type like any other.
+  const off = await ask(await statement(), routes);
+  expect(off.status).toBe(401);
 });
 
 test("a deployment's review account signs in with its password, for its listed Bots, and nobody else does", async () => {

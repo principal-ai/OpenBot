@@ -387,6 +387,49 @@ export function createOAuthStore(
       });
     },
 
+    /**
+     * A grant for a person another site of ours signed in and handed over (see handover.ts). The
+     * route has verified the site's statement, found the person and chosen the Bots.
+     *
+     * The site is an app like any other where the person looks: it is listed in Settings under its
+     * name and ended there. It registers nothing, so it is given an id made from its address, the
+     * same one every time. One grant a person and site: a new one ends the one before, so a site
+     * that asks again each time its token lapses does not leave a trail of live grants.
+     */
+    async grantForSite(input: {
+      userId: string;
+      site: { issuer: string; name: string };
+      agentIds: string[];
+    }) {
+      await this.purge();
+      const clientId = `site_${sha(input.site.issuer).slice(0, 32)}`;
+      await database
+        .insert(oauthClients)
+        .values({ id: clientId, name: input.site.name, redirectUris: [] })
+        .onConflictDoUpdate({
+          target: oauthClients.id,
+          set: { name: input.site.name },
+        });
+      const before = await database
+        .select({ id: oauthGrants.id })
+        .from(oauthGrants)
+        .where(
+          and(
+            eq(oauthGrants.userId, input.userId),
+            eq(oauthGrants.clientId, clientId),
+            isNull(oauthGrants.revokedAt),
+          ),
+        );
+      for (const grant of before) await this.endGrant(grant.id);
+      return open({
+        userId: input.userId,
+        clientId,
+        clientName: input.site.name,
+        agentIds: [...new Set(input.agentIds)],
+        canPropose: false,
+      });
+    },
+
     /** A new access token for a refresh token, which is replaced. A second use of the old one ends the grant. */
     async refresh(input: { refreshToken: string; clientId: string }) {
       const dead = () =>

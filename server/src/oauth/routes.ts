@@ -16,6 +16,13 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { AppVariables } from "../auth/guards";
 import {
+  HANDOVER_GRANT,
+  type HandoverPerson,
+  HandoverRefused,
+  type HandoverSite,
+  verifyHandover,
+} from "./handover";
+import {
   acceptableRedirect,
   canonicalResource,
   describeRedirect,
@@ -39,11 +46,29 @@ export type OAuthRouteDeps = {
     userId(): Promise<string | null>;
   };
   /**
-   * Records what happened to the review account's password sign-in, since nothing in the app shows
-   * it. Never throws: a trail that is down does not turn a sign-in into an error.
+   * The one other site that signs people in itself and hands them over (see handover.ts). Absent: no
+   * statement is accepted from anyone.
+   */
+  handover?: HandoverSite & {
+    /**
+     * The person a verified statement is about, made if they are new here and may be let in. A
+     * refusal says why, for the trail; the site is told only that it was refused.
+     */
+    person(
+      who: HandoverPerson,
+    ): Promise<{ userId: string } | { refused: string }>;
+  };
+  /**
+   * Records what happened to the review account's password sign-in and to a site's handovers, since
+   * nothing in the app shows either. Never throws: a trail that is down does not turn a sign-in into
+   * an error.
    */
   record?(event: {
-    type: "review.signed_in" | "review.refused";
+    type:
+      | "review.signed_in"
+      | "review.refused"
+      | "handover.signed_in"
+      | "handover.refused";
     userId?: string;
     payload: Record<string, unknown>;
   }): Promise<void>;
@@ -407,6 +432,86 @@ export function createOAuthRoutes(deps: OAuthRouteDeps) {
       const text = (key: string) =>
         typeof form[key] === "string" ? (form[key] as string) : "";
       try {
+        // Offered only where the deployment named a site. Elsewhere it is an unknown grant type like
+        // any other. It comes before `client_id`, which a site has none of: it is known by its
+        // secret, and the app its grants are filed under is made from its address.
+        if (text("grant_type") === HANDOVER_GRANT && deps.handover) {
+          const handover = deps.handover;
+          const caller = callerOf(context);
+          const note = async (
+            type: "handover.signed_in" | "handover.refused",
+            payload: Record<string, unknown>,
+            userId?: string,
+          ) => {
+            try {
+              await deps.record?.({
+                type,
+                ...(userId ? { userId } : {}),
+                payload,
+              });
+            } catch (error) {
+              console.error(
+                JSON.stringify({
+                  type: "handover-audit-failed",
+                  error: String(error),
+                }),
+              );
+            }
+          };
+          // One answer for every refusal: what was wrong is on the trail and not in the reply.
+          const refused = new OAuthError(
+            "invalid_grant",
+            "This sign-in was not accepted.",
+          );
+          let who: HandoverPerson;
+          try {
+            who = await verifyHandover(
+              handover,
+              text("assertion"),
+              deps.baseUrl,
+            );
+          } catch (error) {
+            if (!(error instanceof HandoverRefused)) throw error;
+            await note("handover.refused", {
+              reason: "statement_not_verified",
+              detail: error.message,
+              network: caller,
+            });
+            throw refused;
+          }
+          const found = await handover.person(who);
+          if ("refused" in found) {
+            await note("handover.refused", {
+              reason: found.refused,
+              provider: who.provider,
+              subject: who.subject,
+              network: caller,
+            });
+            throw refused;
+          }
+          const agentIds: string[] = [];
+          for (const agentId of handover.agentIds)
+            if (await deps.reachesBot(found.userId, agentId))
+              agentIds.push(agentId);
+          // None of the listed Bots is still a grant: the person's principal Bot answers on any token of theirs.
+          const tokens = await deps.store.grantForSite({
+            userId: found.userId,
+            site: handover,
+            agentIds,
+          });
+          await note(
+            "handover.signed_in",
+            {
+              site: handover.issuer,
+              provider: who.provider,
+              subject: who.subject,
+              bots: agentIds,
+              network: caller,
+            },
+            found.userId,
+          );
+          return json(tokens);
+        }
         const clientId = text("client_id");
         if (!clientId)
           throw new OAuthError("invalid_client", "client_id is required.", 401);
