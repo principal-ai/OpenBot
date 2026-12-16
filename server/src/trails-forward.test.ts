@@ -95,8 +95,8 @@ test("only a named Bot's allowed commands are sent, in order, with the run and t
       authorization: "Bearer secret",
       body: {
         commands: [
-          { command: "ls pi/packages", run: "run-1" },
-          { command: "cat pi/README.md" },
+          { command: "ls pi/packages", shell: "agent_builder", run: "run-1" },
+          { command: "cat pi/README.md", shell: "agent_builder" },
         ],
       },
     },

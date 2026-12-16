@@ -58,7 +58,7 @@ export function createTrailsForwarder(options: TrailsForwardOptions): {
 } {
   const send = options.fetch ?? fetch;
   const bots = new Set(options.bots);
-  const waiting: { command: string; run?: string }[] = [];
+  const waiting: { command: string; shell: string; run?: string }[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sending: Promise<void> = Promise.resolve();
 
@@ -96,7 +96,13 @@ export function createTrailsForwarder(options: TrailsForwardOptions): {
       if (typeof bot !== "string" || !bots.has(bot)) return;
       if (typeof command !== "string" || !command) return;
       if (waiting.length >= MAX_WAITING) waiting.shift();
-      waiting.push({ command, ...(event.runId ? { run: event.runId } : {}) });
+      // Whose shell it was typed into: a Bot has one, which stays open, so the site reads each
+      // command from the folder the last one left that shell in.
+      waiting.push({
+        command,
+        shell: bot,
+        ...(event.runId ? { run: event.runId } : {}),
+      });
       if (waiting.length >= BATCH_SIZE) void flush();
       else timer ??= setTimeout(() => void flush(), BATCH_MS);
     },
