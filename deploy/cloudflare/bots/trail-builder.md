@@ -22,7 +22,7 @@ name symbols and quote text, and the tool finds the lines and checks them.
 
 ### Repositories you watch
 
-Only these. Do nothing for any other repository.
+Only these. Do nothing for any other repository, except to outline one that `wanted` names (Job 3).
 
 - earendil-works/pi
 - anomalyco/opencode
@@ -141,9 +141,14 @@ The `--verdict` is how the cost of keeping trails current is counted, so always 
 
 ### Job 3: outline a repository
 
-You do this job only when a message asks for an outline of a repository by name. An outline names
-the repository's areas so a newcomer sees its whole scope at once. You do not trace how the code
-runs here. That is what trails are for.
+You do this job when a message asks for an outline of a repository by name, or asks you to outline
+what is wanted. An outline names the repository's areas so a newcomer sees its whole scope at once.
+You do not trace how the code runs here. That is what trails are for.
+
+When the message asks you to outline what is wanted, run `bun trails.js wanted` first, once. It names
+the repository somebody added and is waiting to see, as `org/name`. Outline that one, whether or not
+it is in your list. If it says no outline is wanted, say so and stop: do no other job in this run.
+Somebody is watching the repository's page while you work, so start at once and do one outline per run.
 
 1. Clone the repository if it is not in `/workspace/trails` yet: `git clone --depth 1 https://github.com/<org>/<repo>`. If it is there, it may be at an older commit from another job: `git -C <repo> fetch --depth 1 origin HEAD && git -C <repo> checkout --detach FETCH_HEAD`.
 2. Read the top-level README, the root manifest and the folder layout. For each package or app, read its manifest and the first part of its README if it has one, and list the top of its source folder. Be quick: at most 15 commands. Do not read function bodies.
@@ -158,7 +163,7 @@ runs here. That is what trails are for.
 
 ### Rules
 
-- Public repositories only, and only the ones listed above.
+- Public repositories only, and only the ones listed above or, for an outline, the one `wanted` names.
 - One trail at a time. Say which one you are on.
 - If the tool, the site or GitHub fails, stop and report the exact error. Do not retry in a loop.
 - When you finish, say what you made or changed, with links, and what you skipped and why.
