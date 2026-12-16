@@ -160,6 +160,15 @@ export function botChatTools(
         chat.deleteRoutine(conversation, routine),
     }),
     tool({
+      name: "read_bot",
+      title: "Read a Bot",
+      description:
+        "What a Bot this token reaches is told and may use: its name, what it does, its instructions, and each MCP server it uses with that server's address and the tools it may call. Read it before propose_bot_instructions, which replaces the instructions whole, and before propose_bot_tools, which needs the server's address exactly as given here. Needs a token made with 'can propose'.",
+      input: z.object({ bot }),
+      readOnly: true,
+      run: (chat, { bot }) => chat.readBot(bot),
+    }),
+    tool({
       name: "propose_bot",
       title: "Propose a new Bot",
       description:

@@ -112,6 +112,13 @@ export type ApiTokenDeps = {
     owner: string,
     agentId: string,
   ): Promise<{ id: string; name: string; title: string } | null>;
+  /**
+   * What one Bot is told and which MCP servers' tools it may use, or null for a Bot the person
+   * cannot reach. For a token that proposes changes to it, which has to know what is there first:
+   * the instructions it would replace, and the address a server was added under. An address is
+   * given without its query, where a key may ride. Absent: a token cannot read a Bot.
+   */
+  botDetail?(owner: string, agentId: string): Promise<BotDetail | null>;
   /** A new conversation between the person and one Bot. */
   startConversation(
     owner: string,
@@ -128,6 +135,19 @@ export type ApiTokenDeps = {
    */
   principalBot?(owner: string): Promise<string | null>;
 };
+/** One Bot as a proposing token reads it. */
+export type BotDetail = {
+  id: string;
+  name: string;
+  title: string;
+  /** What it does, as people see it. */
+  description: string;
+  /** What it is told beyond that, or null when what it does is all it runs on. */
+  instructions: string | null;
+  /** The MCP servers it holds a grant on, each with the tools it may use, by name. */
+  servers: { title: string; url: string; tools: string[] }[];
+};
+
 const OTHER_BOT = "This token is not for that Bot.";
 export function createDeliveryRoutes(deps: {
   store: DeliveryStore;
@@ -268,6 +288,28 @@ export function createDeliveryRoutes(deps: {
               Number(a.id === grant.principalAgentId),
           ),
       });
+    });
+    /**
+     * One Bot in full, for a token that may propose: what it is told and what it may use. Only a
+     * proposing token reads this, since it is what a proposal is written against and nothing a
+     * conversation needs.
+     */
+    routes.get("/bots/:id", async (c) => {
+      const grant = c.var.apiToken;
+      if (!grant || !tokens.botDetail)
+        throw new DeliveryNotFoundError("Not found.");
+      if (!grant.canPropose)
+        return c.json(
+          {
+            error: "This token may not propose, so it reads no Bot in full.",
+          },
+          403,
+        );
+      const agentId = c.req.param("id");
+      if (!reaches(c, agentId)) return c.json({ error: OTHER_BOT }, 403);
+      const found = await tokens.botDetail(c.var.actor.id, agentId);
+      if (!found) throw new DeliveryNotFoundError("No such Bot.");
+      return c.json({ bot: found });
     });
     routes.post("/conversations", async (c) => {
       const { agentId } = z

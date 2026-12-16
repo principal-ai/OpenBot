@@ -215,6 +215,17 @@ export function createBotChat(options: {
         "PUT",
       );
     },
+    /** One Bot in full: what it is told, and the servers and tools it may use. */
+    async readBot(bot: string) {
+      return (
+        await call<{ bot: Record<string, unknown> }>(
+          `/${encodeURIComponent(bot)}`,
+          undefined,
+          "GET",
+          `${delivery}/bots`,
+        )
+      ).bot;
+    },
     /**
      * Asks the token's person to create something. Nothing is made until they answer in Principal AI,
      * which is why this returns a proposal to check on and not a Bot.

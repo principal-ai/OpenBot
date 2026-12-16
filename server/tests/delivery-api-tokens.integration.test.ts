@@ -172,6 +172,23 @@ function fixture(
           agentId.startsWith("bot-") && agentId !== "bot-gone"
             ? { id: agentId, name: `Name of ${agentId}`, title: "Helper" }
             : null,
+        botDetail: async (_owner, agentId) =>
+          agentId.startsWith("bot-") && agentId !== "bot-gone"
+            ? {
+                id: agentId,
+                name: `Name of ${agentId}`,
+                title: "Helper",
+                description: "Helps.",
+                instructions: null,
+                servers: [
+                  {
+                    title: "Trails",
+                    url: "https://ok.test/mcp",
+                    tools: ["search_trails"],
+                  },
+                ],
+              }
+            : null,
         ...(options.principal
           ? { principalBot: async () => options.principal ?? null }
           : {}),
@@ -772,6 +789,30 @@ test("a token proposes new instructions only for a Bot it reaches, and only the 
     (await edit({ agentId: "bot-a", roleDescription: "x".repeat(1001) }))
       .status,
   ).toBe(400);
+});
+
+test("only a proposing token reads a Bot in full, and only a Bot it is for", async () => {
+  const proposer = await mint(["bot-a", "bot-gone"], 90, true);
+  const talker = await mint(["bot-a"]);
+  const { call } = fixture({ signedIn: owner });
+  const read = await call("/bots/bot-a", { token: proposer.token });
+  expect(read.status).toBe(200);
+  expect(await read.json()).toMatchObject({
+    bot: {
+      id: "bot-a",
+      servers: [{ url: "https://ok.test/mcp", tools: ["search_trails"] }],
+    },
+  });
+  // A token that only talks reads no instructions, and no token reads another's Bot.
+  expect((await call("/bots/bot-a", { token: talker.token })).status).toBe(403);
+  expect((await call("/bots/bot-b", { token: proposer.token })).status).toBe(
+    403,
+  );
+  // One the person can no longer reach, and a signed-in session, which has the app's own pages.
+  expect((await call("/bots/bot-gone", { token: proposer.token })).status).toBe(
+    404,
+  );
+  expect((await call("/bots/bot-a")).status).toBe(404);
 });
 
 test("a token proposes more tools only for a Bot it reaches, by name, on an https server", async () => {

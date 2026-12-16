@@ -432,12 +432,16 @@ export function instructionsEdit(
   };
 }
 
-/** Two addresses of one server: compared without case, a trailing slash, or what follows a `#`. */
+/**
+ * Two addresses of one server: compared without case, a trailing slash, or what follows a `?` or a
+ * `#`. A token is shown a server's address without its query (read_bot), so that is what it asks by.
+ */
 const sameAddress = (a: string, b: string) => {
   const plain = (value: string) => {
     try {
       const url = new URL(value);
       url.hash = "";
+      url.search = "";
       return url.toString().replace(/\/+$/, "").toLowerCase();
     } catch {
       return value.trim().toLowerCase();

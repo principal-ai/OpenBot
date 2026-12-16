@@ -132,6 +132,7 @@ test("it initializes, lists its own tools with schemas, and adds the trails tool
       "list_conversations",
       "send_message",
       "create_routine",
+      "read_bot",
       "propose_bot",
       "propose_bot_instructions",
       "propose_bot_tools",

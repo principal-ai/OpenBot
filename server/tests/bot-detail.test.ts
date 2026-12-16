@@ -1,0 +1,64 @@
+import { expect, test } from "bun:test";
+import { botDetailOf, shownAddress } from "../src/delivery/bot-detail";
+
+/*
+ * A proposing token reads a Bot before it asks to change it. What it reads has to name each server
+ * by an address the person's card can match, list only the tools the Bot may call, and never carry
+ * a key that rides in a server's address.
+ */
+
+const BOT = {
+  id: "bot-a",
+  name: "Ask about trails",
+  title: "Answers from code trails",
+  roleDescription: "Answers questions about how code works.",
+};
+
+test("a Bot's grants are grouped by server, with each server's address and tool names", async () => {
+  const asked: string[][] = [];
+  const detail = await botDetailOf(
+    { ...BOT, instructions: "  Search first.  " },
+    ["trails/search_trails", "trails/get_trail", "notes/read/all", "/odd"],
+    async (ids) => {
+      asked.push(ids);
+      return [
+        { id: "trails", title: "Trails", url: "https://trails.test/mcp" },
+        { id: "notes", title: "Notes", url: "https://notes.test/mcp?key=s3" },
+      ];
+    },
+  );
+  expect(asked).toEqual([["trails", "notes"]]);
+  expect(detail).toEqual({
+    id: "bot-a",
+    name: "Ask about trails",
+    title: "Answers from code trails",
+    description: "Answers questions about how code works.",
+    instructions: "Search first.",
+    servers: [
+      { title: "Notes", url: "https://notes.test/mcp", tools: ["read/all"] },
+      {
+        title: "Trails",
+        url: "https://trails.test/mcp",
+        tools: ["get_trail", "search_trails"],
+      },
+    ],
+  });
+});
+
+test("a Bot with no grants reads no server, and one with no instructions says so", async () => {
+  let read = false;
+  const detail = await botDetailOf(BOT, [], async () => {
+    read = true;
+    return [];
+  });
+  expect(read).toBe(false);
+  expect(detail.servers).toEqual([]);
+  expect(detail.instructions).toBeNull();
+});
+
+test("an address is shown without what may hold a key", () => {
+  expect(shownAddress("https://u:p@a.test/mcp?token=abc#frag")).toBe(
+    "https://a.test/mcp",
+  );
+  expect(shownAddress("not an address")).toBe("");
+});

@@ -173,12 +173,14 @@ import {
   channelMemberships,
   channels,
   intelligenceChannelMappings,
+  mcpServers,
   modelCalls,
   recorderConnections,
   userRoles,
   users,
 } from "./db/schema";
 import { createApiTokenStore } from "./delivery/api-tokens";
+import { botDetailOf } from "./delivery/bot-detail";
 import {
   applyMachineAccount,
   machineAccountFrom,
@@ -3652,6 +3654,28 @@ const app = createApp(
                         title: profile.title,
                       }
                     : null;
+                },
+                botDetail: async (owner: string, agentId: string) => {
+                  const profile = await agentProfileStore.get(
+                    await actorFor(owner),
+                    agentId,
+                  );
+                  if (!profile) return null;
+                  return botDetailOf(
+                    profile,
+                    (await pluginStore.listForAgent(agentId)).tools.map(
+                      (tool) => tool.ref,
+                    ),
+                    (ids) =>
+                      database
+                        .select({
+                          id: mcpServers.id,
+                          title: mcpServers.title,
+                          url: mcpServers.url,
+                        })
+                        .from(mcpServers)
+                        .where(inArray(mcpServers.id, ids)),
+                  );
                 },
                 principalBot: (owner: string) =>
                   agentProfileStore.ensurePrincipal(owner),
