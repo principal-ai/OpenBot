@@ -236,6 +236,10 @@ export function createBotChat(options: {
         | {
             kind: "bot_edit";
             payload: { agentId: string; instructions: string };
+          }
+        | {
+            kind: "bot_tools";
+            payload: { agentId: string; url: string; tools: string[] };
           },
     ) {
       const { proposal } = await call<{ proposal: Record<string, unknown> }>(

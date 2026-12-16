@@ -774,6 +774,33 @@ test("a token proposes new instructions only for a Bot it reaches, and only the 
   ).toBe(400);
 });
 
+test("a token proposes more tools only for a Bot it reaches, by name, on an https server", async () => {
+  const proposer = await mint(["bot-a"], 90, true);
+  const { call } = fixture({ signedIn: owner });
+  const ask = (payload: Record<string, unknown>) =>
+    call("/proposals", {
+      token: proposer.token,
+      body: { kind: "bot_tools", payload },
+    });
+  const good = {
+    agentId: "bot-a",
+    url: "https://ok.test/mcp",
+    tools: ["about_repository"],
+  };
+  const made = await ask(good);
+  expect(made.status).toBe(201);
+  expect(
+    ((await made.json()) as { proposal: { kind: string; payload: unknown } })
+      .proposal,
+  ).toMatchObject({ kind: "bot_tools", payload: good });
+  // Another of the person's Bots, which this token was not made for.
+  expect((await ask({ ...good, agentId: "bot-b" })).status).toBe(403);
+  // No tools, a server that is not https, and anything beside the three fields.
+  expect((await ask({ ...good, tools: [] })).status).toBe(400);
+  expect((await ask({ ...good, url: "http://ok.test/mcp" })).status).toBe(400);
+  expect((await ask({ ...good, remove: ["search_trails"] })).status).toBe(400);
+});
+
 test("the person sees and answers proposals, a token only reads its own, and an answer stands", async () => {
   const proposer = await mint(["bot-a"], 90, true);
   const another = await mint(["bot-a"], 90, true);

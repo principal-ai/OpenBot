@@ -20,8 +20,12 @@ import {
   addServerByUrlMutationOptions,
   grantPlugin,
   invalidatePlugins,
+  refreshPluginServerMutationOptions,
 } from "@/lib/plugins/mutations";
-import { pluginsPageQueryOptions } from "@/lib/plugins/queries";
+import {
+  type PluginServer,
+  pluginsPageQueryOptions,
+} from "@/lib/plugins/queries";
 import { queryClient } from "@/query-client";
 
 /**
@@ -61,6 +65,13 @@ export function TokenProposals() {
             />
           ) : proposal.kind === "bot_edit" ? (
             <BotEditProposal
+              answer={answers[proposal.id]}
+              key={proposal.id}
+              onAnswered={(text) => answer(proposal.id, text)}
+              proposal={proposal}
+            />
+          ) : proposal.kind === "bot_tools" ? (
+            <BotToolsProposal
               answer={answers[proposal.id]}
               key={proposal.id}
               onAnswered={(text) => answer(proposal.id, text)}
@@ -419,6 +430,216 @@ export function instructionsEdit(
     now: "",
     added: true,
   };
+}
+
+/** Two addresses of one server: compared without case, a trailing slash, or what follows a `#`. */
+const sameAddress = (a: string, b: string) => {
+  const plain = (value: string) => {
+    try {
+      const url = new URL(value);
+      url.hash = "";
+      return url.toString().replace(/\/+$/, "").toLowerCase();
+    } catch {
+      return value.trim().toLowerCase();
+    }
+  };
+  return plain(a) === plain(b);
+};
+
+/**
+ * What an ask for tools comes to against the server as it lists them now: the ones to turn on, the
+ * ones the Bot already has, and the names the server does not list. Only a tool the server really
+ * lists can be granted, so a made-up name is shown as missing and never switched on.
+ */
+export function toolsAsked(
+  server: Pick<PluginServer, "tools"> | undefined,
+  agentId: string,
+  asked: string[],
+) {
+  const names = [...new Set(asked)];
+  const listed = (name: string) =>
+    server?.tools.find((tool) => tool.name === name);
+  return {
+    add: names.flatMap((name) => {
+      const tool = listed(name);
+      return tool && !tool.grantedTo.includes(agentId) ? [tool] : [];
+    }),
+    has: names.filter((name) => listed(name)?.grantedTo.includes(agentId)),
+    missing: names.filter((name) => !listed(name)),
+  };
+}
+
+/**
+ * More tools a token asks you to let a Bot use, on a server you already added.
+ *
+ * Each tool is named with what the server says it does and whether it changes anything, because the
+ * approval is the grant. The server's list is read again before anything is shown as missing and
+ * again before anything is turned on, so a tool the server gained a minute ago is found and one it
+ * dropped is not granted. Tools are only turned on here; taking one away is done on the Bot's page.
+ */
+function BotToolsProposal({
+  proposal,
+  answer,
+  onAnswered,
+}: {
+  proposal: Extract<TokenProposal, { kind: "bot_tools" }>;
+  answer: string | undefined;
+  onAnswered(text: string): void;
+}) {
+  const { agentId, url, tools } = proposal.payload;
+  const bot = useQuery({ ...agentQueryOptions(agentId), retry: false });
+  const page = useQuery(pluginsPageQueryOptions());
+  const refresh = useMutation(refreshPluginServerMutationOptions(queryClient));
+  const resolve = useMutation(resolveProposalMutationOptions(queryClient));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const name = bot.data?.name ?? "a Bot";
+  const server = page.data?.servers.find((row) => sameAddress(row.url, url));
+  const asked = toolsAsked(server, agentId, tools);
+  const finish = async (status: "approved" | "declined", message: string) => {
+    await resolve.mutateAsync({
+      id: proposal.id,
+      status,
+      result: { message, agentId },
+    });
+    onAnswered(message);
+  };
+  const allow = async () => {
+    if (!server) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      // The server is asked for its tools again first: the one asked for may be newer than our copy.
+      await refresh.mutateAsync(server.id).catch(() => undefined);
+      const fresh = await queryClient.fetchQuery({
+        ...pluginsPageQueryOptions(),
+        staleTime: 0,
+      });
+      const now = toolsAsked(
+        fresh.servers.find((row) => row.id === server.id),
+        agentId,
+        tools,
+      );
+      if (now.missing.length > 0) {
+        setProblem(
+          `${server.title} does not list ${now.missing.join(", ")}, so nothing was changed.`,
+        );
+        return;
+      }
+      for (const tool of now.add)
+        await grantPlugin({ agentId, kind: "mcp", ref: tool.ref });
+      invalidatePlugins(queryClient);
+      const names = tools.join(", ");
+      await finish(
+        "approved",
+        now.add.length > 0
+          ? `Allowed. ${name} can use ${names} on ${server.title}.`
+          : `${name} could already use ${names} on ${server.title}.`,
+      );
+    } catch (cause) {
+      setProblem(cause instanceof Error ? cause.message : "Couldn't save it.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (answer !== undefined)
+    return (
+      <GalleryFrame
+        action={<Badge tone="neutral">Done</Badge>}
+        title={`Tools for ${name}`}
+      >
+        <p className="text-sm">{answer}</p>
+        <Link
+          className="mt-2 inline-block text-sm underline"
+          params={{ agentId }}
+          to="/bots/$agentId"
+        >
+          Open the Bot
+        </Link>
+      </GalleryFrame>
+    );
+  const canManage = bot.data?.canManage ?? false;
+  return (
+    <GalleryFrame
+      caption="Something asked to let this Bot use more tools."
+      title={`More tools for ${name}`}
+    >
+      <p className="break-all font-mono text-sm">{url}</p>
+      {bot.isError ? (
+        <p className="mt-2 text-destructive text-sm" role="alert">
+          This Bot could not be loaded, so its tools cannot be changed from
+          here.
+        </p>
+      ) : page.data && !server ? (
+        <p className="mt-2 text-muted-foreground text-sm">
+          You have not added this server, so there is nothing to allow. Add it
+          from Connections first.
+        </p>
+      ) : (
+        <ul className="mt-2 flex flex-col gap-2">
+          {[...new Set(tools)].map((tool) => {
+            const listed = server?.tools.find((row) => row.name === tool);
+            return (
+              <li className="text-sm" key={tool}>
+                <span className="font-mono">{tool}</span>
+                {!page.data ? null : !listed ? (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · not listed yet. Allowing checks the server again.
+                  </span>
+                ) : asked.has.includes(tool) ? (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · it can use this already
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    ·{" "}
+                    {listed.destructive
+                      ? "can delete things"
+                      : listed.effect === "read"
+                        ? "reads only"
+                        : "can change things"}
+                    {listed.description ? `. ${listed.description}` : ""}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {problem ? (
+        <p className="mt-2 text-destructive text-sm" role="alert">
+          {problem}
+        </p>
+      ) : null}
+      <div className="mt-3 flex gap-2">
+        <Button
+          disabled={busy || !server || !canManage}
+          size="sm"
+          onClick={allow}
+        >
+          {busy ? "Allowing…" : "Allow these tools"}
+        </Button>
+        <Button
+          disabled={busy}
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            void finish("declined", "You didn't change this Bot's tools.")
+          }
+        >
+          Decline
+        </Button>
+      </div>
+      {bot.data && !canManage ? (
+        <p className="mt-2 text-muted-foreground text-sm">
+          You can't change this Bot, so there is nothing to allow.
+        </p>
+      ) : null}
+    </GalleryFrame>
+  );
 }
 
 function Instructions({ label, text }: { label: string; text?: string }) {

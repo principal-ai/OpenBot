@@ -66,7 +66,9 @@ export const tokenProposals = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     /** The token that filed it. Kept as text and not a key: ending a token must not erase its asks. */
     tokenId: text("token_id").notNull(),
-    kind: text("kind").$type<"bot" | "mcp_server" | "bot_edit">().notNull(),
+    kind: text("kind")
+      .$type<"bot" | "mcp_server" | "bot_edit" | "bot_tools">()
+      .notNull(),
     /** What was proposed, as the card shows it. Never a credential. */
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
     status: text("status")

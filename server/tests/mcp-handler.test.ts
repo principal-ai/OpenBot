@@ -134,6 +134,7 @@ test("it initializes, lists its own tools with schemas, and adds the trails tool
       "create_routine",
       "propose_bot",
       "propose_bot_instructions",
+      "propose_bot_tools",
       "proposal_status",
       "search_trails",
     ]),

@@ -259,6 +259,32 @@ export function botChatTools(
         }),
     }),
     tool({
+      name: "propose_bot_tools",
+      title: "Propose more tools for a Bot",
+      description:
+        "Ask the token's person to let a Bot this token reaches use more tools of an MCP server they have already added, for example one the server gained since the Bot was set up. Name the server by its address and the tools by name; read the server's tool list first. Nothing changes until they approve it in Principal AI, where they see each tool named. It only turns tools on: it takes none away, adds no server and sends no credential. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+      input: z.object({
+        bot,
+        server: z
+          .string()
+          .describe(
+            "The https address of an MCP server the person has already added.",
+          ),
+        tools: z
+          .array(z.string().min(1).max(100))
+          .min(1)
+          .max(20)
+          .describe(
+            "Names of the server's tools the Bot should be able to use, for example about_repository.",
+          ),
+      }),
+      run: (chat, { bot, server, tools }) =>
+        chat.propose({
+          kind: "bot_tools",
+          payload: { agentId: bot, url: server, tools },
+        }),
+    }),
+    tool({
       name: "proposal_status",
       title: "Check on a proposal",
       description:

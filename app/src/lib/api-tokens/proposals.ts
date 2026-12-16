@@ -39,6 +39,13 @@ export type TokenProposal =
         | { agentId: string; roleDescription: string; instructions?: never }
         | { agentId: string; instructions: string; roleDescription?: never };
       createdAt: string;
+    }
+  | {
+      id: string;
+      /** More of a server's tools for a Bot that exists. `url` names a server already added. */
+      kind: "bot_tools";
+      payload: { agentId: string; url: string; tools: string[] };
+      createdAt: string;
     };
 
 const PATH = "/api/delivery/proposals";

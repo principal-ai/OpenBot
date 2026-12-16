@@ -284,7 +284,7 @@ export function createDeliveryRoutes(deps: {
     });
     /*
      * Proposals. A token that may propose asks its person to create a Bot, add a server, or change
-     * the instructions of a Bot the token reaches. It does none of these: the person answers in the app, which calls the same endpoints a click would. These
+     * the instructions or add to the tools of a Bot the token reaches. It does none of these: the person answers in the app, which calls the same endpoints a click would. These
      * routes only keep the question and the answer.
      */
     const proposals = tokens.proposals;
@@ -355,6 +355,17 @@ export function createDeliveryRoutes(deps: {
             }),
           ]),
         }),
+        // More of a server's tools for a Bot that exists, by name. Only a server the person has
+        // already added, which the card checks: this adds no server and sends no credential. It
+        // turns tools on and never off, so the most an approved ask can do is what the card lists.
+        z.strictObject({
+          kind: z.literal("bot_tools"),
+          payload: z.strictObject({
+            agentId: z.string().min(1).max(200),
+            url: serverPayload.shape.url,
+            tools: z.array(z.string().trim().min(1).max(100)).min(1).max(20),
+          }),
+        }),
       ]);
       const fromToken = (c: Context<{ Variables: ApiTokenVariables }>) =>
         c.var.apiToken;
@@ -370,7 +381,7 @@ export function createDeliveryRoutes(deps: {
           );
         const input = proposalInput.parse(await c.req.json());
         // A token asks about its own Bots only, and only ones the person can still reach.
-        if (input.kind === "bot_edit") {
+        if (input.kind === "bot_edit" || input.kind === "bot_tools") {
           if (!reaches(c, input.payload.agentId))
             return c.json({ error: OTHER_BOT }, 403);
           if (!(await tokens.reachesBot(c.var.actor.id, input.payload.agentId)))
