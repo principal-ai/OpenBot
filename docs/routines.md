@@ -109,16 +109,17 @@ existing installation without anybody pressing Refresh. A start where nothing ch
 The routine belongs to whoever asked for it and runs as them. See
 [Who a routine runs as](#who-a-routine-runs-as).
 
-## The 15-minute floor and the 20-enabled cap
+## The 15-minute floor and the 100-enabled cap
 
 A routine may fire at most every 15 minutes. The floor exists because a model can be talked into
 anything a sentence can describe, including "every minute", and the floor is what a sentence cannot
 talk its way past.
 
-A person may have at most 30 routines switched on at once. The cap exists for the same reason as the
-floor: a conversation is an easy place to accumulate standing work without noticing, and 30 is about where a
-person's own list stops being something they can hold in their head. Switching one off frees a slot;
-deleting one is not required.
+A person may have at most 100 routines switched on at once. The cap exists for the same reason as the
+floor: a conversation is an easy place to accumulate standing work without noticing. It began at 20, about
+where a person's own list stops being something they can hold in their head; it is 100 here because one
+person's account holds the routines made for every watched repository, which nobody keeps as a list.
+Switching one off frees a slot; deleting one is not required.
 
 ## The fatigue rule
 
