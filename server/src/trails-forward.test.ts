@@ -129,3 +129,42 @@ test("a site that fails is reported and does not stop later commands", async () 
     "The trails site answered 503.",
   ]);
 });
+
+test("a command that arrives while a request is being sent is sent after it, and so are later ones", async () => {
+  const sent: string[][] = [];
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const forwarder = createTrailsForwarder({
+    site: "https://trails.test",
+    token: "secret",
+    bots: ["agent_builder"],
+    fetch: (async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as {
+        commands: { command: string }[];
+      };
+      sent.push(body.commands.map((each) => each.command));
+      // Only the first request is slow.
+      if (sent.length === 1) await held;
+      return Response.json({ ok: true });
+    }) as unknown as typeof fetch,
+  });
+  const run = (command: string) =>
+    forwarder.tap(action({ payload: { bot: "agent_builder", command } }));
+
+  run("ls a");
+  const first = forwarder.flush();
+  await Promise.resolve();
+  run("ls b");
+  release();
+  await first;
+  run("ls c");
+  const finished = await Promise.race([
+    forwarder.flush().then(() => true),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1500)),
+  ]);
+
+  expect(finished).toBe(true);
+  expect(sent).toEqual([["ls a"], ["ls b"], ["ls c"]]);
+});

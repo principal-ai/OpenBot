@@ -62,29 +62,33 @@ export function createTrailsForwarder(options: TrailsForwardOptions): {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sending: Promise<void> = Promise.resolve();
 
+  const post = async (batch: typeof waiting) => {
+    try {
+      const response = await send(`${options.site}/api/research/commands`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${options.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ commands: batch }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!response.ok)
+        throw new Error(`The trails site answered ${response.status}.`);
+    } catch (error) {
+      options.onError?.(error);
+    }
+  };
+
   const flush = () => {
     if (timer) clearTimeout(timer);
     timer = undefined;
-    const batch = waiting.splice(0, BATCH_SIZE);
-    if (!batch.length) return sending;
-    // One request at a time, so the site receives commands in the order they ran.
+    if (!waiting.length) return sending;
+    // One request at a time, so the site receives commands in the order they ran. It goes on until
+    // nothing waits, which takes in what arrived while a request was out. It must never wait for
+    // `flush` from in here: that waits for this very send to end, and nothing is sent again.
     sending = sending.then(async () => {
-      try {
-        const response = await send(`${options.site}/api/research/commands`, {
-          method: "POST",
-          headers: {
-            authorization: `Bearer ${options.token}`,
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({ commands: batch }),
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-        if (!response.ok)
-          throw new Error(`The trails site answered ${response.status}.`);
-      } catch (error) {
-        options.onError?.(error);
-      }
-      if (waiting.length) await flush();
+      while (waiting.length) await post(waiting.splice(0, BATCH_SIZE));
     });
     return sending;
   };
