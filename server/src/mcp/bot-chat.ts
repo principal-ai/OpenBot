@@ -240,10 +240,29 @@ export function createBotChat(options: {
               roleDescription: string;
               instructions?: string;
               skills?: string[];
-              servers?: { title: string; url: string; tools?: string[] }[];
+              servers?: {
+                title: string;
+                url: string;
+                tools?: string[];
+                needsKey?: boolean;
+              }[];
             };
           }
-        | { kind: "mcp_server"; payload: { title: string; url: string } }
+        | {
+            kind: "mcp_server";
+            payload: { title: string; url: string; needsKey?: boolean };
+          }
+        | {
+            kind: "bot_audience";
+            payload:
+              | { agentId: string; audience: "team" }
+              | {
+                  agentId: string;
+                  audience: "people";
+                  emails: string[];
+                  groups: string[];
+                };
+          }
         | {
             kind: "bot_edit";
             payload: { agentId: string; instructions: string };

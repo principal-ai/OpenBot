@@ -326,7 +326,7 @@ export function createDeliveryRoutes(deps: {
     });
     /*
      * Proposals. A token that may propose asks its person to create a Bot, add a server, or change
-     * the instructions or add to the tools of a Bot the token reaches. It does none of these: the person answers in the app, which calls the same endpoints a click would. These
+     * the instructions, add to the tools or set the audience of a Bot the token reaches. It does none of these: the person answers in the app, which calls the same endpoints a click would. These
      * routes only keep the question and the answer.
      */
     const proposals = tokens.proposals;
@@ -344,6 +344,9 @@ export function createDeliveryRoutes(deps: {
               return false;
             }
           }, "The address must start with https://."),
+        // The proposer's word that the server answers only to a key. The card then asks the person
+        // for it before adding. The key itself is never in a proposal: it is typed on the card.
+        needsKey: z.boolean().optional(),
       });
       const botPayload = z.strictObject({
         name: z.string().trim().min(1).max(80),
@@ -408,6 +411,32 @@ export function createDeliveryRoutes(deps: {
             tools: z.array(z.string().trim().min(1).max(100)).min(1).max(20),
           }),
         }),
+        // Who a Bot that exists is published to: the whole team, or named people and groups. The
+        // card shows every name and calls the Bot page's own publish, so the rules about who may
+        // publish, and about a shared account the Bot uses, are the ones a person's click meets.
+        z.strictObject({
+          kind: z.literal("bot_audience"),
+          payload: z.union([
+            z.strictObject({
+              agentId: z.string().min(1).max(200),
+              audience: z.literal("team"),
+            }),
+            z
+              .strictObject({
+                agentId: z.string().min(1).max(200),
+                audience: z.literal("people"),
+                emails: z.array(z.email().max(320)).max(50).default([]),
+                groups: z
+                  .array(z.string().trim().min(1).max(200))
+                  .max(20)
+                  .default([]),
+              })
+              .refine(
+                (value) => value.emails.length + value.groups.length > 0,
+                "Name at least one person or group.",
+              ),
+          ]),
+        }),
       ]);
       const fromToken = (c: Context<{ Variables: ApiTokenVariables }>) =>
         c.var.apiToken;
@@ -423,7 +452,11 @@ export function createDeliveryRoutes(deps: {
           );
         const input = proposalInput.parse(await c.req.json());
         // A token asks about its own Bots only, and only ones the person can still reach.
-        if (input.kind === "bot_edit" || input.kind === "bot_tools") {
+        if (
+          input.kind === "bot_edit" ||
+          input.kind === "bot_tools" ||
+          input.kind === "bot_audience"
+        ) {
           if (!reaches(c, input.payload.agentId))
             return c.json({ error: OTHER_BOT }, 403);
           if (!(await tokens.reachesBot(c.var.actor.id, input.payload.agentId)))

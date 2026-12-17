@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { ProposedBotCard } from "@/components/agents/proposed-bot";
 import { Badge, GalleryFrame } from "@/components/gallery/frame";
 import { PageSection } from "@/components/layout/page-shell";
+import { SharedAppNotice } from "@/components/plugins/shared-app-notice";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { AgentFormValues } from "@/lib/agents/form";
 import { profileUpdateInput, ROLE_DESCRIPTION_MAX } from "@/lib/agents/form";
 import { updateAgentMutationOptions } from "@/lib/agents/mutations";
@@ -16,6 +18,8 @@ import {
   resolveProposalMutationOptions,
   type TokenProposal,
 } from "@/lib/api-tokens/proposals";
+import { currentUserQueryOptions } from "@/lib/auth/queries";
+import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import {
   addServerByUrlMutationOptions,
   grantPlugin,
@@ -26,6 +30,10 @@ import {
   type PluginServer,
   pluginsPageQueryOptions,
 } from "@/lib/plugins/queries";
+import {
+  publishTeamBotMutationOptions,
+  teamBotsQueryOptions,
+} from "@/lib/team-bots";
 import { queryClient } from "@/query-client";
 
 /**
@@ -70,6 +78,13 @@ export function TokenProposals() {
               onAnswered={(text) => answer(proposal.id, text)}
               proposal={proposal}
             />
+          ) : proposal.kind === "bot_audience" ? (
+            <BotAudienceProposal
+              answer={answers[proposal.id]}
+              key={proposal.id}
+              onAnswered={(text) => answer(proposal.id, text)}
+              proposal={proposal}
+            />
           ) : proposal.kind === "bot_tools" ? (
             <BotToolsProposal
               answer={answers[proposal.id]}
@@ -91,6 +106,57 @@ export function TokenProposals() {
   );
 }
 
+/**
+ * Whether this person may type a server's key on a card. A key is used by every Bot that uses the
+ * server, so only an admin gives one; in the personal edition that is the one person. The same rule
+ * as the Add server page, and the server holds to it whatever a card sends.
+ */
+function useMayGiveKey() {
+  const me = useQuery(currentUserQueryOptions()).data;
+  const personal =
+    useQuery(deploymentCapabilitiesQueryOptions()).data?.edition === "personal";
+  return personal || me?.role === "admin";
+}
+
+/** A server's key, typed by the person and sent only by their own press. A proposal never holds one. */
+function KeyField({
+  id,
+  title,
+  value,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  title: string;
+  value: string;
+  disabled?: boolean;
+  onChange(value: string): void;
+}) {
+  return (
+    <div className="mt-3">
+      <label className="block font-medium text-sm" htmlFor={id}>
+        Key for {title}
+      </label>
+      <p className="mt-1 text-muted-foreground text-sm">
+        Enter the key or token this server gave you. Every Bot that uses the
+        server sends it.
+      </p>
+      <Input
+        autoComplete="off"
+        className="mt-1"
+        disabled={disabled}
+        id={id}
+        onChange={(event) => onChange(event.target.value)}
+        type="password"
+        value={value}
+      />
+    </div>
+  );
+}
+
+const NEEDS_ADMIN =
+  "This server needs a key, and only an admin can add one. Ask an admin to add it.";
+
 function BotProposal({
   proposal,
   answer,
@@ -104,6 +170,10 @@ function BotProposal({
   const addServer = useMutation(addServerByUrlMutationOptions(queryClient));
   const resolve = useMutation(resolveProposalMutationOptions(queryClient));
   const tools = proposal.payload.servers ?? [];
+  const mayGiveKey = useMayGiveKey();
+  // Keys the person typed, by server address. Held here only, and gone when the page is left.
+  const [keys, setKeys] = useState<Record<string, string>>({});
+  const keyed = tools.filter((tool) => tool.needsKey);
   // Creating the Bot is the person's press; the servers they were shown go on with it.
   const create = async (values: AgentFormValues, chosen: string[]) => {
     const made = await createBot(values, chosen);
@@ -111,7 +181,12 @@ function BotProposal({
     const failed: string[] = [];
     for (const tool of tools) {
       try {
-        const outcome = await addServer.mutateAsync(tool);
+        const key = mayGiveKey ? keys[tool.url]?.trim() : "";
+        const outcome = await addServer.mutateAsync({
+          title: tool.title,
+          url: tool.url,
+          ...(key ? { token: key } : {}),
+        });
         const id = outcome.added ? outcome.server.id : outcome.serverId;
         if (!id) throw new Error(outcome.added ? "" : outcome.error);
         // Only the named actions, and only ones the server really lists: a server's own claim to
@@ -148,6 +223,28 @@ function BotProposal({
         skills: proposal.payload.skills,
       }}
       create={create}
+      extra={
+        keyed.length === 0 ? null : mayGiveKey ? (
+          keyed.map((tool, index) => (
+            <KeyField
+              id={`proposal-${proposal.id}-key-${index}`}
+              key={tool.url}
+              onChange={(value) =>
+                setKeys((held) => ({ ...held, [tool.url]: value }))
+              }
+              title={tool.title}
+              value={keys[tool.url] ?? ""}
+            />
+          ))
+        ) : (
+          <p className="mt-3 text-muted-foreground text-sm">
+            {keyed.map((tool) => tool.title).join(", ")}{" "}
+            {keyed.length === 1 ? "needs" : "need"} a key, and only an admin can
+            add one. The Bot is created without{" "}
+            {keyed.length === 1 ? "it" : "them"}.
+          </p>
+        )
+      }
       respond={async (value) => {
         const text = String(value);
         await resolve.mutateAsync({
@@ -173,8 +270,12 @@ function ServerProposal({
 }) {
   const add = useMutation(addServerByUrlMutationOptions(queryClient));
   const resolve = useMutation(resolveProposalMutationOptions(queryClient));
+  const mayGiveKey = useMayGiveKey();
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Asked for when the proposer said the server needs one, or when the server itself said so.
+  const [wantsKey, setWantsKey] = useState(Boolean(proposal.payload.needsKey));
+  const [key, setKey] = useState("");
   const finish = async (
     status: "approved" | "declined",
     message: string,
@@ -194,9 +295,17 @@ function ServerProposal({
       const outcome = await add.mutateAsync({
         title: proposal.payload.title,
         url: proposal.payload.url,
+        ...(mayGiveKey && key.trim() ? { token: key.trim() } : {}),
       });
       if (!outcome.added) {
-        setProblem(outcome.error);
+        if (outcome.code === "needs-key") {
+          setWantsKey(true);
+          setProblem(
+            mayGiveKey
+              ? "This server needs a key. Enter it, then add the server again."
+              : NEEDS_ADMIN,
+          );
+        } else setProblem(outcome.error);
         return;
       }
       await finish(
@@ -231,9 +340,19 @@ function ServerProposal({
     >
       <p className="break-all font-mono text-sm">{proposal.payload.url}</p>
       <p className="mt-2 text-muted-foreground text-sm">
-        Bots can use its tools once it is added. It is sent no key from here. If
-        it needs one, add it from Connections.
+        Bots can use its tools once it is added.
       </p>
+      {wantsKey && mayGiveKey ? (
+        <KeyField
+          disabled={busy}
+          id={`proposal-${proposal.id}-key`}
+          onChange={setKey}
+          title={proposal.payload.title}
+          value={key}
+        />
+      ) : wantsKey && !problem ? (
+        <p className="mt-2 text-muted-foreground text-sm">{NEEDS_ADMIN}</p>
+      ) : null}
       {problem ? (
         <p className="mt-2 text-destructive text-sm" role="alert">
           {problem}
@@ -640,6 +759,160 @@ function BotToolsProposal({
       {bot.data && !canManage ? (
         <p className="mt-2 text-muted-foreground text-sm">
           You can't change this Bot, so there is nothing to allow.
+        </p>
+      ) : null}
+    </GalleryFrame>
+  );
+}
+
+/** Who an ask would publish a Bot to, as one line a person reads. */
+export function audienceAsked(
+  payload: Extract<TokenProposal, { kind: "bot_audience" }>["payload"],
+): string {
+  if (payload.audience === "team") return "The whole team";
+  return [
+    ...payload.emails,
+    ...payload.groups.map((group) => `group ${group}`),
+  ].join(", ");
+}
+
+/**
+ * Who a token asks you to publish a Bot to.
+ *
+ * Every name is shown, with who it is published to now, because the ask replaces that whole.
+ * Publishing is the Bot page's own call: only a Bot you may publish can be, and a shared account
+ * the Bot uses follows the same rule it follows there, which the notice says before the press.
+ */
+function BotAudienceProposal({
+  proposal,
+  answer,
+  onAnswered,
+}: {
+  proposal: Extract<TokenProposal, { kind: "bot_audience" }>;
+  answer: string | undefined;
+  onAnswered(text: string): void;
+}) {
+  const { agentId } = proposal.payload;
+  const bot = useQuery({ ...agentQueryOptions(agentId), retry: false });
+  const team = useQuery(teamBotsQueryOptions());
+  const publish = useMutation(publishTeamBotMutationOptions(queryClient));
+  const resolve = useMutation(resolveProposalMutationOptions(queryClient));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const name = bot.data?.name ?? "a Bot";
+  const asked = audienceAsked(proposal.payload);
+  const current = team.data?.teamBots.find((row) => row.id === agentId);
+  const publishable =
+    team.data?.publishable.some((row) => row.id === agentId) ?? false;
+  const now = !team.data
+    ? undefined
+    : !current
+      ? "Not published"
+      : current.audience === "team"
+        ? "The whole team"
+        : [
+            ...(current.people ?? []),
+            ...(current.groups ?? []).map((group) => `group ${group}`),
+          ].join(", ");
+  const finish = async (status: "approved" | "declined", message: string) => {
+    await resolve.mutateAsync({
+      id: proposal.id,
+      status,
+      result: { message, agentId },
+    });
+    onAnswered(message);
+  };
+  const press = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await publish.mutateAsync(
+        proposal.payload.audience === "team"
+          ? { botId: agentId, audience: "team", emails: [], groups: [] }
+          : {
+              botId: agentId,
+              audience: "people",
+              emails: proposal.payload.emails,
+              groups: proposal.payload.groups,
+            },
+      );
+      await finish(
+        "approved",
+        proposal.payload.audience === "team"
+          ? `Published. Everyone on the team can use ${name}.`
+          : `Published. ${name} is published to ${asked}.`,
+      );
+    } catch (cause) {
+      setProblem(
+        cause instanceof Error ? cause.message : "Couldn't publish it.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (answer !== undefined)
+    return (
+      <GalleryFrame
+        action={<Badge tone="neutral">Done</Badge>}
+        title={`Publish ${name}`}
+      >
+        <p className="text-sm">{answer}</p>
+        <Link
+          className="mt-2 inline-block text-sm underline"
+          params={{ agentId }}
+          to="/bots/$agentId"
+        >
+          Open the Bot
+        </Link>
+      </GalleryFrame>
+    );
+  return (
+    <GalleryFrame
+      caption="Something asked to publish this Bot."
+      title={`Publish ${name}`}
+    >
+      {bot.isError ? (
+        <p className="text-destructive text-sm" role="alert">
+          This Bot could not be loaded, so it cannot be published from here.
+        </p>
+      ) : (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt className="text-muted-foreground">Now</dt>
+          <dd className="min-w-0 break-words">{now ?? "Loading…"}</dd>
+          <dt className="text-muted-foreground">Asked for</dt>
+          <dd className="min-w-0 break-words">{asked}</dd>
+        </dl>
+      )}
+      <p className="mt-2 text-muted-foreground text-sm">
+        Each person's conversations with it are private. You can unpublish it on
+        its page at any time.
+      </p>
+      <div className="mt-2">
+        <SharedAppNotice botId={agentId} reason="publish" />
+      </div>
+      {problem ? (
+        <p className="mt-2 text-destructive text-sm" role="alert">
+          {problem}
+        </p>
+      ) : null}
+      <div className="mt-3 flex gap-2">
+        <Button disabled={busy || !publishable} size="sm" onClick={press}>
+          {busy ? "Publishing…" : "Publish"}
+        </Button>
+        <Button
+          disabled={busy}
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            void finish("declined", "You didn't publish this Bot.")
+          }
+        >
+          Decline
+        </Button>
+      </div>
+      {team.data && !publishable ? (
+        <p className="mt-2 text-muted-foreground text-sm">
+          You can't publish this Bot, so there is nothing to change.
         </p>
       ) : null}
     </GalleryFrame>

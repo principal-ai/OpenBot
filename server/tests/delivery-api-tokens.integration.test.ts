@@ -842,6 +842,62 @@ test("a token proposes more tools only for a Bot it reaches, by name, on an http
   expect((await ask({ ...good, remove: ["search_trails"] })).status).toBe(400);
 });
 
+test("a token proposes who a Bot is published to, only for a Bot it reaches, naming everybody", async () => {
+  const proposer = await mint(["bot-a"], 90, true);
+  const { call } = fixture({ signedIn: owner });
+  const ask = (payload: Record<string, unknown>) =>
+    call("/proposals", {
+      token: proposer.token,
+      body: { kind: "bot_audience", payload },
+    });
+  const people = {
+    agentId: "bot-a",
+    audience: "people",
+    emails: ["a@example.test"],
+    groups: ["finance"],
+  };
+  const made = await ask(people);
+  expect(made.status).toBe(201);
+  expect(
+    ((await made.json()) as { proposal: { kind: string; payload: unknown } })
+      .proposal,
+  ).toMatchObject({ kind: "bot_audience", payload: people });
+  expect((await ask({ agentId: "bot-a", audience: "team" })).status).toBe(201);
+  // Another of the person's Bots, which this token was not made for.
+  expect((await ask({ ...people, agentId: "bot-b" })).status).toBe(403);
+  // Nobody named, something that is not an address, names beside the whole team, and unpublishing.
+  expect((await ask({ ...people, emails: [], groups: [] })).status).toBe(400);
+  expect((await ask({ ...people, emails: ["not an address"] })).status).toBe(
+    400,
+  );
+  expect(
+    (await ask({ agentId: "bot-a", audience: "team", emails: ["a@b.test"] }))
+      .status,
+  ).toBe(400);
+  expect((await ask({ agentId: "bot-a", audience: "nobody" })).status).toBe(
+    400,
+  );
+});
+
+test("a proposal says a server needs a key and never carries one", async () => {
+  const proposer = await mint(["bot-a"], 90, true);
+  const { call } = fixture({ signedIn: owner });
+  const ask = (payload: Record<string, unknown>) =>
+    call("/proposals", {
+      token: proposer.token,
+      body: { kind: "mcp_server", payload },
+    });
+  const server = { title: "Internal pages", url: "https://ok.test/mcp" };
+  const made = await ask({ ...server, needsKey: true });
+  expect(made.status).toBe(201);
+  expect(
+    ((await made.json()) as { proposal: { payload: unknown } }).proposal
+      .payload,
+  ).toEqual({ ...server, needsKey: true });
+  for (const field of ["token", "key", "credential"])
+    expect((await ask({ ...server, [field]: "secret" })).status).toBe(400);
+});
+
 test("the person sees and answers proposals, a token only reads its own, and an answer stands", async () => {
   const proposer = await mint(["bot-a"], 90, true);
   const another = await mint(["bot-a"], 90, true);

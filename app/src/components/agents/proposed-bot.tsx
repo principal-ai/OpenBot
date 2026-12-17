@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Badge, GalleryFrame } from "@/components/gallery/frame";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -65,6 +65,8 @@ export type ProposedBotCardProps = {
   result?: string;
   /** Servers the Bot would use, shown before anything is added. Only a token's proposal has them. */
   tools?: { title: string; url: string; tools?: string[] }[];
+  /** Drawn under the details while the card waits for an answer: a key a server needs, say. */
+  extra?: ReactNode;
   create: (values: AgentFormValues, skills: string[]) => Promise<CreatedBot>;
 };
 
@@ -74,6 +76,7 @@ export function ProposedBotCard({
   respond,
   result,
   tools,
+  extra,
   create,
 }: ProposedBotCardProps) {
   const [sending, setSending] = useState<"create" | "decline" | null>(null);
@@ -261,6 +264,7 @@ export function ProposedBotCard({
           ? "It starts private. The servers above are added when you create it, with only the actions listed."
           : "It starts private, with no apps. Apps are added on its page afterwards."}
       </p>
+      {extra}
 
       {refusal ? (
         <p className="mt-3 text-destructive text-sm" role="alert">

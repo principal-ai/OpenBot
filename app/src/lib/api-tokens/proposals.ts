@@ -17,14 +17,34 @@ export type TokenProposal =
         /** What it would be told beyond what it does. */
         instructions?: string;
         skills?: string[];
-        servers?: { title: string; url: string; tools?: string[] }[];
+        /** `needsKey`: the proposer says the server answers only to a key, typed on the card. */
+        servers?: {
+          title: string;
+          url: string;
+          tools?: string[];
+          needsKey?: boolean;
+        }[];
       };
       createdAt: string;
     }
   | {
       id: string;
       kind: "mcp_server";
-      payload: { title: string; url: string };
+      payload: { title: string; url: string; needsKey?: boolean };
+      createdAt: string;
+    }
+  | {
+      id: string;
+      /** Who a Bot that exists is published to. It replaces whoever it is published to now. */
+      kind: "bot_audience";
+      payload:
+        | { agentId: string; audience: "team" }
+        | {
+            agentId: string;
+            audience: "people";
+            emails: string[];
+            groups: string[];
+          };
       createdAt: string;
     }
   | {

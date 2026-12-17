@@ -30,6 +30,21 @@ const conversation = z
   .string()
   .describe("A conversation id, from list_conversations or send_message.");
 const bot = z.string().describe("The Bot's id.");
+const needsKey = z
+  .boolean()
+  .optional()
+  .describe(
+    "True when the server answers only to a key or token. The person is asked for it on the card. The key is never sent here.",
+  );
+/** Servers as a proposal keeps them: the proposer's `needs_key` under the name the card reads. */
+const keyed = (
+  servers:
+    | { title: string; url: string; tools?: string[]; needs_key?: boolean }[]
+    | undefined,
+) =>
+  servers?.map(({ needs_key, ...server }) =>
+    needs_key ? { ...server, needsKey: true } : server,
+  );
 
 /**
  * `maxWait` is the longest a send may wait for a reply. The hosted server keeps it under the 100
@@ -172,7 +187,7 @@ export function botChatTools(
       name: "propose_bot",
       title: "Propose a new Bot",
       description:
-        "Ask the token's person to create a Bot. Nothing is created until they approve it in Principal AI, where they can edit the instructions first. It arrives private, with no computer or address. List the MCP servers it needs in servers: the person sees them on the card, and they are added and given to the Bot only when they approve. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+        "Ask the token's person to create a Bot. Nothing is created until they approve it in Principal AI, where they can edit the instructions first. It arrives private, with no computer or address; propose_bot_audience asks to publish it afterwards. List the MCP servers it needs in servers: the person sees them on the card, and they are added and given to the Bot only when they approve. No credential can be sent: for a server that answers only to a key, set needs_key and the person types the key on the card. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
       input: z.object({
         name: z.string().min(1).max(80),
         title: z.string().max(120).optional().describe("A short subtitle."),
@@ -203,6 +218,7 @@ export function botChatTools(
                 .describe(
                   "Names of the server's tools the Bot may use, for example search_trails. Read the server's tool list first. Without names the server is added and the person chooses the actions themselves.",
                 ),
+              needs_key: needsKey,
             }),
           )
           .max(3)
@@ -228,9 +244,14 @@ export function botChatTools(
                 title,
                 roleDescription: description,
                 instructions,
-                servers,
+                servers: keyed(servers),
               }
-            : { name, title, roleDescription: instructions, servers },
+            : {
+                name,
+                title,
+                roleDescription: instructions,
+                servers: keyed(servers),
+              },
         });
       },
     }),
@@ -238,19 +259,23 @@ export function botChatTools(
       name: "propose_mcp_server",
       title: "Propose adding a server",
       description:
-        "Ask the token's person to add an MCP server by its address. Nothing is added until they approve it in Principal AI. https addresses only, and no credential can be sent. Needs a token made with 'can propose'.",
+        "Ask the token's person to add an MCP server by its address. Nothing is added until they approve it in Principal AI. https addresses only, and no credential can be sent: for a server that answers only to a key, set needs_key and the person types the key on the card. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
       input: z.object({
         title: z.string().min(1).max(80),
         url: z.string().describe("The server's https address."),
+        needs_key: needsKey,
       }),
-      run: (chat, { title, url }) =>
-        chat.propose({ kind: "mcp_server", payload: { title, url } }),
+      run: (chat, { title, url, needs_key }) =>
+        chat.propose({
+          kind: "mcp_server",
+          payload: { title, url, ...(needs_key ? { needsKey: true } : {}) },
+        }),
     }),
     tool({
       name: "propose_bot_instructions",
       title: "Propose new instructions for a Bot",
       description:
-        "Ask the token's person to replace the instructions of a Bot this token reaches. Send the whole new text, not a change to it. Nothing changes until they approve it in Principal AI, where they see the Bot's current instructions beside yours. Only the instructions can be proposed: not the Bot's name, who sees it, or what it may use. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+        "Ask the token's person to replace the instructions of a Bot this token reaches. Send the whole new text, not a change to it. Nothing changes until they approve it in Principal AI, where they see the Bot's current instructions beside yours. Only the instructions change: not the Bot's name, who sees it (propose_bot_audience), or what it may use (propose_bot_tools). Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
       input: z.object({
         bot,
         instructions: z
@@ -292,6 +317,55 @@ export function botChatTools(
           kind: "bot_tools",
           payload: { agentId: bot, url: server, tools },
         }),
+    }),
+    tool({
+      name: "propose_bot_audience",
+      title: "Propose who a Bot is published to",
+      description:
+        "Ask the token's person to publish a Bot this token reaches: to the whole team, or to named people and groups. It replaces whoever the Bot is published to now. Nothing changes until they approve it in Principal AI, where they see every name. Each person's conversations with a published Bot are private to them. A Bot that uses a shared account of an app lets everyone it is published to use that account through it, which an admin's approval settles and anybody else's waits on an admin for. It cannot unpublish. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+      input: z.object({
+        bot,
+        audience: z
+          .enum(["team", "people"])
+          .describe(
+            "team for everyone on Principal AI here; people for only the emails and groups named.",
+          ),
+        emails: z
+          .array(z.email().max(320))
+          .max(50)
+          .optional()
+          .describe(
+            "With audience people: the email addresses of the people to publish to.",
+          ),
+        groups: z
+          .array(z.string().min(1).max(200))
+          .max(20)
+          .optional()
+          .describe("With audience people: names of groups to publish to."),
+      }),
+      run: (chat, { bot, audience, emails, groups }) => {
+        if (audience === "team") {
+          if (emails?.length || groups?.length)
+            throw new Error(
+              "Emails and groups go with audience people. Leave them out to publish to the whole team.",
+            );
+          return chat.propose({
+            kind: "bot_audience",
+            payload: { agentId: bot, audience },
+          });
+        }
+        if (!emails?.length && !groups?.length)
+          throw new Error("Name at least one person or group.");
+        return chat.propose({
+          kind: "bot_audience",
+          payload: {
+            agentId: bot,
+            audience,
+            emails: emails ?? [],
+            groups: groups ?? [],
+          },
+        });
+      },
     }),
     tool({
       name: "proposal_status",
