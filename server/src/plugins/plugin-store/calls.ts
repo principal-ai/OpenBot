@@ -501,6 +501,9 @@ export function callMethods(context: StoreContext) {
             ...(advertised[0]?.destructive
               ? { destructive: true as const }
               : {}),
+            ...(advertised[0]?.declaredRead
+              ? { declaredRead: true as const }
+              : {}),
           })
         )
           ? shareTargetOf(serverId, toolName, vendorArgs)
@@ -640,6 +643,10 @@ export function callMethods(context: StoreContext) {
             : {}),
           // The app marked this tool destructive when it was listed: it asks as deleting does.
           ...(advertised[0]?.destructive ? { destructive: true as const } : {}),
+          // The app says it only reads: the words it carries are not read as an account action.
+          ...(advertised[0]?.declaredRead
+            ? { declaredRead: true as const }
+            : {}),
           declined: refusedRow("person_declined", DECLINED_BY_PERSON),
         })
         ?.catch(async (error: unknown) => {

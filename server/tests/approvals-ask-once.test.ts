@@ -119,6 +119,46 @@ describe("a Bot Principal AI runs leaves the asking to Principal AI", () => {
     );
   });
 
+  test("a tool its app says only reads is judged by its name, not by the words it carries", () => {
+    const search = (
+      query: string,
+      extra: { declaredRead?: true; destructive?: true } = {},
+      tool = "search_trails",
+    ) =>
+      safetyRequirement({
+        actorId: "owner",
+        botId: "assistant",
+        toolRef: `trails/${tool}`,
+        effect: "write",
+        scope: "trails",
+        args: { query },
+        target: { serverId: "trails", toolName: tool, effect: "write" },
+        ...extra,
+      });
+    // Unlabelled, a question about money or sign-in is asked about as the action itself.
+    expect(search("billing")?.id).toBe("payments");
+    expect(search("password reset")?.id).toBe("credentials");
+    // Labelled a read by its app, the same questions are only questions.
+    for (const query of [
+      "billing",
+      "payment processing",
+      "refund",
+      "password reset",
+      "sharing settings",
+    ])
+      expect(search(query, { declaredRead: true })).toBeUndefined();
+    // The label never outranks a destructive mark, nor what the tool is called.
+    expect(
+      search("billing", { declaredRead: true, destructive: true }),
+    ).toBeDefined();
+    expect(
+      search("anything", { declaredRead: true }, "update_password")?.id,
+    ).toBe("credentials");
+    expect(search("anything", { declaredRead: true }, "pay_invoice")?.id).toBe(
+      "payments",
+    );
+  });
+
   test("the guidance says Principal AI asks before you archive, and it does", () => {
     expect(ASKING_GUIDANCE.replace(/\s+/g, " ")).toContain(
       "delete, archive, send",

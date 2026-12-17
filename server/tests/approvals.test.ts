@@ -416,6 +416,36 @@ test("personal approval forwards the exact side effect once and continues its or
   });
 });
 
+test("a Bot that answers strangers is refused an action that would ask, and nothing is opened", async () => {
+  const store = storeFixture();
+  const asked: string[] = [];
+  const service = serviceModule.createApprovalService(
+    store,
+    undefined,
+    undefined,
+    {
+      nobodyToAsk: async (ownerUserId, botId) => {
+        asked.push(`${ownerUserId}/${botId}`);
+        return botId === "bot";
+      },
+    },
+  );
+  const refusal = await service.gate(candidate).catch((error) => error);
+  expect(refusal).toBeInstanceOf(ApprovalRefusedError);
+  expect(refusal).not.toBeInstanceOf(HeadlessToolSuspension);
+  expect((refusal as Error).message).toBe(serviceModule.NOBODY_TO_ASK);
+  expect(await store.list("owner")).toHaveLength(0);
+  // Another Bot of the same person still asks them.
+  await expect(
+    service.gate({ ...candidate, botId: "other" }),
+  ).rejects.toMatchObject({ name: "HeadlessToolSuspension" });
+  expect(await store.list("owner")).toHaveLength(1);
+  // A read was never going to ask, so nobody is looked up for it.
+  asked.length = 0;
+  await service.gate({ ...candidate, effect: "read" });
+  expect(asked).toEqual([]);
+});
+
 test("current authority and a changed resolved target defeat an earlier approval", async () => {
   const store = storeFixture();
   const service = serviceModule.createApprovalService(store);

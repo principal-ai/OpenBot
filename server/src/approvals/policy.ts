@@ -536,10 +536,23 @@ export function safetyRequirement(
     !Array.isArray(candidate.args)
       ? { ...(candidate.args as Record<string, unknown>), text: undefined }
       : candidate.args;
+  /*
+   * A TOOL ITS APP SAYS ONLY READS IS JUDGED BY WHAT IT IS CALLED, NOT BY WHAT IT CARRIES. A search
+   * tool on a server added by URL is a write, since nothing reviewed says otherwise, and its words
+   * are whatever somebody asked about: "how does billing work" is a question, not a payment, and it
+   * was asked about as one. In a public chat nobody could answer, and the question failed.
+   *
+   * The app's word is believed for this and nothing else. The call stays a write, so the person's
+   * own switch and rules still decide it, and its name is still read here: a tool called
+   * `update_password` or `pay_invoice` asks whatever its server says about itself. A tool its app
+   * also marks destructive never gets this (`declaredRead` is not set beside it).
+   */
+  const carried = candidate.declaredRead && !candidate.destructive;
   const wordsWith = (target: unknown) =>
-    [candidate.toolRef, candidate.scope, flatten(args), flatten(target)].join(
-      " ",
-    );
+    (carried
+      ? [candidate.toolRef, candidate.scope]
+      : [candidate.toolRef, candidate.scope, flatten(args), flatten(target)]
+    ).join(" ");
   const words = wordsWith(candidate.target);
   const pathWords = wordsWith(pageWithoutQuery(candidate.target));
   const named = actionName(candidate);

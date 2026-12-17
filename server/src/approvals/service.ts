@@ -61,6 +61,10 @@ export {
 export const TASK_ASKS =
   "Tasks started from a check-in ask before every change.";
 
+/** What a Bot that answers strangers is told about an action that would have asked its person. */
+export const NOBODY_TO_ASK =
+  "This needs a person's approval, and this Bot answers a public chat, so there is nobody to ask. It was not done. Carry on without it.";
+
 /** Snapshot ids and element refs change on every page read; the action they point at does not. */
 const VOLATILE = new Set(["snapshotId", "ref", "toolCallId", "signal"]);
 function stable(value: unknown, depth = 0): unknown {
@@ -156,6 +160,13 @@ export function createApprovalService(
   options: {
     /** The deployment's configured model, for auto-review and pre-approval checks. */
     review?: ReviewModel;
+    /**
+     * Whether nobody can answer for this Bot: it answers strangers, who are not its person and are
+     * never shown an approval. An action that would ask is then refused in words the Bot can pass
+     * on, and nothing is opened: a request nobody sees would leave the stranger's turn stopped and
+     * a card waiting for a person who never asked for anything.
+     */
+    nobodyToAsk?(ownerUserId: string, botId: string): Promise<boolean>;
   } = {},
 ) {
   /**
@@ -410,6 +421,8 @@ export function createApprovalService(
         !(await store.enabled(candidate.actorId))
       )
         return;
+      if (await options.nobodyToAsk?.(candidate.actorId, candidate.botId))
+        throw new ApprovalRefusedError(NOBODY_TO_ASK);
       const { ownConnectionRead: _trust, ...asked } = candidate;
       const action: ApprovalAction = {
         ...approvalAction(asked),

@@ -141,6 +141,15 @@ export type ApprovalCandidate = {
    */
   destructive?: true;
   /**
+   * The app says this tool only reads: MCP's `readOnlyHint`, as recorded when the app was listed
+   * (`mcpTools.declaredRead`), and never beside a destructive mark. It does not make the call a
+   * read: `effect` is still decided by review alone. It only means the words the call carries are
+   * not read as an account action (see `safetyRequirement` in ./policy), so a search for "billing"
+   * is not asked about as a payment. A fact about the tool, not about this call, so not in the
+   * action's digest.
+   */
+  declaredRead?: true;
+  /**
    * The row the trail records for this action if the person denies it, built by the code that would
    * have carried it out, so a denial reads like that surface's other refusals and lands in the
    * Blocked view. Written once, with the decision, in the transaction that saves it. Not part of what

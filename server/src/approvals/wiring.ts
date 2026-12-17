@@ -85,6 +85,8 @@ export function createServerApprovalService(deps: {
     initiator: AuditInitiator,
   ) => Promise<HeadlessTool[]>;
   review: ReviewModel;
+  /** Whether this Bot answers strangers, so nobody can be asked. See `answersStrangers` in index.ts. */
+  nobodyToAsk?: (ownerUserId: string, botId: string) => Promise<boolean>;
   notify: (
     scope: DeliveryScope,
     input: { id: string; kind: "approval"; requestId: string; text: string },
@@ -194,6 +196,9 @@ export function createServerApprovalService(deps: {
         signal: new AbortController().signal,
       });
     },
-    { review: deps.review },
+    {
+      review: deps.review,
+      ...(deps.nobodyToAsk ? { nobodyToAsk: deps.nobodyToAsk } : {}),
+    },
   );
 }

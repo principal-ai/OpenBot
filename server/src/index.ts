@@ -1049,6 +1049,9 @@ const approvalService = createServerApprovalService({
   routineIntelligence,
   approvalComputerTools,
   review: (prompt, signal) => reviewActions(prompt, signal),
+  // A stranger is never shown an approval, so an action that would ask is refused. See `answersStrangers`.
+  nobodyToAsk: (ownerUserId, botId) =>
+    apiTokenStore.answersStrangers(ownerUserId, botId),
   // Assigned further down, once delivery is wired.
   notify: (scope, input) => deliveryNotifications(scope, input),
 });
