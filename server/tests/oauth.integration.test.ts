@@ -495,7 +495,43 @@ test("registration refuses addresses that could leak a code, and consent refuses
       )
     ).status,
   ).toBe(400);
+  // All Bots stands alone: never beside a named one.
+  expect(
+    (
+      await send(
+        `/api/oauth/requests/${id}/approve`,
+        json({ agentIds: ["*", "bot-a"], canPropose: false }),
+      )
+    ).status,
+  ).toBe(400);
   expect(MAX_CLIENTS).toBeGreaterThan(100);
+});
+
+test("a person lets an app reach all their Bots, and its tokens carry that through a refresh", async () => {
+  const s = await signIn({ agentIds: ["*"], canPropose: true });
+  const tokenSet = (await (await exchange(s)).json()) as {
+    access_token: string;
+    refresh_token: string;
+  };
+  expect(await tokens.resolve(tokenSet.access_token)).toMatchObject({
+    userId: owner,
+    agentIds: ["*"],
+    canPropose: true,
+  });
+  const refreshed = await send(
+    "/oauth/token",
+    form({
+      grant_type: "refresh_token",
+      client_id: s.clientId,
+      refresh_token: tokenSet.refresh_token,
+      resource: `${base}/mcp`,
+    }),
+  );
+  expect(refreshed.status).toBe(200);
+  const next = (await refreshed.json()) as { access_token: string };
+  expect(await tokens.resolve(next.access_token)).toMatchObject({
+    agentIds: ["*"],
+  });
 });
 
 test("/mcp answers a token it does not know with the address that starts a sign-in, and accepts one an app was given", async () => {

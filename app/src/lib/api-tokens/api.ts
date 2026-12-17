@@ -67,3 +67,12 @@ export function revokeApiTokenMutationOptions(queryClient: QueryClient) {
       queryClient.invalidateQueries({ queryKey: apiTokenKeys.all }),
   });
 }
+
+/**
+ * What a token or a connected app names in place of Bots when it is for every Bot you can talk to,
+ * the ones added later included. It stands alone in `agentIds`; the server reads it the same way.
+ */
+export const ALL_BOTS = "*";
+export const ALL_BOTS_LABEL = "All your Bots";
+export const ALL_BOTS_HELP =
+  "It also reaches Bots you create or are given later.";

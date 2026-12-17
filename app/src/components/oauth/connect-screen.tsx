@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { agentListQueryOptions } from "@/lib/agents/queries";
+import { ALL_BOTS, ALL_BOTS_HELP, ALL_BOTS_LABEL } from "@/lib/api-tokens/api";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import {
   answerConnectMutationOptions,
@@ -45,7 +46,7 @@ export function describeApp(app: ConnectRequest["client"]): {
  * Where an app that signs in with Principal AI asks the person what it may do.
  *
  * Nothing is chosen for them: no Bot is ticked, and "ask me to create things" is off. The app gets
- * the Bots they pick and nothing else, and they can take it back any time under Settings, API tokens.
+ * the Bots they pick and nothing else, or every Bot they can talk to when they tick that, and they can take it back any time under Settings, API tokens.
  */
 export function ConnectScreen({ id }: { id: string }) {
   const request = useQuery(connectRequestQueryOptions(id));
@@ -55,6 +56,7 @@ export function ConnectScreen({ id }: { id: string }) {
   const [agentIds, setAgentIds] = useState<string[]>([]);
   const [canPropose, setCanPropose] = useState(false);
   const group = useId();
+  const all = agentIds.includes(ALL_BOTS);
 
   const go = (input: Parameters<typeof answer.mutate>[0]) =>
     answer.mutate(input, {
@@ -100,7 +102,20 @@ export function ConnectScreen({ id }: { id: string }) {
         <legend className="mb-1 font-medium text-sm" id={`${group}-bots`}>
           Bots it can reach
         </legend>
-        {bots.data?.length === 0 ? (
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is the label's control. */}
+        <label className="flex items-start gap-2 text-sm">
+          <Checkbox
+            checked={all}
+            onCheckedChange={(checked) =>
+              setAgentIds(checked === true ? [ALL_BOTS] : [])
+            }
+          />
+          <span>
+            {ALL_BOTS_LABEL}
+            <span className="block text-muted-foreground">{ALL_BOTS_HELP}</span>
+          </span>
+        </label>
+        {all ? null : bots.data?.length === 0 ? (
           <p className="text-muted-foreground text-sm">You have no Bots yet.</p>
         ) : (
           <div className="flex max-h-56 flex-col gap-2 overflow-y-auto text-sm">

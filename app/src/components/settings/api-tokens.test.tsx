@@ -21,6 +21,10 @@ test("a token's Bots are named, and one no longer listed keeps its id", () => {
   expect(botNames(["a", "gone"], bots)).toBe("Trail Builder, gone");
 });
 
+test("a token for all Bots says so, with no ids", () => {
+  expect(botNames(["*"], bots)).toBe("All your Bots");
+});
+
 test("a token's line says its Bots, its end and its last use", () => {
   const unused = apiTokenDescription(token, bots);
   expect(unused).toStartWith("Trail Builder, gone · expires ");

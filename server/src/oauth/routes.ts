@@ -15,6 +15,7 @@ import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { AppVariables } from "../auth/guards";
+import { ALL_BOTS, allBotsRefusal } from "../delivery/api-tokens";
 import {
   HANDOVER_GRANT,
   type HandoverPerson,
@@ -707,8 +708,10 @@ export function createOAuthRoutes(deps: OAuthRouteDeps) {
     if (!input.success)
       return context.json({ error: "Choose at least one Bot." }, 400);
     const owner = context.var.actor.id;
+    const refusal = allBotsRefusal(input.data.agentIds);
+    if (refusal) return context.json({ error: refusal }, 400);
     for (const agentId of input.data.agentIds)
-      if (!(await deps.reachesBot(owner, agentId)))
+      if (agentId !== ALL_BOTS && !(await deps.reachesBot(owner, agentId)))
         return context.json({ error: "Choose Bots you can talk to." }, 400);
     const approved = await deps.store.approve(
       context.req.param("id"),

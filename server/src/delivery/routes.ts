@@ -13,10 +13,12 @@ import {
   type RoutineStore,
 } from "../routines/store";
 import {
+  ALL_BOTS,
   API_TOKEN_DEFAULT_DAYS,
   API_TOKEN_MAX_DAYS,
   type ApiTokenStore,
   type ApiTokenVariables,
+  allBotsRefusal,
   createTokenOrUser,
   LIVE_TOKENS_PER_PERSON,
 } from "./api-tokens";
@@ -134,6 +136,8 @@ export type ApiTokenDeps = {
    * the list a token reads names it first. Absent: nobody here is given one.
    */
   principalBot?(owner: string): Promise<string | null>;
+  /** Every Bot the person can talk to, for a token made for all of their Bots. */
+  allBots?(owner: string): Promise<string[]>;
 };
 /** One Bot as a proposing token reads it. */
 export type BotDetail = {
@@ -175,6 +179,7 @@ export function createDeliveryRoutes(deps: {
       ...(deps.apiTokens?.principalBot
         ? { principalBot: deps.apiTokens.principalBot }
         : {}),
+      ...(deps.apiTokens?.allBots ? { allBots: deps.apiTokens.allBots } : {}),
     }),
     // Room for a proposal's instructions at their longest in a script that takes three bytes a
     // character, with the rest of the proposal beside them.
@@ -244,8 +249,13 @@ export function createDeliveryRoutes(deps: {
             .default(API_TOKEN_DEFAULT_DAYS),
         })
         .parse(await c.req.json());
+      const refusal = allBotsRefusal(input.agentIds, input.namedBotsOnly);
+      if (refusal) throw new DeliveryRefusedError(refusal);
       for (const agentId of input.agentIds)
-        if (!(await tokens.reachesBot(c.var.actor.id, agentId)))
+        if (
+          agentId !== ALL_BOTS &&
+          !(await tokens.reachesBot(c.var.actor.id, agentId))
+        )
           throw new DeliveryRefusedError("Choose Bots you can talk to.");
       const made = await tokens.store.mint(c.var.actor.id, input);
       if (!made)

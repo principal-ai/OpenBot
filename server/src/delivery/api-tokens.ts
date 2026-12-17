@@ -19,7 +19,9 @@
  *
  * WHAT A TOKEN CANNOT DO. It is read on the conversation routes and nowhere else, so it cannot
  * make another token, change a Bot, read the vault or decide an approval. It reaches only the Bots
- * it names, and its person's principal Bot unless it was made for its named Bots only. It ends on its expiry date, or when the person revokes it. Everything a turn started
+ * it names, and its person's principal Bot unless it was made for its named Bots only. One made for
+ * all of its person's Bots names none of them ({@link ALL_BOTS}) and reaches whichever Bots the
+ * person can talk to at the time of each request, so a Bot made later is reached too. It ends on its expiry date, or when the person revokes it. Everything a turn started
  * with it does is still done as the person, under their grants and approvals, exactly as a message
  * typed in the native app is.
  *
@@ -35,6 +37,33 @@ import { apiTokens } from "../db/schema/api-tokens";
 import { oauthGrants } from "../db/schema/oauth";
 
 export const API_TOKEN_PREFIX = "obt_";
+/**
+ * What a token or an app's grant names in place of Bots when it is for all of its person's Bots,
+ * the ones made later included. It stands alone in `agentIds`. The guard turns it into the Bots the
+ * person can talk to on each request, so everything after the guard reads a list of real Bots.
+ *
+ * Only a person's own choice puts it there: the token form and the consent screen. A token kept to
+ * its named Bots (a public page's), the review account's and a handed-over sign-in never carry it,
+ * and it is not expanded for them if one ever did.
+ */
+export const ALL_BOTS = "*";
+/** Whether these are the Bots of a token for all of its person's Bots. */
+export const namesAllBots = (agentIds: readonly string[]) =>
+  agentIds.includes(ALL_BOTS);
+/**
+ * Why Bots chosen for a token or a grant cannot be saved, or null when they can: all Bots stands
+ * alone, and never goes with "only these Bots".
+ */
+export function allBotsRefusal(
+  agentIds: readonly string[],
+  namedBotsOnly = false,
+): string | null {
+  if (!namesAllBots(agentIds)) return null;
+  if (agentIds.length > 1) return "Choose all your Bots, or name the Bots.";
+  if (namedBotsOnly)
+    return "A token for only its named Bots has to name them. Choose the Bots.";
+  return null;
+}
 const API_TOKEN_BEARER_PREFIX = `Bearer ${API_TOKEN_PREFIX}`;
 const API_TOKEN_BEARER = /^Bearer (obt_[A-Za-z0-9_-]{43})$/;
 /** The only routes a token is read on, in either spelling of the path. */
@@ -68,6 +97,8 @@ export type ApiTokenGrant = {
   canPropose: boolean;
   /** Reaches the Bots it names and never the person's principal Bot. */
   namedBotsOnly?: boolean;
+  /** Made for all of its person's Bots. `agentIds` is then every Bot they can talk to right now. */
+  allBots?: boolean;
   /** The OAuth grant it was issued under. What an app is counted by, since its token changes every hour. */
   grantId: string | null;
   /**
@@ -302,7 +333,10 @@ export function createApiTokenStore(
           ),
         );
       if (!input || !hash) return;
-      const agentIds = [...new Set(input.agentIds)];
+      // Strangers talk through this one, so it names its Bots and is never for all of them.
+      const agentIds = [...new Set(input.agentIds)].filter(
+        (id) => id !== ALL_BOTS,
+      );
       const expiresAt = new Date(at.getTime() + MACHINE_TOKEN_DAYS * DAY_MS);
       await database
         .insert(apiTokens)
@@ -358,6 +392,12 @@ export function createTokenOrUser(deps: {
    * token made for its named Bots only.
    */
   principalBot?(userId: string): Promise<string | null>;
+  /**
+   * Every Bot the person can talk to, for a token made for all of their Bots. Asked on each request,
+   * so a Bot made a minute ago is reached and one they lost is not. Absent: such a token reaches
+   * no Bot but the principal one.
+   */
+  allBots?(userId: string): Promise<string[]>;
   person(userId: string): Promise<
     | {
         id: string;
@@ -397,12 +437,17 @@ export function createTokenOrUser(deps: {
     const principal = grant.namedBotsOnly
       ? null
       : await deps.principalBot?.(person.id).catch(() => null);
+    // Never for a token kept to its named Bots or the review account's, whatever its row says.
+    const all =
+      namesAllBots(grant.agentIds) && !grant.namedBotsOnly && !grant.review;
+    const named = all
+      ? ((await deps.allBots?.(person.id).catch(() => [])) ?? [])
+      : grant.agentIds.filter((id) => id !== ALL_BOTS);
     context.set("apiToken", {
       id: grant.id,
       agentIds:
-        principal && !grant.agentIds.includes(principal)
-          ? [principal, ...grant.agentIds]
-          : grant.agentIds,
+        principal && !named.includes(principal) ? [principal, ...named] : named,
+      ...(all ? { allBots: true } : {}),
       ...(principal ? { principalAgentId: principal } : {}),
       canPropose: grant.canPropose,
       ...(grant.namedBotsOnly ? { namedBotsOnly: true } : {}),

@@ -3682,6 +3682,10 @@ const app = createApp(
                 },
                 principalBot: (owner: string) =>
                   agentProfileStore.ensurePrincipal(owner),
+                allBots: async (owner: string) =>
+                  (await agentProfileStore.list(await actorFor(owner))).map(
+                    (profile) => profile.id,
+                  ),
                 reviewMessage: async (grantId: string) =>
                   reviewAccount
                     ? oauthStore.countReviewMessage(

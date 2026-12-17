@@ -28,6 +28,9 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import {
+  ALL_BOTS,
+  ALL_BOTS_HELP,
+  ALL_BOTS_LABEL,
   type ApiToken,
   apiTokensQueryOptions,
   createApiTokenMutationOptions,
@@ -53,6 +56,7 @@ export function botNames(
   agentIds: readonly string[],
   bots: readonly { id: string; name: string }[],
 ): string {
+  if (agentIds.includes(ALL_BOTS)) return "All your Bots";
   return agentIds
     .map((id) => bots.find((bot) => bot.id === id)?.name ?? id)
     .join(", ");
@@ -215,6 +219,7 @@ function NewTokenDialog({
   const [namedBotsOnly, setNamedBotsOnly] = useState(false);
   const create = useMutation(createApiTokenMutationOptions(queryClient));
   const ready = label.trim() !== "" && agentIds.length > 0;
+  const all = agentIds.includes(ALL_BOTS);
   return (
     <Dialog
       open={open}
@@ -265,7 +270,23 @@ function NewTokenDialog({
             </div>
             <fieldset className="flex flex-col gap-1.5">
               <legend className="mb-1.5">Bots it can talk to</legend>
-              {bots.length === 0 ? (
+              {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is the label's control. */}
+              <label className="flex items-start gap-2">
+                <Checkbox
+                  checked={all}
+                  onCheckedChange={(checked) => {
+                    setAgentIds(checked === true ? [ALL_BOTS] : []);
+                    if (checked === true) setNamedBotsOnly(false);
+                  }}
+                />
+                <span>
+                  {ALL_BOTS_LABEL}
+                  <span className="block text-muted-foreground">
+                    {ALL_BOTS_HELP}
+                  </span>
+                </span>
+              </label>
+              {all ? null : bots.length === 0 ? (
                 <p className="text-muted-foreground">You have no Bots yet.</p>
               ) : (
                 <div className="flex max-h-48 flex-col gap-2 overflow-y-auto">
@@ -292,6 +313,7 @@ function NewTokenDialog({
             <label className="flex items-start gap-2">
               <Checkbox
                 checked={namedBotsOnly}
+                disabled={all}
                 onCheckedChange={(checked) =>
                   setNamedBotsOnly(checked === true)
                 }

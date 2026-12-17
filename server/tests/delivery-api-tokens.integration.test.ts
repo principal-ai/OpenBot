@@ -65,6 +65,8 @@ function fixture(
     signedIn?: string;
     /** The person's principal Bot, for the tests that give them one. */
     principal?: string;
+    /** Every Bot the person can talk to right now, for a token made for all of them. */
+    everyBot?: string[];
   } = {},
 ) {
   const sent: { agentId: string; text: string }[] = [];
@@ -191,6 +193,9 @@ function fixture(
             : null,
         ...(options.principal
           ? { principalBot: async () => options.principal ?? null }
+          : {}),
+        ...(options.everyBot
+          ? { allBots: async () => options.everyBot ?? [] }
           : {}),
         reviewMessage: (grantId) =>
           reviewOauth.countReviewMessage(grantId, REVIEW_MESSAGES),
@@ -421,6 +426,59 @@ test("a token made for its named Bots only never reaches the principal Bot", asy
   const routines = await call("/conversations/ch/routines", { token });
   expect(routines.status).toBe(403);
   expect(await routines.json()).toEqual({ error: "This token can only chat." });
+});
+
+test("a token for all Bots reaches whichever Bots its person can talk to now, a later one included", async () => {
+  const { token } = await mint(["*"], 90, true);
+  const names = async (everyBot: string[]) => {
+    const { call } = mounted({ signedIn: owner, everyBot });
+    const listed = (await (await call("/bots", { token })).json()) as {
+      bots: { id: string }[];
+    };
+    return { call, ids: listed.bots.map((bot) => bot.id) };
+  };
+  const before = await names(["bot-a"]);
+  expect(before.ids).toEqual(["bot-a"]);
+  expect((await before.call("/bots/bot-new", { token })).status).toBe(403);
+  // A Bot made after the token was: reached with no new token, and proposed for.
+  const after = await names(["bot-a", "bot-new"]);
+  expect(after.ids).toEqual(["bot-a", "bot-new"]);
+  expect((await after.call("/bots/bot-new", { token })).status).toBe(200);
+  expect(
+    (
+      await after.call("/proposals", {
+        token,
+        body: {
+          kind: "bot_audience",
+          payload: { agentId: "bot-new", audience: "team" },
+        },
+      })
+    ).status,
+  ).toBe(201);
+  // Where nothing lists the person's Bots, the marker reaches none.
+  const { call } = mounted({ signedIn: owner });
+  expect(await (await call("/bots", { token })).json()).toEqual({ bots: [] });
+});
+
+test("all Bots stands alone, is a person's own choice, and never widens a token kept to its named Bots", async () => {
+  const { call } = mounted({ signedIn: owner, everyBot: ["bot-a", "bot-b"] });
+  const make = (body: Record<string, unknown>) =>
+    call("/tokens", { body: { label: "x", days: 7, ...body } });
+  const made = await make({ agentIds: ["*"] });
+  expect(made.status).toBe(201);
+  const body = (await made.json()) as { id: string; agentIds: string[] };
+  expect(body.agentIds).toEqual(["*"]);
+  await store.revoke(owner, body.id);
+  // Not beside named Bots, and not for a token that reaches only the Bots it names.
+  expect((await make({ agentIds: ["*", "bot-a"] })).status).toBe(400);
+  expect((await make({ agentIds: ["*"], namedBotsOnly: true })).status).toBe(
+    400,
+  );
+  // One whose row says both, however it came to: it reaches nothing.
+  const kept = await mint(["*"], 90, false, true);
+  expect(await (await call("/bots", { token: kept.token })).json()).toEqual({
+    bots: [],
+  });
 });
 
 test("the machine account holds the one token its settings name, and no other", async () => {
