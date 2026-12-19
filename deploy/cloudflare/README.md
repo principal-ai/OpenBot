@@ -16,6 +16,7 @@ Set each with `npx wrangler secret put NAME` from this folder (or in the dashboa
 | `GOOGLE_OAUTH_CLIENT_SECRET` | Google sign-in. The client id and `INITIAL_ADMIN_EMAILS` are in `vars`. |
 | `GITHUB_APP_CLIENT_SECRET` | The GitHub App for linking accounts. Its client id is in `vars`. |
 | `OPENAI_API_KEY` | An opencode Zen key (the endpoint is in `vars`). |
+| `ANTHROPIC_API_KEY` | The same opencode Zen key, for its Anthropic endpoint, where the Bots run (`BOT_PROVIDER` and `ANTHROPIC_BASE_URL` in `vars`). |
 | `OAUTH_REVIEW_PASSWORD` | Optional. The password an app store's reviewer signs in with, at least 20 characters. Needs `OAUTH_REVIEW_EMAIL` and `OAUTH_REVIEW_AGENT_IDS` in `vars`; see `.env.example`. |
 | `MACHINE_ACCOUNT_TOKEN` | Optional. The token a public page's chat uses, as an account of its own: `echo "obt_$(openssl rand -base64 32 \| tr '+/' '-_' \| tr -d '=')"`. Needs `MACHINE_ACCOUNT_AGENT_IDS` in `vars`; see `.env.example`. |
 
@@ -23,6 +24,9 @@ Set each with `npx wrangler secret put NAME` from this folder (or in the dashboa
 
     npm install
     npx wrangler deploy
+
+A deploy that changes a setting in `vars` or a secret restarts the container on the next request,
+so it takes effect without a new image. A conversation or routine run in progress then is cut off.
 
 The first deploy builds the image from `../../Dockerfile` for linux/amd64 and pushes it. `SLEEP_AFTER`
 in `wrangler.jsonc` sets how long the container stays awake with no requests.

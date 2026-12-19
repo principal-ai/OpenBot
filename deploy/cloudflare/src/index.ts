@@ -8,6 +8,7 @@ const SECRET_NAMES = [
   "GOOGLE_OAUTH_CLIENT_SECRET",
   "GITHUB_APP_CLIENT_SECRET",
   "OPENAI_API_KEY",
+  "ANTHROPIC_API_KEY",
   "TRAILS_INGEST_TOKEN",
   "WORKER_SHARED_SECRET",
   "OAUTH_REVIEW_PASSWORD",
@@ -25,6 +26,8 @@ const VAR_NAMES = [
   "EMBEDDED_POSTGRES",
   "NODE_ENV",
   "OPENAI_BASE_URL",
+  "ANTHROPIC_BASE_URL",
+  "BOT_PROVIDER",
   "BOT_MODEL",
   "BETTER_AUTH_URL",
   "OPENBOT_PUBLIC_URL",
@@ -61,6 +64,27 @@ export class OpenBot extends Container<Env> {
   // The container sleeps after this long with no requests. Open connections may or may not count as
   // activity: that is one of the things this deployment exists to find out.
   sleepAfter = "30m";
+  /**
+   * Stop the container when the settings it was started with are no longer the deployment's.
+   *
+   * A container reads its environment once, when it starts, and the routines wake-up keeps it from
+   * ever sleeping. So a deploy that changed only a setting or a secret, and not the image, left the
+   * old container answering on the old settings until somebody called `/__destroy`. Given a
+   * fingerprint of the current settings, this destroys a container started on any other, and the
+   * start that follows gives the next one the current ones.
+   *
+   * The fingerprint is recorded before the container is destroyed, so a second request arriving
+   * meanwhile finds it current and waits for the start, rather than destroying it again.
+   */
+  async restartOnChangedSettings(fingerprint: string): Promise<boolean> {
+    const started = await this.ctx.storage.get<string>("settings");
+    if (started === fingerprint) return false;
+    await this.ctx.storage.put("settings", fingerprint);
+    await this.destroy();
+    console.log("openbot container stopped for changed settings");
+    return true;
+  }
+
   override onStart() {
     console.log("openbot container started");
   }
@@ -77,7 +101,33 @@ export class OpenBot extends Container<Env> {
 // A cold start pulls a large image, which takes far longer than the library's default wait
 // (about 30 seconds). Waiting here keeps the first visit from failing with a 500. When the
 // container is already running this returns at once.
+/** A SHA-256 of the names and values the container is started with. Never the values themselves. */
+async function settingsFingerprint(env: Env): Promise<string> {
+  const settings = JSON.stringify(
+    Object.entries(containerEnv(env)).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(settings),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
 async function wake(container: DurableObjectStub<OpenBot>, env: Env) {
+  /*
+   * A container started before a setting or a secret changed is replaced by one that has it.
+   *
+   * Never allowed to fail the request. A Durable Object still running the code of an earlier
+   * deploy has no such method and answers with an error; it is left running on its old settings
+   * until it is next created, which is what happened before this existed.
+   */
+  try {
+    await container.restartOnChangedSettings(await settingsFingerprint(env));
+  } catch (error) {
+    console.error("openbot settings check skipped", error);
+  }
   await container.startAndWaitForPorts({
     ports: 3001,
     // Read at start time, because a running Durable Object keeps whatever it read when it was

@@ -48,9 +48,16 @@
     // publishes it to machine-account@openbot.invalid.
     "MACHINE_ACCOUNT_AGENT_IDS": "agent_bfb1aa80-6d7d-47b0-a7d1-2fd7011b7a91",
     "NODE_ENV": "production",
+    // Bots run on opencode Zen's Anthropic endpoint, which is where it serves the Claude models; the
+    // key is the ANTHROPIC_API_KEY secret. Its OpenAI-compatible endpoint, where the other models
+    // are, is kept for anything that still reads it, but no Bot runs there while BOT_PROVIDER is
+    // anthropic: a deployment has one provider.
+    "BOT_PROVIDER": "anthropic",
+    "ANTHROPIC_BASE_URL": "https://opencode.ai/inference/anthropic/v1",
     "OPENAI_BASE_URL": "https://opencode.ai/inference/openai/v1",
-    // Every Bot run uses this model, from opencode Zen. Unset, the server picks one from the listing.
-    "BOT_MODEL": "deepseek-v4.1-flash",
+    // The model a Bot runs on unless it has one of its own (its Setup page) or a person picked one.
+    // Unset, the server picks one from the listing.
+    "BOT_MODEL": "claude-haiku-5-5",
     "BETTER_AUTH_URL": "https://team.principalai.app",
     "OPENBOT_PUBLIC_URL": "https://team.principalai.app",
     // The first address is still trusted while anything calls it.
