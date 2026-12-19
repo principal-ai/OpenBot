@@ -60,15 +60,16 @@ export function trailsForwardOptions(
 
 /**
  * Sends what it is given to one address of the site, a batch at a time and in the order given.
- * `name` is the field the batch is sent under.
+ * `name` is the field the batch is sent under. Things given together are sent together, so the
+ * pieces of one tool call never arrive in two requests.
  */
 function batcher<T>(
   options: TrailsForwardOptions,
   path: string,
   name: string,
-): { add: (item: T) => void; flush: () => Promise<void> } {
+): { add: (...together: T[]) => void; flush: () => Promise<void> } {
   const send = options.fetch ?? fetch;
-  const waiting: T[] = [];
+  const waiting: T[][] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sending: Promise<void> = Promise.resolve();
 
@@ -98,15 +99,21 @@ function batcher<T>(
     // until nothing waits, which takes in what arrived while a request was out. It must never wait
     // for `flush` from in here: that waits for this very send to end, and nothing is sent again.
     sending = sending.then(async () => {
-      while (waiting.length) await post(waiting.splice(0, BATCH_SIZE));
+      while (waiting.length) {
+        const batch: T[] = [];
+        while (waiting.length && batch.length < BATCH_SIZE)
+          batch.push(...(waiting.shift() as T[]));
+        await post(batch);
+      }
     });
     return sending;
   };
 
   return {
-    add: (item) => {
+    add: (...together) => {
+      if (!together.length) return;
       if (waiting.length >= MAX_WAITING) waiting.shift();
-      waiting.push(item);
+      waiting.push(together);
       if (waiting.length >= BATCH_SIZE) void flush();
       else timer ??= setTimeout(() => void flush(), BATCH_MS);
     },
@@ -258,8 +265,10 @@ export function createTrailsEventForwarder(options: TrailsForwardOptions): {
       if (!bots.has(turn.agentId)) return;
       const at =
         typeof event.timestamp === "number" ? event.timestamp : Date.now();
+      // What one event gives rise to is sent together: a call's start, arguments and end.
+      const said: ForwardedRunEvent[] = [];
       const say = (kept: RunEvent, when = at) =>
-        events.add({
+        said.push({
           bot: turn.agentId,
           thread: turn.threadId,
           run: turn.runId,
@@ -269,118 +278,126 @@ export function createTrailsEventForwarder(options: TrailsForwardOptions): {
       const key = (id: unknown) =>
         text(id) ? `${turn.threadId}:${event.type.split("_")[0]}:${id}` : null;
 
-      switch (event.type) {
-        case "RUN_STARTED":
-        case "RUN_FINISHED":
-          say({ type: event.type, threadId: turn.threadId, runId: turn.runId });
-          return;
-        case "RUN_ERROR":
-          say({
-            type: event.type,
-            ...(text(event.message)
-              ? {
-                  message: cut(
-                    scrubCommand(event.message as string),
-                    VALUE_CHARS,
-                  ),
-                }
-              : {}),
-            ...(text(event.code) ? { code: event.code } : {}),
-          });
-          return;
-        case "STEP_STARTED":
-        case "STEP_FINISHED":
-          if (text(event.stepName))
-            say({ type: event.type, stepName: event.stepName });
-          return;
-
-        case "TOOL_CALL_START": {
-          const id = key(event.toolCallId);
-          if (id) keep(id, { name: text(event.toolCallName), text: "", at });
-          return;
-        }
-        case "TOOL_CALL_ARGS": {
-          const id = key(event.toolCallId);
-          const piece = id ? open.get(id) : undefined;
-          if (id && piece && typeof event.delta === "string")
-            keep(id, { ...piece, text: piece.text + event.delta });
-          return;
-        }
-        case "TOOL_CALL_END": {
-          const id = key(event.toolCallId);
-          const piece = id ? open.get(id) : undefined;
-          if (!id || !piece?.name) return;
-          open.delete(id);
-          const toolCallId = event.toolCallId;
-          say(
-            { type: "TOOL_CALL_START", toolCallId, toolCallName: piece.name },
-            piece.at,
-          );
-          if (piece.text)
+      try {
+        switch (event.type) {
+          case "RUN_STARTED":
+          case "RUN_FINISHED":
             say({
-              type: "TOOL_CALL_ARGS",
-              toolCallId,
-              delta: heldText(piece.text),
+              type: event.type,
+              threadId: turn.threadId,
+              runId: turn.runId,
             });
-          say({ type: "TOOL_CALL_END", toolCallId });
-          return;
-        }
-        case "TOOL_CALL_RESULT": {
-          if (!text(event.toolCallId)) return;
-          say({
-            type: event.type,
-            toolCallId: event.toolCallId,
-            ...(text(event.messageId) ? { messageId: event.messageId } : {}),
-            content:
-              typeof event.content === "string"
-                ? heldText(event.content)
-                : heldText(JSON.stringify(event.content ?? null)),
-          });
-          return;
-        }
+            return;
+          case "RUN_ERROR":
+            say({
+              type: event.type,
+              ...(text(event.message)
+                ? {
+                    message: cut(
+                      scrubCommand(event.message as string),
+                      VALUE_CHARS,
+                    ),
+                  }
+                : {}),
+              ...(text(event.code) ? { code: event.code } : {}),
+            });
+            return;
+          case "STEP_STARTED":
+          case "STEP_FINISHED":
+            if (text(event.stepName))
+              say({ type: event.type, stepName: event.stepName });
+            return;
 
-        case "TEXT_MESSAGE_START":
-        case "REASONING_MESSAGE_START": {
-          const id = key(event.messageId);
-          if (id) keep(id, { role: text(event.role), text: "", at });
-          return;
-        }
-        case "TEXT_MESSAGE_CONTENT":
-        case "REASONING_MESSAGE_CONTENT": {
-          const id = key(event.messageId);
-          const piece = id ? open.get(id) : undefined;
-          if (id && piece && typeof event.delta === "string")
-            keep(id, { ...piece, text: piece.text + event.delta });
-          return;
-        }
-        case "TEXT_MESSAGE_END":
-        case "REASONING_MESSAGE_END": {
-          const id = key(event.messageId);
-          const piece = id ? open.get(id) : undefined;
-          if (!id || !piece) return;
-          open.delete(id);
-          // A message opened and closed with no words is nothing to show.
-          if (!piece.text) return;
-          const kind = event.type.startsWith("REASONING")
-            ? "REASONING_MESSAGE"
-            : "TEXT_MESSAGE";
-          const messageId = event.messageId;
-          say(
-            {
-              type: `${kind}_START`,
+          case "TOOL_CALL_START": {
+            const id = key(event.toolCallId);
+            if (id) keep(id, { name: text(event.toolCallName), text: "", at });
+            return;
+          }
+          case "TOOL_CALL_ARGS": {
+            const id = key(event.toolCallId);
+            const piece = id ? open.get(id) : undefined;
+            if (id && piece && typeof event.delta === "string")
+              keep(id, { ...piece, text: piece.text + event.delta });
+            return;
+          }
+          case "TOOL_CALL_END": {
+            const id = key(event.toolCallId);
+            const piece = id ? open.get(id) : undefined;
+            if (!id || !piece?.name) return;
+            open.delete(id);
+            const toolCallId = event.toolCallId;
+            say(
+              { type: "TOOL_CALL_START", toolCallId, toolCallName: piece.name },
+              piece.at,
+            );
+            if (piece.text)
+              say({
+                type: "TOOL_CALL_ARGS",
+                toolCallId,
+                delta: heldText(piece.text),
+              });
+            say({ type: "TOOL_CALL_END", toolCallId });
+            return;
+          }
+          case "TOOL_CALL_RESULT": {
+            if (!text(event.toolCallId)) return;
+            say({
+              type: event.type,
+              toolCallId: event.toolCallId,
+              ...(text(event.messageId) ? { messageId: event.messageId } : {}),
+              content:
+                typeof event.content === "string"
+                  ? heldText(event.content)
+                  : heldText(JSON.stringify(event.content ?? null)),
+            });
+            return;
+          }
+
+          case "TEXT_MESSAGE_START":
+          case "REASONING_MESSAGE_START": {
+            const id = key(event.messageId);
+            if (id) keep(id, { role: text(event.role), text: "", at });
+            return;
+          }
+          case "TEXT_MESSAGE_CONTENT":
+          case "REASONING_MESSAGE_CONTENT": {
+            const id = key(event.messageId);
+            const piece = id ? open.get(id) : undefined;
+            if (id && piece && typeof event.delta === "string")
+              keep(id, { ...piece, text: piece.text + event.delta });
+            return;
+          }
+          case "TEXT_MESSAGE_END":
+          case "REASONING_MESSAGE_END": {
+            const id = key(event.messageId);
+            const piece = id ? open.get(id) : undefined;
+            if (!id || !piece) return;
+            open.delete(id);
+            // A message opened and closed with no words is nothing to show.
+            if (!piece.text) return;
+            const kind = event.type.startsWith("REASONING")
+              ? "REASONING_MESSAGE"
+              : "TEXT_MESSAGE";
+            const messageId = event.messageId;
+            say(
+              {
+                type: `${kind}_START`,
+                messageId,
+                ...(piece.role ? { role: piece.role } : {}),
+              },
+              piece.at,
+            );
+            say({
+              type: `${kind}_CONTENT`,
               messageId,
-              ...(piece.role ? { role: piece.role } : {}),
-            },
-            piece.at,
-          );
-          say({
-            type: `${kind}_CONTENT`,
-            messageId,
-            delta: cut(scrubCommand(piece.text), WHOLE_CHARS),
-          });
-          say({ type: `${kind}_END`, messageId });
-          return;
+              delta: cut(scrubCommand(piece.text), WHOLE_CHARS),
+            });
+            say({ type: `${kind}_END`, messageId });
+            return;
+          }
         }
+      } finally {
+        events.add(...said);
       }
     },
     flush: events.flush,

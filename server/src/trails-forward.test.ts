@@ -363,3 +363,44 @@ test("a Bot that is not named is never heard", async () => {
   expect(sent).toEqual([]);
   expect(urls).toEqual([]);
 });
+
+test("the pieces of one tool call are never sent in two requests", async () => {
+  const batches: number[] = [];
+  const kinds: string[][] = [];
+  const forwarder = createTrailsEventForwarder({
+    site: "https://trails.test",
+    token: "secret",
+    bots: ["agent_builder"],
+    fetch: (async (_url: string, init: RequestInit) => {
+      const events = JSON.parse(String(init.body))
+        .events as ForwardedRunEvent[];
+      batches.push(events.length);
+      kinds.push(events.map((item) => item.event.type));
+      return Response.json({ ok: true });
+    }) as unknown as typeof fetch,
+  });
+  // Forty-nine single events, then a call of three: the batch of fifty must not cut the call.
+  for (let n = 0; n < 49; n++)
+    forwarder.hear({ type: "STEP_STARTED", stepName: `s${n}` }, TURN);
+  forwarder.hear(
+    { type: "TOOL_CALL_START", toolCallId: "c", toolCallName: "bash" },
+    TURN,
+  );
+  forwarder.hear(
+    { type: "TOOL_CALL_ARGS", toolCallId: "c", delta: "{}" },
+    TURN,
+  );
+  forwarder.hear({ type: "TOOL_CALL_END", toolCallId: "c" }, TURN);
+  await forwarder.flush();
+
+  expect(batches.reduce((sum, size) => sum + size, 0)).toBe(52);
+  const withCall = kinds.filter((batch) =>
+    batch.some((type) => type.startsWith("TOOL_CALL")),
+  );
+  expect(withCall).toHaveLength(1);
+  expect(withCall[0].slice(-3)).toEqual([
+    "TOOL_CALL_START",
+    "TOOL_CALL_ARGS",
+    "TOOL_CALL_END",
+  ]);
+});
