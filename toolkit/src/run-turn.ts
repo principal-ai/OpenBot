@@ -794,6 +794,14 @@ export function createTurnRunner(options: {
     runId: string,
     outcome: "cancelled" | "timeout",
   ) => Promise<void>;
+  /**
+   * Hears every event of the turn's run as it arrives, for a host that shows the work elsewhere.
+   * It only listens: what it throws is dropped, so it can never fail or slow the turn.
+   */
+  onEvent?: (
+    event: BaseEvent,
+    turn: { agentId: string; threadId: string; runId: string },
+  ) => void;
 }): TurnRunner {
   const {
     intelligence,
@@ -803,6 +811,7 @@ export function createTurnRunner(options: {
     learningContainerForThread,
     toolsForTurn,
     components,
+    onEvent,
     turnTimeoutMs: defaultTurnTimeoutMs = TURN_LIMITS.turnTimeoutMs,
     lockTtlSeconds = TURN_LIMITS.lockTtlSeconds,
     heartbeatMs = TURN_LIMITS.heartbeatMs,
@@ -1173,6 +1182,13 @@ export function createTurnRunner(options: {
              * answered with nothing.
              */
             next: (event) => {
+              if (onEvent) {
+                try {
+                  onEvent(event, { agentId, threadId, runId });
+                } catch {
+                  // A listener's failure is not the turn's.
+                }
+              }
               if (
                 event.type === EventType.CUSTOM &&
                 event.name === "openbot.headless.waiting"

@@ -382,7 +382,12 @@ import {
   loadTenantPackage,
   synchronizeTenantPackage,
 } from "./tenant-package";
-import { createTrailsForwarder, trailsForwardOptions } from "./trails-forward";
+import {
+  createTrailsEventForwarder,
+  createTrailsForwarder,
+  trailsForwardOptions,
+  trailsForwardsEvents,
+} from "./trails-forward";
 import { createUserInstructionsStore } from "./user-instructions";
 import { createUserPreferencesStore } from "./user-preferences";
 import { createVoiceSessionStore } from "./voice/sessions";
@@ -423,20 +428,27 @@ addAuditTap(productTelemetry.recordAudit);
 // The commands of the Bots that write trails, sent to the trails site as they run. Off unless
 // TRAILS_FORWARD_BOTS names a Bot. See trails-forward.ts.
 const trailsForward = trailsForwardOptions(process.env);
+const trailsForwardFailed = (error: unknown) =>
+  console.error(
+    JSON.stringify({
+      type: "trails-forward-failed",
+      error: error instanceof Error ? error.message : String(error),
+    }),
+  );
 if (trailsForward) {
   addAuditTap(
-    createTrailsForwarder({
-      ...trailsForward,
-      onError: (error) =>
-        console.error(
-          JSON.stringify({
-            type: "trails-forward-failed",
-            error: error instanceof Error ? error.message : String(error),
-          }),
-        ),
-    }).tap,
+    createTrailsForwarder({ ...trailsForward, onError: trailsForwardFailed })
+      .tap,
   );
 }
+// The same Bots' routine runs as the events they are, when TRAILS_FORWARD_EVENTS is on as well.
+const trailsEvents =
+  trailsForward && trailsForwardsEvents(process.env)
+    ? createTrailsEventForwarder({
+        ...trailsForward,
+        onError: trailsForwardFailed,
+      })
+    : null;
 const prepareProductRunInput = productHeadlessBoundary(productTelemetry);
 const profileStore = createProfileStore(database);
 // Every dispatch point asks this database whether its person paused the Bot. See agents/lifecycle.ts.
@@ -2405,6 +2417,7 @@ const routineRunner = createRoutineRunner({
   routineStore,
   channelStore,
   runTurn: createTurnRunner({
+    ...(trailsEvents ? { onEvent: trailsEvents.hear } : {}),
     prepareRunInput: prepareProductRunInput,
     onKnownStop: productTelemetry.stopKnown,
     admission: serverTurnAdmission,

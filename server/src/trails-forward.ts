@@ -12,8 +12,15 @@
  *
  * NEVER IN THE WAY. It listens after the row is written, sends in the background, and drops what it
  * cannot send. A site that is down costs the view of a run, not the run.
+ *
+ * THE RUN'S EVENTS, WHEN ASKED FOR. A command says where a Bot looked and not what it found or
+ * thought. With `TRAILS_FORWARD_EVENTS=on` the same Bots' routine runs are also sent as the AG-UI
+ * events they are: each tool call with its arguments and its result, and what the Bot said. That is
+ * more than the audit trail holds, so it is a setting of its own and off unless set. See
+ * `createTrailsEventForwarder` for what is sent and what is held back.
  */
 import type { AuditTap } from "./audit";
+import { scrubCommand } from "./telemetry/scrub";
 
 /** Commands wait this long for others to join them in one request. */
 const BATCH_MS = 500;
@@ -51,26 +58,29 @@ export function trailsForwardOptions(
   }
 }
 
-export function createTrailsForwarder(options: TrailsForwardOptions): {
-  tap: AuditTap;
-  /** Sends what is waiting now. For shutdown and for tests. */
-  flush: () => Promise<void>;
-} {
+/**
+ * Sends what it is given to one address of the site, a batch at a time and in the order given.
+ * `name` is the field the batch is sent under.
+ */
+function batcher<T>(
+  options: TrailsForwardOptions,
+  path: string,
+  name: string,
+): { add: (item: T) => void; flush: () => Promise<void> } {
   const send = options.fetch ?? fetch;
-  const bots = new Set(options.bots);
-  const waiting: { command: string; shell: string; run?: string }[] = [];
+  const waiting: T[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sending: Promise<void> = Promise.resolve();
 
-  const post = async (batch: typeof waiting) => {
+  const post = async (batch: T[]) => {
     try {
-      const response = await send(`${options.site}/api/research/commands`, {
+      const response = await send(`${options.site}${path}`, {
         method: "POST",
         headers: {
           authorization: `Bearer ${options.token}`,
           "content-type": "application/json",
         },
-        body: JSON.stringify({ commands: batch }),
+        body: JSON.stringify({ [name]: batch }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (!response.ok)
@@ -84,9 +94,9 @@ export function createTrailsForwarder(options: TrailsForwardOptions): {
     if (timer) clearTimeout(timer);
     timer = undefined;
     if (!waiting.length) return sending;
-    // One request at a time, so the site receives commands in the order they ran. It goes on until
-    // nothing waits, which takes in what arrived while a request was out. It must never wait for
-    // `flush` from in here: that waits for this very send to end, and nothing is sent again.
+    // One request at a time, so the site receives things in the order they happened. It goes on
+    // until nothing waits, which takes in what arrived while a request was out. It must never wait
+    // for `flush` from in here: that waits for this very send to end, and nothing is sent again.
     sending = sending.then(async () => {
       while (waiting.length) await post(waiting.splice(0, BATCH_SIZE));
     });
@@ -94,22 +104,285 @@ export function createTrailsForwarder(options: TrailsForwardOptions): {
   };
 
   return {
+    add: (item) => {
+      if (waiting.length >= MAX_WAITING) waiting.shift();
+      waiting.push(item);
+      if (waiting.length >= BATCH_SIZE) void flush();
+      else timer ??= setTimeout(() => void flush(), BATCH_MS);
+    },
+    flush,
+  };
+}
+
+export function createTrailsForwarder(options: TrailsForwardOptions): {
+  tap: AuditTap;
+  /** Sends what is waiting now. For shutdown and for tests. */
+  flush: () => Promise<void>;
+} {
+  const bots = new Set(options.bots);
+  const commands = batcher<{ command: string; shell: string; run?: string }>(
+    options,
+    "/api/research/commands",
+    "commands",
+  );
+
+  return {
     tap: (event) => {
       if (event.eventType !== "computer.action_allowed") return;
       const { bot, command } = event.payload;
       if (typeof bot !== "string" || !bots.has(bot)) return;
       if (typeof command !== "string" || !command) return;
-      if (waiting.length >= MAX_WAITING) waiting.shift();
       // Whose shell it was typed into: a Bot has one, which stays open, so the site reads each
       // command from the folder the last one left that shell in.
-      waiting.push({
+      commands.add({
         command,
         shell: bot,
         ...(event.runId ? { run: event.runId } : {}),
       });
-      if (waiting.length >= BATCH_SIZE) void flush();
-      else timer ??= setTimeout(() => void flush(), BATCH_MS);
     },
-    flush,
+    flush: commands.flush,
+  };
+}
+
+/** Whether the run's events are sent as well as its commands. Off unless set to `on`. */
+export function trailsForwardsEvents(
+  environment: Record<string, string | undefined>,
+): boolean {
+  return environment.TRAILS_FORWARD_EVENTS?.trim().toLowerCase() === "on";
+}
+
+/** One event of a run, as AG-UI streams it. Named by its fields so a test needs no AG-UI type. */
+export type RunEvent = { type: string; timestamp?: number } & Record<
+  string,
+  unknown
+>;
+
+/** One event as the site is sent it: whose it was, when, and the event with only the fields kept. */
+export type ForwardedRunEvent = {
+  bot: string;
+  thread: string;
+  run: string;
+  at: number;
+  event: RunEvent;
+};
+
+/** The longest one string inside a call's arguments or a result may be. A written file is cut here. */
+const VALUE_CHARS = 4_000;
+/** The longest a result, a message or an argument list may be as a whole. */
+const WHOLE_CHARS = 16_000;
+/** Calls and messages still arriving that are remembered at once. One that never ends is let go of. */
+const MAX_OPEN = 500;
+const CUT = "… [cut]";
+
+const cut = (text: string, most: number) =>
+  text.length > most ? `${text.slice(0, most)}${CUT}` : text;
+
+/** Every string in a value scrubbed of what looks like a credential, and cut to a length. */
+function held(value: unknown): unknown {
+  if (typeof value === "string") return cut(scrubCommand(value), VALUE_CHARS);
+  if (Array.isArray(value)) return value.map(held);
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).map(([key, inner]) => [key, held(inner)]),
+    );
+  return value;
+}
+
+/**
+ * Text that may be JSON, scrubbed and cut. JSON is cut value by value so that it is JSON still; if
+ * that is too long as a whole, or it was never JSON, it is cut as the text it is.
+ */
+function heldText(text: string): string {
+  try {
+    const kept = JSON.stringify(held(JSON.parse(text)));
+    if (kept.length <= WHOLE_CHARS) return kept;
+  } catch {
+    // Not JSON: cut as text.
+  }
+  return cut(scrubCommand(text), WHOLE_CHARS);
+}
+
+/**
+ * Sends the AG-UI events of the named Bots' runs to the trails site, for it to show what the Bot
+ * called, what came back and what it said.
+ *
+ * WHAT IS SENT. A run's start, end and failure; its steps; each tool call; each tool result; each
+ * message and each piece of reasoning. Nothing else: not the run's input, which is the whole
+ * conversation, and no snapshot, state or custom event.
+ *
+ * WHOLE, NOT IN PIECES. AG-UI streams a call's arguments and a message's words a few characters at
+ * a time. They are kept here and sent once the call or message has ended, as one start, one piece
+ * and one end. That is fewer requests, and it is what lets a credential be found: one split across
+ * two pieces is seen by nobody.
+ *
+ * SCRUBBED AND CUT. Every string is passed through the scrubber Action Recording uses on commands,
+ * and cut to a length, so a file a Bot wrote or read is sent as its first few thousand characters.
+ * That is a net and not a promise: what a tool printed is whatever was on the computer. So this is
+ * only for Bots whose work is public repositories, as the commands are.
+ */
+export function createTrailsEventForwarder(options: TrailsForwardOptions): {
+  hear: (
+    event: RunEvent,
+    turn: { agentId: string; threadId: string; runId: string },
+  ) => void;
+  flush: () => Promise<void>;
+} {
+  const bots = new Set(options.bots);
+  const events = batcher<ForwardedRunEvent>(
+    options,
+    "/api/research/events",
+    "events",
+  );
+  /** A call or a message that has started and not ended, by thread and id. */
+  const open = new Map<
+    string,
+    { name?: string; role?: string; text: string; at: number }
+  >();
+  const keep = (
+    key: string,
+    piece: NonNullable<ReturnType<typeof open.get>>,
+  ) => {
+    open.delete(key);
+    open.set(key, piece);
+    while (open.size > MAX_OPEN) {
+      const oldest = open.keys().next().value;
+      if (oldest === undefined) break;
+      open.delete(oldest);
+    }
+  };
+  const text = (value: unknown) =>
+    typeof value === "string" && value ? value : undefined;
+
+  return {
+    hear: (event, turn) => {
+      if (!bots.has(turn.agentId)) return;
+      const at =
+        typeof event.timestamp === "number" ? event.timestamp : Date.now();
+      const say = (kept: RunEvent, when = at) =>
+        events.add({
+          bot: turn.agentId,
+          thread: turn.threadId,
+          run: turn.runId,
+          at: when,
+          event: kept,
+        });
+      const key = (id: unknown) =>
+        text(id) ? `${turn.threadId}:${event.type.split("_")[0]}:${id}` : null;
+
+      switch (event.type) {
+        case "RUN_STARTED":
+        case "RUN_FINISHED":
+          say({ type: event.type, threadId: turn.threadId, runId: turn.runId });
+          return;
+        case "RUN_ERROR":
+          say({
+            type: event.type,
+            ...(text(event.message)
+              ? {
+                  message: cut(
+                    scrubCommand(event.message as string),
+                    VALUE_CHARS,
+                  ),
+                }
+              : {}),
+            ...(text(event.code) ? { code: event.code } : {}),
+          });
+          return;
+        case "STEP_STARTED":
+        case "STEP_FINISHED":
+          if (text(event.stepName))
+            say({ type: event.type, stepName: event.stepName });
+          return;
+
+        case "TOOL_CALL_START": {
+          const id = key(event.toolCallId);
+          if (id) keep(id, { name: text(event.toolCallName), text: "", at });
+          return;
+        }
+        case "TOOL_CALL_ARGS": {
+          const id = key(event.toolCallId);
+          const piece = id ? open.get(id) : undefined;
+          if (id && piece && typeof event.delta === "string")
+            keep(id, { ...piece, text: piece.text + event.delta });
+          return;
+        }
+        case "TOOL_CALL_END": {
+          const id = key(event.toolCallId);
+          const piece = id ? open.get(id) : undefined;
+          if (!id || !piece?.name) return;
+          open.delete(id);
+          const toolCallId = event.toolCallId;
+          say(
+            { type: "TOOL_CALL_START", toolCallId, toolCallName: piece.name },
+            piece.at,
+          );
+          if (piece.text)
+            say({
+              type: "TOOL_CALL_ARGS",
+              toolCallId,
+              delta: heldText(piece.text),
+            });
+          say({ type: "TOOL_CALL_END", toolCallId });
+          return;
+        }
+        case "TOOL_CALL_RESULT": {
+          if (!text(event.toolCallId)) return;
+          say({
+            type: event.type,
+            toolCallId: event.toolCallId,
+            ...(text(event.messageId) ? { messageId: event.messageId } : {}),
+            content:
+              typeof event.content === "string"
+                ? heldText(event.content)
+                : heldText(JSON.stringify(event.content ?? null)),
+          });
+          return;
+        }
+
+        case "TEXT_MESSAGE_START":
+        case "REASONING_MESSAGE_START": {
+          const id = key(event.messageId);
+          if (id) keep(id, { role: text(event.role), text: "", at });
+          return;
+        }
+        case "TEXT_MESSAGE_CONTENT":
+        case "REASONING_MESSAGE_CONTENT": {
+          const id = key(event.messageId);
+          const piece = id ? open.get(id) : undefined;
+          if (id && piece && typeof event.delta === "string")
+            keep(id, { ...piece, text: piece.text + event.delta });
+          return;
+        }
+        case "TEXT_MESSAGE_END":
+        case "REASONING_MESSAGE_END": {
+          const id = key(event.messageId);
+          const piece = id ? open.get(id) : undefined;
+          if (!id || !piece) return;
+          open.delete(id);
+          // A message opened and closed with no words is nothing to show.
+          if (!piece.text) return;
+          const kind = event.type.startsWith("REASONING")
+            ? "REASONING_MESSAGE"
+            : "TEXT_MESSAGE";
+          const messageId = event.messageId;
+          say(
+            {
+              type: `${kind}_START`,
+              messageId,
+              ...(piece.role ? { role: piece.role } : {}),
+            },
+            piece.at,
+          );
+          say({
+            type: `${kind}_CONTENT`,
+            messageId,
+            delta: cut(scrubCommand(piece.text), WHOLE_CHARS),
+          });
+          say({ type: `${kind}_END`, messageId });
+          return;
+        }
+      }
+    },
+    flush: events.flush,
   };
 }

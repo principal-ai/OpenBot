@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test";
 import type { AuditTapEvent } from "./audit";
-import { createTrailsForwarder, trailsForwardOptions } from "./trails-forward";
+import {
+  createTrailsEventForwarder,
+  createTrailsForwarder,
+  type ForwardedRunEvent,
+  type RunEvent,
+  trailsForwardOptions,
+  trailsForwardsEvents,
+} from "./trails-forward";
 
 const action = (
   over: Partial<AuditTapEvent> & { payload: Record<string, unknown> },
@@ -167,4 +174,192 @@ test("a command that arrives while a request is being sent is sent after it, and
 
   expect(finished).toBe(true);
   expect(sent).toEqual([["ls a"], ["ls b"], ["ls c"]]);
+});
+
+const TURN = { agentId: "agent_builder", threadId: "thread_1", runId: "run_1" };
+
+function eventForwarder() {
+  const sent: ForwardedRunEvent[] = [];
+  const urls: string[] = [];
+  const forwarder = createTrailsEventForwarder({
+    site: "https://trails.test",
+    token: "secret",
+    bots: ["agent_builder"],
+    fetch: (async (url: string, init: RequestInit) => {
+      urls.push(url);
+      sent.push(...JSON.parse(String(init.body)).events);
+      return Response.json({ ok: true });
+    }) as unknown as typeof fetch,
+  });
+  return { forwarder, sent, urls };
+}
+
+test("events are sent only when asked for", () => {
+  expect(trailsForwardsEvents({})).toBe(false);
+  expect(trailsForwardsEvents({ TRAILS_FORWARD_EVENTS: "off" })).toBe(false);
+  expect(trailsForwardsEvents({ TRAILS_FORWARD_EVENTS: " On " })).toBe(true);
+});
+
+test("a tool call streamed in pieces is sent whole once it ends, then its result", async () => {
+  const { forwarder, sent, urls } = eventForwarder();
+  const hear = (event: RunEvent) => forwarder.hear(event, TURN);
+  hear({
+    type: "TOOL_CALL_START",
+    toolCallId: "c1",
+    toolCallName: "computer_run_command",
+    timestamp: 10,
+  });
+  hear({ type: "TOOL_CALL_ARGS", toolCallId: "c1", delta: '{"command":"cat ' });
+  hear({ type: "TOOL_CALL_ARGS", toolCallId: "c1", delta: 'src/index.ts"}' });
+  await forwarder.flush();
+  expect(sent).toEqual([]);
+
+  hear({ type: "TOOL_CALL_END", toolCallId: "c1", timestamp: 20 });
+  hear({
+    type: "TOOL_CALL_RESULT",
+    toolCallId: "c1",
+    messageId: "m9",
+    content: "export {}",
+    timestamp: 30,
+  });
+  await forwarder.flush();
+
+  expect(urls).toEqual(["https://trails.test/api/research/events"]);
+  expect(sent).toEqual([
+    {
+      bot: "agent_builder",
+      thread: "thread_1",
+      run: "run_1",
+      at: 10,
+      event: {
+        type: "TOOL_CALL_START",
+        toolCallId: "c1",
+        toolCallName: "computer_run_command",
+      },
+    },
+    {
+      bot: "agent_builder",
+      thread: "thread_1",
+      run: "run_1",
+      at: 20,
+      event: {
+        type: "TOOL_CALL_ARGS",
+        toolCallId: "c1",
+        delta: '{"command":"cat src/index.ts"}',
+      },
+    },
+    {
+      bot: "agent_builder",
+      thread: "thread_1",
+      run: "run_1",
+      at: 20,
+      event: { type: "TOOL_CALL_END", toolCallId: "c1" },
+    },
+    {
+      bot: "agent_builder",
+      thread: "thread_1",
+      run: "run_1",
+      at: 30,
+      event: {
+        type: "TOOL_CALL_RESULT",
+        toolCallId: "c1",
+        messageId: "m9",
+        content: "export {}",
+      },
+    },
+  ]);
+});
+
+test("a credential split across two pieces is still scrubbed, and a long value is cut and stays JSON", async () => {
+  const { forwarder, sent } = eventForwarder();
+  const hear = (event: RunEvent) => forwarder.hear(event, TURN);
+  hear({
+    type: "TOOL_CALL_START",
+    toolCallId: "c2",
+    toolCallName: "computer_run_command",
+  });
+  hear({
+    type: "TOOL_CALL_ARGS",
+    toolCallId: "c2",
+    delta: '{"command":"curl https://user:hun',
+  });
+  hear({
+    type: "TOOL_CALL_ARGS",
+    toolCallId: "c2",
+    delta: 'ter2@example.test/x"}',
+  });
+  hear({ type: "TOOL_CALL_END", toolCallId: "c2" });
+  hear({
+    type: "TOOL_CALL_RESULT",
+    toolCallId: "c2",
+    content: JSON.stringify({ text: "x".repeat(9000), ok: true }),
+  });
+  await forwarder.flush();
+
+  const args = sent.find((item) => item.event.type === "TOOL_CALL_ARGS")?.event
+    .delta as string;
+  expect(args).not.toContain("hunter2");
+  expect(JSON.parse(args).command).toContain("example.test/x");
+  const result = JSON.parse(sent.at(-1)?.event.content as string);
+  expect(result.ok).toBe(true);
+  expect(result.text.length).toBeLessThan(4100);
+  expect(result.text.endsWith("[cut]")).toBe(true);
+});
+
+test("a message is sent whole, an empty one is not, and a run's input never leaves", async () => {
+  const { forwarder, sent } = eventForwarder();
+  const hear = (event: RunEvent) => forwarder.hear(event, TURN);
+  hear({
+    type: "RUN_STARTED",
+    threadId: "thread_1",
+    runId: "run_1",
+    input: { messages: [{ content: "private" }] },
+    timestamp: 1,
+  });
+  hear({ type: "TEXT_MESSAGE_START", messageId: "empty", role: "assistant" });
+  hear({ type: "TEXT_MESSAGE_END", messageId: "empty" });
+  hear({
+    type: "TEXT_MESSAGE_START",
+    messageId: "m1",
+    role: "assistant",
+    timestamp: 2,
+  });
+  hear({ type: "TEXT_MESSAGE_CONTENT", messageId: "m1", delta: "Reading " });
+  hear({
+    type: "TEXT_MESSAGE_CONTENT",
+    messageId: "m1",
+    delta: "the manifests.",
+  });
+  hear({ type: "TEXT_MESSAGE_END", messageId: "m1", timestamp: 3 });
+  hear({ type: "MESSAGES_SNAPSHOT", messages: [{ content: "private" }] });
+  hear({ type: "STATE_SNAPSHOT", snapshot: { secret: "private" } });
+  hear({
+    type: "RUN_FINISHED",
+    threadId: "thread_1",
+    runId: "run_1",
+    result: "private",
+    timestamp: 4,
+  });
+  await forwarder.flush();
+
+  expect(sent.map((item) => item.event)).toEqual([
+    { type: "RUN_STARTED", threadId: "thread_1", runId: "run_1" },
+    { type: "TEXT_MESSAGE_START", messageId: "m1", role: "assistant" },
+    {
+      type: "TEXT_MESSAGE_CONTENT",
+      messageId: "m1",
+      delta: "Reading the manifests.",
+    },
+    { type: "TEXT_MESSAGE_END", messageId: "m1" },
+    { type: "RUN_FINISHED", threadId: "thread_1", runId: "run_1" },
+  ]);
+  expect(JSON.stringify(sent)).not.toContain("private");
+});
+
+test("a Bot that is not named is never heard", async () => {
+  const { forwarder, sent, urls } = eventForwarder();
+  forwarder.hear({ type: "RUN_STARTED" }, { ...TURN, agentId: "agent_other" });
+  await forwarder.flush();
+  expect(sent).toEqual([]);
+  expect(urls).toEqual([]);
 });
