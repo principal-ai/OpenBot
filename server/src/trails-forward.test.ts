@@ -448,3 +448,17 @@ test("the pieces of one tool call are never sent in two requests", async () => {
     "TOOL_CALL_END",
   ]);
 });
+
+test("a run's start says what its routine is called, and nothing else does", async () => {
+  const { forwarder, sent } = eventForwarder();
+  const turn = { ...TURN, label: "Trails for vercel/next.js" };
+  forwarder.hear({ type: "RUN_STARTED" }, turn);
+  forwarder.hear({ type: "RUN_FINISHED" }, turn);
+  forwarder.hear({ type: "RUN_STARTED" }, TURN);
+  await forwarder.flush();
+  expect(sent.map((item) => [item.event.type, item.title])).toEqual([
+    ["RUN_STARTED", "Trails for vercel/next.js"],
+    ["RUN_FINISHED", undefined],
+    ["RUN_STARTED", undefined],
+  ]);
+});

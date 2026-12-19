@@ -170,6 +170,8 @@ export type ForwardedRunEvent = {
   thread: string;
   run: string;
   at: number;
+  /** On a run's start only: what its routine is called. */
+  title?: string;
   event: RunEvent;
 };
 
@@ -179,6 +181,8 @@ const VALUE_CHARS = 4_000;
 const WHOLE_CHARS = 16_000;
 /** Calls and messages still arriving that are remembered at once. One that never ends is let go of. */
 const MAX_OPEN = 500;
+/** The longest a routine's title is sent as. */
+const TITLE_CHARS = 120;
 const CUT = "… [cut]";
 
 const cut = (text: string, most: number) =>
@@ -248,7 +252,7 @@ function whereOf(argumentsText: string): { kept?: string; command?: string } {
  * Sends the trails site what it needs to show where the named Bots' runs went in a repository:
  * which files each tool call touched, and when.
  *
- * WHAT IS SENT. A run's start, end and failure; its steps; and each tool call with only the
+ * WHAT IS SENT. A run's start, with what its routine is called, its end and failure; its steps; and each tool call with only the
  * arguments that say where it went: a file, a folder, or the shell's command. One result is sent:
  * what a search printed, because the files it found are nowhere else. Nothing more: not what the
  * Bot said or thought, not what a file held or was given, not what any other tool returned, not the
@@ -266,7 +270,7 @@ function whereOf(argumentsText: string): { kept?: string; command?: string } {
 export function createTrailsEventForwarder(options: TrailsForwardOptions): {
   hear: (
     event: RunEvent,
-    turn: { agentId: string; threadId: string; runId: string },
+    turn: { agentId: string; threadId: string; runId: string; label?: string },
   ) => void;
   flush: () => Promise<void>;
 } {
@@ -316,6 +320,15 @@ export function createTrailsEventForwarder(options: TrailsForwardOptions): {
       try {
         switch (event.type) {
           case "RUN_STARTED":
+            say({
+              type: event.type,
+              threadId: turn.threadId,
+              runId: turn.runId,
+            });
+            // What the routine is called, so the site can say what the run is for.
+            if (turn.label && said[0])
+              said[0].title = cut(scrubCommand(turn.label), TITLE_CHARS);
+            return;
           case "RUN_FINISHED":
             say({
               type: event.type,

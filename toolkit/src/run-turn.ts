@@ -85,6 +85,8 @@ export type TurnRunner = (input: {
   agentId: string;
   threadId: string; // the owner's thread for the routine's channel
   instruction: string; // the user message of this turn
+  /** What the work is called, as the routine's title. Only given to `onEvent`, never to the model. */
+  label?: string;
   /**
    * Start from nothing: the thread's earlier messages are not sent to the model. The turn and its
    * reply are still saved to the thread, so the person reads them there. For a routine whose work
@@ -800,7 +802,7 @@ export function createTurnRunner(options: {
    */
   onEvent?: (
     event: BaseEvent,
-    turn: { agentId: string; threadId: string; runId: string },
+    turn: { agentId: string; threadId: string; runId: string; label?: string },
   ) => void;
 }): TurnRunner {
   const {
@@ -827,6 +829,7 @@ export function createTurnRunner(options: {
       agentId,
       threadId,
       instruction,
+      label,
       freshContext,
       maxToolSegments,
       initiator: suppliedInitiator,
@@ -1184,7 +1187,12 @@ export function createTurnRunner(options: {
             next: (event) => {
               if (onEvent) {
                 try {
-                  onEvent(event, { agentId, threadId, runId });
+                  onEvent(event, {
+                    agentId,
+                    threadId,
+                    runId,
+                    ...(label ? { label } : {}),
+                  });
                 } catch {
                   // A listener's failure is not the turn's.
                 }

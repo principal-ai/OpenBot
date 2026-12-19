@@ -230,6 +230,8 @@ export type RoutineRunContext = {
   agentId: string;
   channelId: string;
   instruction: string;
+  /** What the person called the routine, if anything. */
+  title?: string | null;
   /**
    * Read at the moment of running, so a routine switched off after its firing was dispatched (or a
    * Run now that raced a pause) is closed as skipped instead of run. Paused never runs.
@@ -1446,6 +1448,7 @@ export function createRoutineStore(database: Database): RoutineStore {
           agentId: routines.agentId,
           channelId: routines.channelId,
           instruction: routines.instruction,
+          title: routines.title,
           enabled: routines.enabled,
           freshContext: routines.freshContext,
           maxToolCalls: routines.maxToolCalls,
