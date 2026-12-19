@@ -65,6 +65,11 @@ export const agentFormSchema = z.object({
       `Instructions must be ${INSTRUCTIONS_MAX_SHOWN} characters or fewer.`,
     )
     .optional(),
+  /**
+   * The model the Bot answers on when nobody picked one for the conversation, by its id. Absent
+   * leaves it as it is, and empty puts the Bot back on the deployment's default.
+   */
+  model: z.string().trim().optional(),
 });
 
 export type AgentFormValues = z.infer<typeof agentFormSchema>;
@@ -93,6 +98,7 @@ export function agentInputFrom(values: AgentFormValues) {
     ...(values.instructions === undefined
       ? {}
       : { instructions: values.instructions }),
+    ...(values.model === undefined ? {} : { model: values.model }),
   };
 }
 

@@ -68,6 +68,7 @@ import {
   CoworkerUnavailableError,
 } from "./agents/agent-resolver";
 import { attributeBotAnswers } from "./agents/bot-answers";
+import { botModelOf } from "./agents/bot-model";
 import { frameworkOf } from "./agents/framework";
 import { takesModelChoice } from "./agents/harness-model";
 import {
@@ -185,6 +186,8 @@ type RegisteredBuiltInAgent = {
   title?: string;
   /** What runs it, which for a Bot here is Principal AI (`frameworkOf`). Told with its name too. */
   framework?: string;
+  /** The Bot's own model, used when nobody picked one for the conversation (`bot-model.ts`). */
+  model?: string;
 };
 
 type RegisteredRemoteAgentFacts = {
@@ -196,6 +199,11 @@ type RegisteredRemoteAgentFacts = {
   standingMessage: StandingRoleMessage;
   /** The key this agent sits behind, resolved from the vault at load time. Never logged. */
   headers?: Record<string, string>;
+  /**
+   * The Bot's own model (`bot-model.ts`). Sent only to the harness this deployment installed when
+   * it takes the model choice; a Bot on any other framework picks its own and is never told.
+   */
+  model?: string;
 };
 
 /**
@@ -389,6 +397,7 @@ export function onOpenBotRunner(agent: RegisteredAgent): RegisteredAgent {
     systemPrompt: agent.standingMessage.content.endsWith(BROUGHT_BOT_GUIDANCE)
       ? agent.standingMessage.content.slice(0, -BROUGHT_BOT_GUIDANCE.length)
       : agent.standingMessage.content,
+    ...(agent.model ? { model: agent.model } : {}),
   };
 }
 
@@ -557,6 +566,7 @@ export function registeredAgentFromRow(
     return null;
   }
   const configuration = row.configuration;
+  const botModel = botModelOf(configuration);
   if (row.type === "built_in") {
     const systemPrompt = configuration?.systemPrompt;
     const trimmedSystemPrompt =
@@ -580,6 +590,7 @@ export function registeredAgentFromRow(
             : trimmedSystemPrompt,
           ...(row.title.trim() ? { title: row.title.trim() } : {}),
           framework: frameworkOf(row),
+          ...(botModel ? { model: botModel } : {}),
         }
       : null;
   }
@@ -609,6 +620,7 @@ export function registeredAgentFromRow(
             : undefined,
           frameworkOf(row),
         ),
+        ...(botModel ? { model: botModel } : {}),
       }
     : null;
 }
@@ -1588,7 +1600,7 @@ async function buildAgent(
         agent.headers?.["x-openbot-agent-token"] ===
           process.env.MANAGED_AGENT_TOKEN
         ? async (input) => {
-            const choice = await pickedModel(input);
+            const choice = await pickedModel(input, agent.model);
             if (!choice?.listed) return undefined;
             logRunModel(agent.id, input, choice.model, choice.effort, {
               harness: true,
@@ -1809,7 +1821,12 @@ async function buildAgent(
     { agentId: agent.id, description: agent.name },
     whole,
     async (input, signal) => {
-      const runModel = await modelForRun(model, input, pickedModel);
+      const runModel = await modelForRun(
+        model,
+        input,
+        pickedModel,
+        agent.model,
+      );
       signal.throwIfAborted();
       logRunModel(agent.id, input, runModel.defaultModel, runModel.effort, {
         plan: runModel.plan?.provider,
@@ -2869,11 +2886,14 @@ export async function resolveRuntimeAgents(
  */
 export type PickedModel = (
   input: RunAgentInput,
+  /** The Bot's own model, used when the person picked none (`agents/bot-model.ts`). */
+  botModel?: string,
 ) => Promise<RunChoice | undefined>;
 
 /**
- * The model and effort one run of a Bot uses: the person's pick for this conversation, or the
- * default, which is the middle of the provider's current line (`model-catalogue.ts`).
+ * The model and effort one run of a Bot uses: the person's pick for this conversation, then the
+ * Bot's own model, then the default, which is the middle of the provider's current line
+ * (`model-catalogue.ts`).
  *
  * Decided here, on the server, and never by the runtime's own `forwardedProps.model` override. That
  * one takes any `provider/model` string from the browser and sends it with this deployment's key,
@@ -2887,9 +2907,10 @@ export async function modelForRun(
   model: RuntimeModel,
   input: RunAgentInput,
   pickedModel: PickedModel | undefined,
+  botModel?: string,
 ): Promise<RuntimeModel> {
   if (!pickedModel) return model;
-  const choice = await pickedModel(input);
+  const choice = await pickedModel(input, botModel);
   if (!choice) return model;
   if (model.plan && !choice.listed) return model;
   // The deployment's own model still gets its name, so the Bot can say what it runs on.

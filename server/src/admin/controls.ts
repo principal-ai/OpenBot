@@ -42,6 +42,7 @@ import {
   pushEgressPolicies,
 } from "../computer/policy-network";
 import type { ComputerProvider } from "../computer/provider";
+import { botModelOf } from "../agents/bot-model";
 import type { Database } from "../db/client";
 import { agentProfiles, agents } from "../db/schema";
 import { isAlwaysOn } from "../plugins/personal-defaults";
@@ -187,7 +188,9 @@ export type EnterpriseDeps = {
    */
   pickedModel?: (
     actorId: string,
-    threadId: string,
+    threadId: string | null,
+    /** The Bot's own model, used when the person picked none (`agents/bot-model.ts`). */
+    botModel?: string,
   ) => Promise<string | undefined>;
   /** Offboarding: ends sessions and deny-lists, and retires what a person granted. */
   people?: {
@@ -1153,16 +1156,18 @@ export function auditRoutineStore<T extends RoutineLike>(
 
 /**
  * `provider/model` a built-in run in this thread answers on: the person's pick for the
- * conversation, or the deployment's own. Same spelling as `builtInModel`.
+ * conversation, then the Bot's own model, or the deployment's own. Same spelling as `builtInModel`.
  */
 export async function builtInModelFor(
   deps: Pick<EnterpriseDeps, "builtInModel" | "pickedModel">,
   actorId: string,
   threadId: string | null,
+  botModel?: string,
 ): Promise<string | undefined> {
   const deployment = deps.builtInModel;
-  if (!deployment || !threadId) return deployment;
-  const picked = await deps.pickedModel?.(actorId, threadId);
+  // With no thread there is no pick to read, and with no model of the Bot's own nothing to choose.
+  if (!deployment || (!threadId && !botModel)) return deployment;
+  const picked = await deps.pickedModel?.(actorId, threadId, botModel);
   return picked ? `${deployment.split("/")[0]}/${picked}` : deployment;
 }
 
@@ -1186,7 +1191,7 @@ export async function recordHeadlessUsage(input: {
   if (!controls) return;
   try {
     const [row] = await controls.deps.database
-      .select({ type: agents.type })
+      .select({ type: agents.type, configuration: agents.configuration })
       .from(agents)
       .where(eq(agents.id, input.agentId))
       .limit(1);
@@ -1196,6 +1201,7 @@ export async function recordHeadlessUsage(input: {
             controls.deps,
             input.ownerUserId,
             input.threadId,
+            botModelOf(row.configuration),
           )
         : undefined;
     // A model nobody named is allowed only while there is no list, as the gate records it.
@@ -1242,7 +1248,7 @@ export async function headlessTurnRefusal(input: {
     const allowlist = controls.snapshot()?.settings.modelAllowlist;
     if (!allowlist?.enabled) return null;
     const [row] = await controls.deps.database
-      .select({ type: agents.type })
+      .select({ type: agents.type, configuration: agents.configuration })
       .from(agents)
       .where(eq(agents.id, input.agentId))
       .limit(1);
@@ -1252,6 +1258,7 @@ export async function headlessTurnRefusal(input: {
             controls.deps,
             input.ownerUserId,
             input.threadId ?? null,
+            botModelOf(row.configuration),
           )
         : undefined;
     if (!model || allowlist.models.includes(model)) return null;

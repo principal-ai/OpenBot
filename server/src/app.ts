@@ -1770,6 +1770,10 @@ export function createApp(
         config.thisMachineHost
           ? { thisMachineHost: config.thisMachineHost }
           : undefined,
+        // A Bot's own model is one a person could pick: what the catalogue offers and no other.
+        coworker?.modelChoices
+          ? { allows: coworker.modelChoices.allows }
+          : undefined,
       ),
     );
     // Choosing a coworker for an untagged message needs the same permission-filtered roster the

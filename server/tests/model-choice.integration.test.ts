@@ -142,6 +142,56 @@ describe("a person's model pick for a conversation", () => {
     });
   });
 
+  test("a Bot's own model stands in for the default, and the person's pick still wins", async () => {
+    const userId = await person();
+    const { channelId, threadId } = await conversation(userId);
+    const store = choices();
+
+    // Nobody picked: the Bot's model, where the default would have been.
+    expect(
+      await store.forRun(userId, threadId, { botModel: "gpt-6.1-sol" }),
+    ).toEqual({ model: "gpt-6.1-sol", label: "GPT-6.1 Sol", listed: true });
+    // An effort the person picked alone is kept, on the Bot's model.
+    await store.save(userId, channelId, { model: null, effort: "high" });
+    expect(
+      await store.forRun(userId, threadId, { botModel: "gpt-6.1-sol" }),
+    ).toEqual({
+      model: "gpt-6.1-sol",
+      label: "GPT-6.1 Sol",
+      effort: "high",
+      listed: true,
+    });
+    // A model the person picked comes first.
+    await store.save(userId, channelId, { model: "gpt-4o", effort: null });
+    expect(
+      (await store.forRun(userId, threadId, { botModel: "gpt-6.1-sol" })).model,
+    ).toBe("gpt-4o");
+  });
+
+  test("a Bot's model Principal AI does not offer is passed over for the default", async () => {
+    const userId = await person();
+    const { threadId } = await conversation(userId);
+    expect(
+      await choices().forRun(userId, threadId, { botModel: "gpt-image-2" }),
+    ).toEqual({ model: "gpt-6.1-terra", label: "GPT-6.1 Terra", listed: true });
+    // In a team, only what an admin allowed.
+    expect(
+      (
+        await choices({ allowed: ["openai/gpt-4o"] }).forRun(userId, threadId, {
+          botModel: "gpt-6.1-sol",
+        })
+      ).model,
+    ).not.toBe("gpt-6.1-sol");
+  });
+
+  test("a run with no conversation still answers on the Bot's model", async () => {
+    const userId = await person();
+    expect(
+      (await choices().forRun(userId, null, { botModel: "gpt-6.1-sol" })).model,
+    ).toBe("gpt-6.1-sol");
+    expect((await choices().forRun(userId, null)).model).toBe("gpt-6.1-terra");
+  });
+
   test("an effort alone, on the default model", async () => {
     const userId = await person();
     const { channelId, threadId } = await conversation(userId);

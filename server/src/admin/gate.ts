@@ -13,6 +13,7 @@ import { eq } from "drizzle-orm";
 import type { Context, MiddlewareHandler } from "hono";
 import { recordAuditEvent } from "../audit";
 import type { AppVariables } from "../auth/guards";
+import { botModelOf } from "../agents/bot-model";
 import { agents } from "../db/schema";
 import { type Capability, capabilityRefusal } from "./capabilities";
 import { builtInModelFor, enterpriseControls } from "./controls";
@@ -231,22 +232,25 @@ async function governRun(
   const actor = context.var.actor;
 
   let builtIn = false;
+  let botModel: string | undefined;
   try {
     const [row] = await controls.deps.database
-      .select({ type: agents.type })
+      .select({ type: agents.type, configuration: agents.configuration })
       .from(agents)
       .where(eq(agents.id, agentId))
       .limit(1);
     builtIn = row?.type === "built_in";
+    botModel = botModelOf(row?.configuration);
   } catch {
     builtIn = false;
   }
   const allowlist = controls.snapshot()?.settings.modelAllowlist;
   const isAllowed = (model: string) =>
     !allowlist?.enabled || allowlist.models.includes(model);
-  // A built-in Bot answers on the person's pick for this conversation, when there is one.
+  // A built-in Bot answers on the person's pick for this conversation, when there is one, and then
+  // on its own model, when it has one.
   const configured = builtIn
-    ? await builtInModelFor(controls.deps, actor.id, threadId)
+    ? await builtInModelFor(controls.deps, actor.id, threadId, botModel)
     : undefined;
 
   const record = (

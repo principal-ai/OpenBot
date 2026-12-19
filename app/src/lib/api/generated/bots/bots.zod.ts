@@ -131,6 +131,12 @@ export const ListBotsResponse = zod.object({
           .describe(
             "Whether it runs on Principal AI's model, so a person can pick the model per conversation.",
           ),
+        model: zod
+          .string()
+          .nullish()
+          .describe(
+            "The model it answers on when nobody picked one for the conversation, by the id the deployment's provider lists it under. Null means the deployment's default. Used only while the deployment offers it, and only when runsOnOpenBotModel is true.",
+          ),
         keyFromOpenBot: zod
           .boolean()
           .describe(
@@ -196,6 +202,8 @@ export const createBotBodyOneRoleDescriptionMax = 1000;
 export const createBotBodyOneAuthHeaderRegExp = new RegExp("^[A-Za-z0-9-]*$");
 export const createBotBodyOneInstructionsMax = 20000;
 
+export const createBotBodyOneModelMax = 200;
+
 export const CreateBotBody = zod
   .object({
     name: zod
@@ -252,6 +260,13 @@ export const CreateBotBody = zod
       .optional()
       .describe(
         "What the Bot is told beyond what it does, up to 20000 characters once trimmed. Absent leaves them as they are. Empty removes them, except from the starter Bot, which is refused.",
+      ),
+    model: zod
+      .string()
+      .max(createBotBodyOneModelMax)
+      .nullish()
+      .describe(
+        "The model it answers on when nobody picked one for the conversation. Absent leaves it as it is. Null or empty puts the Bot back on the deployment's default. A model the deployment does not offer is refused. Read on a change only: a new Bot starts on the default.",
       ),
   })
   .and(
@@ -343,6 +358,12 @@ export const CreateBotResponse = zod.object({
         .boolean()
         .describe(
           "Whether it runs on Principal AI's model, so a person can pick the model per conversation.",
+        ),
+      model: zod
+        .string()
+        .nullish()
+        .describe(
+          "The model it answers on when nobody picked one for the conversation, by the id the deployment's provider lists it under. Null means the deployment's default. Used only while the deployment offers it, and only when runsOnOpenBotModel is true.",
         ),
       keyFromOpenBot: zod
         .boolean()
@@ -467,6 +488,12 @@ export const GetBotResponse = zod.object({
         .describe(
           "Whether it runs on Principal AI's model, so a person can pick the model per conversation.",
         ),
+      model: zod
+        .string()
+        .nullish()
+        .describe(
+          "The model it answers on when nobody picked one for the conversation, by the id the deployment's provider lists it under. Null means the deployment's default. Used only while the deployment offers it, and only when runsOnOpenBotModel is true.",
+        ),
       keyFromOpenBot: zod
         .boolean()
         .describe(
@@ -533,6 +560,8 @@ export const updateBotBodyOneRoleDescriptionMax = 1000;
 export const updateBotBodyOneAuthHeaderRegExp = new RegExp("^[A-Za-z0-9-]*$");
 export const updateBotBodyOneInstructionsMax = 20000;
 
+export const updateBotBodyOneModelMax = 200;
+
 export const UpdateBotBody = zod
   .object({
     name: zod
@@ -589,6 +618,13 @@ export const UpdateBotBody = zod
       .optional()
       .describe(
         "What the Bot is told beyond what it does, up to 20000 characters once trimmed. Absent leaves them as they are. Empty removes them, except from the starter Bot, which is refused.",
+      ),
+    model: zod
+      .string()
+      .max(updateBotBodyOneModelMax)
+      .nullish()
+      .describe(
+        "The model it answers on when nobody picked one for the conversation. Absent leaves it as it is. Null or empty puts the Bot back on the deployment's default. A model the deployment does not offer is refused. Read on a change only: a new Bot starts on the default.",
       ),
   })
   .describe("A Bot's fields after the change.");
@@ -670,6 +706,12 @@ export const UpdateBotResponse = zod.object({
         .boolean()
         .describe(
           "Whether it runs on Principal AI's model, so a person can pick the model per conversation.",
+        ),
+      model: zod
+        .string()
+        .nullish()
+        .describe(
+          "The model it answers on when nobody picked one for the conversation, by the id the deployment's provider lists it under. Null means the deployment's default. Used only while the deployment offers it, and only when runsOnOpenBotModel is true.",
         ),
       keyFromOpenBot: zod
         .boolean()

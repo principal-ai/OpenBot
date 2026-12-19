@@ -17,6 +17,10 @@
  * another provider) is not used: the run takes the default, which is also what the picker then
  * shows, and the pick is kept for when it is offered again. An effort is only ever sent to a model
  * that takes it.
+ *
+ * A Bot may have a model of its own (`agents/bot-model.ts`). It stands in for the default on that
+ * Bot's runs, under the same rule: the person's pick first, then the Bot's model while the
+ * catalogue offers it, then the default.
  */
 import { and, eq } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
@@ -81,6 +85,9 @@ export function createModelChoices(deps: {
   }
 
   return {
+    /** Whether a model may be picked here, by a person for a conversation or for a Bot as its own. */
+    allows: (id: string): Promise<boolean> => catalogue.allows(id),
+
     /**
      * What one person's conversation runs on, as they picked it: their model and effort when they
      * can be used, null for each that falls back to the default. Null too while picking is off.
@@ -157,33 +164,48 @@ export function createModelChoices(deps: {
     },
 
     /**
-     * The model and effort a run in this thread uses: the person's pick when it can be used,
-     * otherwise the default, which is the middle of the provider's current line. Bound to the
-     * person running it: the thread is theirs, so another person's pick is never read.
+     * The model and effort a run in this thread uses: the person's pick when it can be used, then
+     * the Bot's own model, otherwise the default, which is the middle of the provider's current
+     * line. Bound to the person running it: the thread is theirs, so another person's pick is
+     * never read. A run with no thread has no pick to read.
      */
     async forRun(
       actorId: string,
-      threadId: string,
+      threadId: string | null,
       /**
        * A run nobody is watching (`runModeOf`): with no effort picked, it thinks at `high` where the
        * model takes it, since early stops are more frequent at `low` and `medium`.
        */
-      options: { unattended?: boolean } = {},
+      options: {
+        unattended?: boolean;
+        /** The model of the Bot being run, used when the person picked none or theirs is gone. */
+        botModel?: string;
+      } = {},
     ): Promise<RunChoice> {
-      const [row] = enabled()
-        ? await database
-            .select({ saved: intelligenceChannelMappings.modelSelection })
-            .from(intelligenceChannelMappings)
-            .where(
-              and(
-                eq(intelligenceChannelMappings.userId, actorId),
-                eq(intelligenceChannelMappings.threadId, threadId),
-              ),
-            )
-            .limit(1)
-        : [];
+      const [row] =
+        enabled() && threadId !== null
+          ? await database
+              .select({ saved: intelligenceChannelMappings.modelSelection })
+              .from(intelligenceChannelMappings)
+              .where(
+                and(
+                  eq(intelligenceChannelMappings.userId, actorId),
+                  eq(intelligenceChannelMappings.threadId, threadId),
+                ),
+              )
+              .limit(1)
+          : [];
+      const pick = applicable(row?.saved);
+      /*
+       * The Bot's model takes the default's place, never the person's pick. `choose` passes over
+       * a model the catalogue does not offer, so a Bot's model that was withdrawn lands on the
+       * default like any other. The person's effort is kept either way.
+       */
+      const picked = !!pick?.model && (await catalogue.allows(pick.model));
       return catalogue.choose(
-        applicable(row?.saved),
+        picked || !options.botModel
+          ? pick
+          : { model: options.botModel, effort: pick?.effort ?? null },
         options.unattended ? "high" : undefined,
       );
     },

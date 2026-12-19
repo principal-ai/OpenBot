@@ -33,4 +33,10 @@ export interface BotFields {
    * @maxLength 20000
    */
   instructions?: string;
+  /**
+   * The model it answers on when nobody picked one for the conversation. Absent leaves it as it is. Null or empty puts the Bot back on the deployment's default. A model the deployment does not offer is refused. Read on a change only: a new Bot starts on the default.
+   * @maxLength 200
+   * @nullable
+   */
+  model?: string | null;
 }

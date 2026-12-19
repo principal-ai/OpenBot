@@ -50,6 +50,11 @@ export interface Bot {
   builtIn: boolean;
   /** Whether it runs on Principal AI's model, so a person can pick the model per conversation. */
   runsOnOpenBotModel: boolean;
+  /**
+   * The model it answers on when nobody picked one for the conversation, by the id the deployment's provider lists it under. Null means the deployment's default. Used only while the deployment offers it, and only when runsOnOpenBotModel is true.
+   * @nullable
+   */
+  model?: string | null;
   /** Whether Principal AI gives it a key for its tools on every run, because Principal AI runs it. */
   keyFromOpenBot: boolean;
   /** Whether its next run gets a computer of its own. */

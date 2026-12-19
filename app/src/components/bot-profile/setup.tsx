@@ -1,5 +1,6 @@
 import {
   IconChevronRight,
+  IconCpu,
   IconDeviceDesktop,
   IconEye,
   IconId,
@@ -68,6 +69,7 @@ import { shownSubtitle } from "@/lib/agents/subtitle";
 import { isComposing } from "@/lib/composing";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import { myCapabilitiesQueryOptions } from "@/lib/enterprise/queries";
+import { modelCatalogueQueryOptions } from "@/lib/models/queries";
 import { queryClient } from "@/query-client";
 
 type TextField = "name" | "title" | "roleDescription" | "instructions";
@@ -202,6 +204,12 @@ export function SetupSections({ agent }: { agent: AgentProfile }) {
               />
             </>
           )}
+          {agent.runsOnOpenBotModel ? (
+            <>
+              <Separator />
+              <ModelRow agent={agent} onSave={(model) => save({ model })} />
+            </>
+          ) : null}
           {agent.systemOwned ? (
             <>
               <Separator />
@@ -299,6 +307,103 @@ function VisibilityRow({
         ) : (
           <span className="text-muted-foreground text-sm">
             {agent.visibility === "private" ? "Private" : "Public"}
+          </span>
+        )}
+      </ItemActions>
+    </Item>
+  );
+}
+
+/** The Select value for "no model of its own", since a model id is never this. */
+const DEFAULT_MODEL = "__default__";
+
+/**
+ * The model the Bot answers on when nobody picked one for the conversation: a choice that writes
+ * on pick, like Visibility's.
+ *
+ * Offered only for a Bot whose model is this deployment's to decide, and only from the models a
+ * person could pick in a conversation. A person's own pick for a conversation still wins over it.
+ * A model the Bot was given that is no longer offered stays listed, marked, because the Bot keeps
+ * it and runs on the default until it is offered again.
+ */
+function ModelRow({
+  agent,
+  onSave,
+}: {
+  agent: AgentProfile;
+  onSave: (model: string) => Promise<unknown>;
+}) {
+  const { data: catalogue } = useQuery(modelCatalogueQueryOptions());
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const models = catalogue?.models ?? [];
+  const fallback = models.find((model) => model.id === catalogue?.default);
+  const fallbackLabel = fallback?.label ?? catalogue?.default;
+  const defaultLabel = fallbackLabel ? `Default (${fallbackLabel})` : "Default";
+  const own = agent.model ?? null;
+  const offered = own !== null && models.some((model) => model.id === own);
+  const items: Record<string, string> = {
+    [DEFAULT_MODEL]: defaultLabel,
+    ...Object.fromEntries(models.map((model) => [model.id, model.label])),
+    ...(own !== null && !offered ? { [own]: `${own} (not available)` } : {}),
+  };
+  const summary =
+    own === null
+      ? "Answers on the default model unless somebody picks another in a conversation."
+      : offered
+        ? "Answers on this model unless somebody picks another in a conversation."
+        : `This model isn't available now, so it answers on ${fallbackLabel ?? "the default"}.`;
+
+  return (
+    <Item size="sm">
+      <ItemMedia variant="icon">
+        <IconCpu />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Model</ItemTitle>
+        <ItemDescription className="line-clamp-none">
+          {error ?? summary}
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        {agent.canManage && catalogue ? (
+          <Select
+            disabled={saving}
+            // The label map, so the closed trigger says the model's name rather than its id.
+            items={items}
+            onValueChange={async (next) => {
+              const model = next === DEFAULT_MODEL ? "" : String(next);
+              if (model === (own ?? "")) return;
+              setError(null);
+              setSaving(true);
+              try {
+                await onSave(model);
+              } catch (failure) {
+                setError(
+                  failure instanceof Error
+                    ? failure.message
+                    : "Couldn't save. Try again.",
+                );
+              } finally {
+                setSaving(false);
+              }
+            }}
+            value={own ?? DEFAULT_MODEL}
+          >
+            <SelectTrigger className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(items).map(([id, label]) => (
+                <SelectItem key={id} value={id}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <span className="text-muted-foreground text-sm">
+            {own === null ? defaultLabel : (items[own] ?? own)}
           </span>
         )}
       </ItemActions>

@@ -27,6 +27,7 @@ import {
   mintCallbackToken,
   sameToken,
 } from "./callback-token";
+import { botModelOf } from "./bot-model";
 import { frameworkOf } from "./framework";
 import { mayIsolate } from "./isolation";
 import { canManageAgent } from "./profile-policy";
@@ -300,6 +301,7 @@ function mapProfile(
     // wipe one by saving an unrelated edit; showing the value would put a secret in a screenshot.
     hasAuth: authFromConfiguration(row.configuration) !== null,
     instructions: instructionsOf(row),
+    model: botModelOf(row.configuration) ?? null,
     ...frameworkField(row),
   };
 }
@@ -916,6 +918,11 @@ export function createAgentProfileStore(
 
           if (instructed && input.instructions === "") {
             delete configuration[instructionsKey];
+          }
+          // The Bot's own model. Absent leaves it alone, and empty puts it back on the default.
+          if (input.model !== undefined) {
+            if (input.model) configuration.model = input.model;
+            else delete configuration.model;
           }
 
           /*

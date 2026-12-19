@@ -66,6 +66,12 @@ export type AgentProfile = {
    */
   instructions?: string | null;
   /**
+   * The model this Bot answers on when the person talking to it has picked none, by the id the
+   * deployment's provider lists it under. Null: the deployment's default. Only for a Bot whose
+   * model is this deployment's to decide (`runsOnOpenBotModel`); any other picks its own.
+   */
+  model?: string | null;
+  /**
    * What runs it, by the name a person reads ("LangChain", "Principal AI"), or absent when
    * Principal AI doesn't know, such as an agent connected by address with no framework named. Read from
    * what runs it, never its subtitle (`frameworkOf`).
@@ -106,6 +112,12 @@ export type CreateAgentInput = Pick<
    * exception, since its instructions are what it works from (`InstructionsRequiredError`).
    */
   instructions?: string;
+  /**
+   * The model the Bot answers on when nobody picked one for the conversation. Absent leaves it as
+   * it is, and empty removes it, so the Bot runs on the deployment's default again. Read on an
+   * edit only: a new Bot starts on the default.
+   */
+  model?: string;
   /**
    * The framework a person named for an agent they run themselves, by its id in
    * `shared/harnesses.json`. Read at creation only, and kept in its configuration so the Bot is told

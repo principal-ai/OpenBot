@@ -366,6 +366,16 @@ every deployment:
 
 ### Conversations
 
+- **A Bot can have a model of its own.** A Bot's Setup page has a Model row, for whoever may change
+  the Bot, listing the models a person could pick in a conversation. A Bot given one answers on it
+  whenever nobody picked a model for the conversation, in chats, routines and check-ins alike; a
+  person's own pick still comes first. So a Bot that answers people can sit on a lighter model than
+  one that works alone, under the deployment's one provider and credential. A model that stops
+  being offered is kept and passed over: the Bot runs on the default until it is offered again.
+  Only for a Bot that runs on Principal AI's model (a built-in Bot, or the LangGraph or Claude Agent
+  SDK harness picked in setup). The API reads and writes it as `model` on a Bot; the usage view and
+  "Only allowed models" judge the model the run will use. While a Bot has a model of its own, a
+  person cannot pick the deployment's default for a conversation with it, only another model.
 - **A Bot no longer does an app change twice after you answer an approval.** When a built-in Bot
   asked for several app changes at once and one of them waited for your Allow, the others that
   needed no approval still went ahead, but the Bot was told they had not run. It then did them

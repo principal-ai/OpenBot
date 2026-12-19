@@ -22,6 +22,7 @@ import {
   ManagedAgentUnavailableError,
   ProtectedAgentError,
 } from "./profile-store";
+import { BOT_MODEL_MAX } from "./bot-model";
 import {
   type AgentActor,
   type AgentProfile,
@@ -44,6 +45,7 @@ type AgentInputObject = {
   isolated?: unknown;
   instructions?: unknown;
   harness?: unknown;
+  model?: unknown;
 };
 
 /**
@@ -176,6 +178,25 @@ export function parseAgentInput(
     instructions = trimmed;
   }
 
+  // Absent leaves it as it is, and empty or null puts the Bot back on the deployment's default.
+  // Whether the model is one this deployment offers is the route's to check (`models.allows`).
+  let model: string | undefined;
+  if (input.model !== undefined) {
+    const trimmed =
+      input.model === null
+        ? ""
+        : typeof input.model === "string"
+          ? input.model.trim()
+          : null;
+    if (trimmed === null || trimmed.length > BOT_MODEL_MAX) {
+      return {
+        ok: false,
+        error: "Send a model id, or null for the default.",
+      };
+    }
+    model = trimmed;
+  }
+
   return {
     ok: true,
     value: {
@@ -188,6 +209,7 @@ export function parseAgentInput(
       ...(isolated === undefined ? {} : { isolated }),
       ...(instructions === undefined ? {} : { instructions }),
       ...(harness === undefined ? {} : { harness }),
+      ...(model === undefined ? {} : { model }),
     },
   };
 }
@@ -383,6 +405,11 @@ export function createAgentRoutes(
    * so a connection test dials an agent on their loopback where a run will. See onThisMachine.
    */
   dial?: { thisMachineHost?: string },
+  /**
+   * Which models a Bot may be given as its own: the ones the deployment's catalogue offers, so a
+   * Bot is never saved on a model a person could not pick. Absent, no Bot may be given one.
+   */
+  models?: { allows: (id: string) => Promise<boolean> },
 ) {
   const isolationAvailable = isolation?.available ?? false;
   /** The dto with the one fact only this closure knows: whether the coworker runs on our own Bot. */
@@ -767,6 +794,27 @@ export function createAgentRoutes(
       );
     }
 
+    /*
+     * Only a model newly named is checked. The edit form sends back the one the Bot already has,
+     * and a model the catalogue has since stopped offering must not block an edit to its name: it
+     * is kept and passed over at run time (`bot-model.ts`).
+     */
+    if (parsed.value.model) {
+      const current = await store.get(
+        context.var.actor,
+        context.req.param("agentId"),
+      );
+      if (
+        current &&
+        current.model !== parsed.value.model &&
+        !(await models?.allows(parsed.value.model))
+      )
+        return context.json(
+          { error: "That model isn't available. Pick another one." },
+          400,
+        );
+    }
+
     try {
       const agent = await store.update(
         context.var.actor,
@@ -795,6 +843,10 @@ export function createAgentRoutes(
         ...(parsed.value.isolated === undefined
           ? {}
           : { isolated: parsed.value.isolated }),
+        // The model it now answers on, null for the default. Only when the edit said.
+        ...(parsed.value.model === undefined
+          ? {}
+          : { model: parsed.value.model || null }),
       });
       /*
        * Publishing is the owner's call, and a wider audience can outrun what an administrator
@@ -1047,6 +1099,9 @@ function agentDto(actor: AgentActor, agent: AgentProfile) {
     ...(canManageAgent(actor, agent)
       ? { instructions: agent.instructions ?? "" }
       : {}),
+    // The Bot's own model, null for the deployment's default. A model's name is no secret: the
+    // Bot says what it runs on when asked, so everybody who can see the Bot is sent it.
+    model: agent.model ?? null,
     // What runs it, by name, so a page can say that where it would otherwise show an address.
     ...(agent.framework ? { framework: agent.framework } : {}),
     canManage: canManageAgent(actor, agent),

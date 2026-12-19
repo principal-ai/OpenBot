@@ -2482,9 +2482,10 @@ const actorAgentResolver = createActorAgentResolver({
   loadAgents: loadAgentsForActor,
   model: runtimeModel,
   resolveModelApiKey: resolveRuntimeModelApiKey,
-  pickedModelForActor: (actorId, initiator) => (input) =>
+  pickedModelForActor: (actorId, initiator) => (input, botModel) =>
     modelChoices.forRun(actorId, input.threadId, {
       unattended: isUnattended(runModeOf(initiator)),
+      botModel,
     }),
   stallGuard,
   loadToolsForActor: (actorId, initiator) =>
@@ -3283,8 +3284,8 @@ await installEnterpriseControls({
   builtInModel: `${runtimeModel.provider}/${runtimeModel.defaultModel}`,
   // The run gate records and judges the model a built-in run will use: the person's pick, or the
   // default the catalogue chose.
-  pickedModel: async (actorId, threadId) =>
-    (await modelChoices.forRun(actorId, threadId)).model,
+  pickedModel: async (actorId, threadId, botModel) =>
+    (await modelChoices.forRun(actorId, threadId, { botModel })).model,
   people: peopleStore,
   initialAdminEmails: config.auth?.initialAdminEmails ?? [],
   recorders: {
