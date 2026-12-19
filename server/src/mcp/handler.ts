@@ -8,8 +8,8 @@
  * token guard, the Bot list, the limits and the audit trail all apply as they do for any caller, and
  * nothing about a token can be widened here.
  *
- * The dictionary tools and follow_repository are passed through from the trails server, which keeps
- * them for our own servers. Its reading tools are public: a person adds that server beside this one.
+ * The dictionary tools, follow_repository and the two outline tools are passed through from the
+ * trails server, which keeps them for our own servers. Its reading tools are public: a person adds that server beside this one.
  */
 import { z } from "zod";
 import { createBotChat } from "./bot-chat";
