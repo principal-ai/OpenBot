@@ -21,6 +21,11 @@ export type ModelOption = {
   efforts?: string[];
   /** The effort the model uses when none is sent, when its provider says. Absent when unknown. */
   defaultEffort?: string;
+  /**
+   * The provider a run on this model is sent to, where the deployment has two. Absent where it has
+   * one, which is then the catalogue's `provider`. An allowlist entry is `provider/id` under it.
+   */
+  provider?: "openai" | "anthropic";
 };
 
 /**

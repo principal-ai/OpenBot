@@ -21,6 +21,7 @@
 import { isPersonBrowserId } from "@principal-ai/shared/openbot-browser";
 import { eq } from "drizzle-orm";
 import postgres from "postgres";
+import { botModelOf } from "../agents/bot-model";
 import {
   type AuditStore,
   addAuditTap,
@@ -42,7 +43,6 @@ import {
   pushEgressPolicies,
 } from "../computer/policy-network";
 import type { ComputerProvider } from "../computer/provider";
-import { botModelOf } from "../agents/bot-model";
 import type { Database } from "../db/client";
 import { agentProfiles, agents } from "../db/schema";
 import { isAlwaysOn } from "../plugins/personal-defaults";
@@ -191,7 +191,12 @@ export type EnterpriseDeps = {
     threadId: string | null,
     /** The Bot's own model, used when the person picked none (`agents/bot-model.ts`). */
     botModel?: string,
-  ) => Promise<string | undefined>;
+  ) => Promise<
+    | string
+    /** With the provider that serves it, where that is not the deployment's own. */
+    | { model: string; provider?: string }
+    | undefined
+  >;
   /** Offboarding: ends sessions and deny-lists, and retires what a person granted. */
   people?: {
     revoke: (userId: string, by: string) => Promise<void>;
@@ -1168,7 +1173,11 @@ export async function builtInModelFor(
   // With no thread there is no pick to read, and with no model of the Bot's own nothing to choose.
   if (!deployment || (!threadId && !botModel)) return deployment;
   const picked = await deps.pickedModel?.(actorId, threadId, botModel);
-  return picked ? `${deployment.split("/")[0]}/${picked}` : deployment;
+  if (!picked) return deployment;
+  // A model served by the deployment's other provider says so; any other is the deployment's.
+  return typeof picked === "string"
+    ? `${deployment.split("/")[0]}/${picked}`
+    : `${picked.provider ?? deployment.split("/")[0]}/${picked.model}`;
 }
 
 /**

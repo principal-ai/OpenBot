@@ -151,7 +151,9 @@ export function ModelChoiceSection() {
   if (!data) return null;
   const allowed =
     overview.data?.settings.modelAllowlist.models.filter((name) =>
-      data.models.some((model) => `${data.provider}/${model.id}` === name),
+      data.models.some(
+        (model) => `${model.provider ?? data.provider}/${model.id}` === name,
+      ),
     ).length ?? 0;
   if (data.exposure === "allowed" && overview.isPending) return null;
   return (
@@ -314,14 +316,19 @@ export function AllowedModelsDialog({
   const listed: { name: string; label: string; model?: ModelOption }[] = (
     available.data?.models ?? []
   ).map((model) => ({
-    name: `${available.data?.provider}/${model.id}`,
+    // Named under the provider the model is sent to, which is what the server allows it by.
+    name: `${model.provider ?? available.data?.provider}/${model.id}`,
     label: model.label,
     model,
   }));
   const listedNames = new Set(listed.map((model) => model.name));
   // The default as the list says it today: the operator's model, or the middle of the line.
   const defaultName = available.data
-    ? `${available.data.provider}/${available.data.default}`
+    ? `${
+        available.data.models.find(
+          (model) => model.id === available.data.default,
+        )?.provider ?? available.data.provider
+      }/${available.data.default}`
     : builtInModel;
   // Saved models the listing no longer (or never) had, so they can still be seen and removed.
   const extra: { name: string; label: string; model?: ModelOption }[] = selected

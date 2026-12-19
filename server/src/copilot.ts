@@ -891,8 +891,9 @@ export function builtInAgentConfiguration(
     ...(planModel ? {} : { apiKey: apiKey ?? undefined }),
     // The run's thinking effort, when the person picked one the model takes. A plan's harness is
     // told through its own run instead (`planChoice`).
-    ...(!planModel && effortProviderOptions(model)
-      ? { providerOptions: effortProviderOptions(model) }
+    // And, on Anthropic, the request to cache what the run sends again at every step.
+    ...(!planModel && runProviderOptions(model)
+      ? { providerOptions: runProviderOptions(model) }
       : {}),
     /*
      * A run stops after one step unless told otherwise, which for a Bot with tools means it calls
@@ -1388,6 +1389,33 @@ function withAttachmentsAsSent(
   return restored ? ({ ...snapshot, messages } as BaseEvent) : event;
 }
 
+/**
+ * The key of the deployment's other provider, for a run whose model is served there
+ * (`model-catalogues.ts`). Set once at boot by the module that owns configuration, like the run
+ * signer, so the many positional collaborators below are not each given a second key to pass on.
+ * Read again at every roster build (`resolveRuntimeAgents`), so a rotated key is used by the next
+ * run. One value for the whole deployment, the same for every person, so holding the last read
+ * here shares nothing between people.
+ */
+let resolveOtherProviderKey: (() => Promise<string | null>) | undefined;
+let otherProviderKey: string | null = null;
+
+export function useOtherProviderKey(
+  resolve: (() => Promise<string | null>) | undefined,
+): void {
+  resolveOtherProviderKey = resolve;
+  otherProviderKey = null;
+}
+
+/** The key a run's model is called with: its own provider's. */
+function keyForRun(
+  deployment: RuntimeModel,
+  run: RuntimeModel,
+  own: string | null,
+): string | null {
+  return run.provider === deployment.provider ? own : otherProviderKey;
+}
+
 /** Who refuses this deployment's model calls, as a person knows them. See `provider-refusal.ts`. */
 function refusingProvider(model: RuntimeModel): RefusingProvider {
   return {
@@ -1651,7 +1679,9 @@ async function buildAgent(
    * see. Ported from #948, with the limit read from the API the runtime resolves.
    */
   const limitFor = (runModel: RuntimeModel) =>
-    runModel.plan ? null : toolLimitFor(runModel, apiKey ?? undefined);
+    runModel.plan
+      ? null
+      : toolLimitFor(runModel, keyForRun(model, runModel, apiKey) ?? undefined);
   const admitTools = (waiting: ReadonlySet<string>, runModel: RuntimeModel) => {
     const capacity =
       limitFor(runModel) ??
@@ -1718,7 +1748,8 @@ async function buildAgent(
     const configuration = builtInAgentConfiguration(
       agent,
       runModel,
-      apiKey,
+      // The run's own provider's key: a Bot's model may be served by the deployment's other one.
+      keyForRun(model, runModel, apiKey),
       tools,
       computerGuidance,
       connectedVendors,
@@ -2851,6 +2882,8 @@ export async function resolveRuntimeAgents(
   )
     ? await resolveModelApiKey()
     : null;
+  if (apiKey !== null && resolveOtherProviderKey)
+    otherProviderKey = await resolveOtherProviderKey().catch(() => null);
   return buildAgents(
     registered,
     model,
@@ -2915,10 +2948,20 @@ export async function modelForRun(
   if (model.plan && !choice.listed) return model;
   // The deployment's own model still gets its name, so the Bot can say what it runs on.
   const label = choice.label ? { label: choice.label } : {};
-  if (choice.model === model.defaultModel && !choice.effort && !model.plan)
+  // The provider that serves the model, where the deployment holds a credential for two. Never
+  // for a plan: its harness is the one place its runs go.
+  const provider =
+    choice.provider && !model.plan ? { provider: choice.provider } : {};
+  if (
+    choice.model === model.defaultModel &&
+    !choice.effort &&
+    !model.plan &&
+    (choice.provider ?? model.provider) === model.provider
+  )
     return { ...model, ...label };
   return {
     ...model,
+    ...provider,
     defaultModel: choice.model,
     listed: choice.listed,
     ...label,
@@ -2976,6 +3019,34 @@ export function effortProviderOptions(
   return model.provider === "anthropic"
     ? { anthropic: { effort: model.effort } }
     : { openai: { reasoningEffort: model.effort } };
+}
+
+/**
+ * What a run asks of its provider beyond the model: the thinking effort, and on Anthropic, caching.
+ *
+ * A run sends its whole prompt, its tools and the conversation so far again at every step, and a
+ * run with tools is many steps. OpenAI and most OpenAI-compatible providers cache that prefix by
+ * themselves. Anthropic caches only what a request asks it to, so without this every step paid the
+ * full input price for everything before it: a tenth of the price was there to be had and none of
+ * it was taken. This is Anthropic's automatic caching: one marker on the request, and the provider
+ * caches up to the last block and moves the mark forward as the conversation grows, so nothing here
+ * has to choose breakpoints. The prompt is already written to be one stable prefix (the date and
+ * the picked skill come last; see `model_and_date` above).
+ *
+ * The default five minutes, not an hour: a write to the hour-long cache costs twice the input
+ * price against 1.25 times, and the steps of one run are seconds apart.
+ */
+export function runProviderOptions(
+  model: RuntimeModel,
+): Record<string, Record<string, unknown>> | undefined {
+  const effort = effortProviderOptions(model);
+  if (model.provider !== "anthropic") return effort;
+  return {
+    anthropic: {
+      ...effort?.anthropic,
+      cacheControl: { type: "ephemeral" },
+    },
+  };
 }
 
 /** What one Bot may call, for the person whose request this is. */

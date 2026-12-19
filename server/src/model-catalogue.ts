@@ -54,6 +54,11 @@ export type ModelOption = {
   efforts?: string[];
   /** The effort the model uses when none is sent, when its provider says. Absent: unknown. */
   defaultEffort?: string;
+  /**
+   * The provider a run on this model is sent to, where the deployment has a credential for both
+   * (`model-catalogues.ts`). Absent where there is one provider, which is then the catalogue's.
+   */
+  provider?: RuntimeModel["provider"];
 };
 
 /**
@@ -120,6 +125,11 @@ export type RunChoice = {
   effort?: string;
   /** Whether the model came from a listing that was read, rather than the configured fallback. */
   listed: boolean;
+  /**
+   * The provider this model is sent to, when it is not the deployment's own: a deployment with a
+   * credential for both runs each model on the one that serves it (`model-catalogues.ts`).
+   */
+  provider?: RuntimeModel["provider"];
 };
 
 /** One model as the listing and the capability data together describe it. */
@@ -728,6 +738,40 @@ export function middleModel(
   return current[Math.floor((current.length - 1) / 2)]?.id;
 }
 
+/**
+ * What a run answers on among the models offered: the saved one when it is still there, otherwise
+ * the default, and an effort only when that model takes it. Shared by one provider's catalogue and
+ * the list over two (`model-catalogues.ts`), so both choose the same way.
+ */
+export function chooseAmong(
+  offered: Pick<ModelCatalogue, "models" | "default">,
+  listed: boolean,
+  saved: { model?: string | null; effort?: string | null } | null | undefined,
+  atLeast?: (typeof EFFORT_ORDER)[number],
+): RunChoice {
+  const pick = saved?.model
+    ? offered.models.find((model) => model.id === saved.model)
+    : undefined;
+  const model =
+    pick ?? offered.models.find((entry) => entry.id === offered.default);
+  const id = model?.id ?? offered.default;
+  const effort =
+    saved?.effort && model?.efforts?.includes(saved.effort)
+      ? saved.effort
+      : atLeast &&
+          model?.efforts?.includes(atLeast) &&
+          effortRank(model.defaultEffort) < effortRank(atLeast)
+        ? atLeast
+        : undefined;
+  return {
+    model: id,
+    label: model?.label ?? modelLabel(id),
+    ...(effort ? { effort } : {}),
+    listed,
+    ...(model?.provider ? { provider: model.provider } : {}),
+  };
+}
+
 type Snapshot = {
   entries: Entry[];
   /** When the listing was read, in ms. */
@@ -744,6 +788,12 @@ export function createModelCatalogue(options: {
    * Absent for one person on their own machine, who picks from everything the credential lists.
    */
   allowlist?: () => Allowlist | undefined;
+  /**
+   * The deployment's second provider, listed beside the first (`model-catalogues.ts`). It has no
+   * default of its own: nothing is offered that the listing does not hold and, in a team, an admin
+   * did not allow, where the first provider always offers its default.
+   */
+  second?: boolean;
   environment?: Record<string, string | undefined>;
   fetch?: typeof fetch;
   log?: (line: string) => void;
@@ -979,6 +1029,19 @@ export function createModelCatalogue(options: {
       .filter((entry) => entry.usable)
       .sort((a, b) => b.created - a.created || a.id.localeCompare(b.id));
     let models = usable.map(option);
+    if (options.second) {
+      // No default to keep: what the listing holds, and in a team only what an admin allowed.
+      const allowed =
+        !everything && options.allowlist
+          ? new Set(options.allowlist()?.models ?? [])
+          : undefined;
+      return {
+        models: allowed
+          ? models.filter((model) => allowed.has(`${provider}/${model.id}`))
+          : models,
+        default: "",
+      };
+    }
     const listed = models.some((model) => model.id === defaultModel);
     /*
      * THE OPERATOR'S MODEL WINS. A model somebody named (`BOT_MODEL`, the Desktop setup screen) is
@@ -1023,8 +1086,8 @@ export function createModelCatalogue(options: {
         provider,
         source,
         exposure,
-        default: defaultModel,
-        models: [configured()],
+        default: options.second ? "" : defaultModel,
+        models: options.second ? [] : [configured()],
         choosable: false,
       };
     return {
@@ -1046,8 +1109,8 @@ export function createModelCatalogue(options: {
       provider,
       source,
       exposure,
-      default: found?.default ?? defaultModel,
-      models: found?.models ?? [configured()],
+      default: found?.default ?? (options.second ? "" : defaultModel),
+      models: found?.models ?? (options.second ? [] : [configured()]),
       listed: found !== null,
     };
   }
@@ -1066,28 +1129,7 @@ export function createModelCatalogue(options: {
      */
     atLeast?: (typeof EFFORT_ORDER)[number],
   ): Promise<RunChoice> {
-    const catalogue = await read();
-    const listed = snapshot !== undefined;
-    const pick = saved?.model
-      ? catalogue.models.find((model) => model.id === saved.model)
-      : undefined;
-    const model =
-      pick ?? catalogue.models.find((entry) => entry.id === catalogue.default);
-    const id = model?.id ?? catalogue.default;
-    const effort =
-      saved?.effort && model?.efforts?.includes(saved.effort)
-        ? saved.effort
-        : atLeast &&
-            model?.efforts?.includes(atLeast) &&
-            effortRank(model.defaultEffort) < effortRank(atLeast)
-          ? atLeast
-          : undefined;
-    return {
-      model: id,
-      label: model?.label ?? modelLabel(id),
-      ...(effort ? { effort } : {}),
-      listed,
-    };
+    return chooseAmong(await read(), snapshot !== undefined, saved, atLeast);
   }
 
   let lastEarly = Number.NEGATIVE_INFINITY;

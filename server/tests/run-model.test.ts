@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { RunAgentInput } from "@ag-ui/client";
-import { effortProviderOptions, modelForRun, planChoice } from "../src/copilot";
+import {
+  effortProviderOptions,
+  modelForRun,
+  planChoice,
+  runProviderOptions,
+} from "../src/copilot";
 
 const deployment = { provider: "openai" as const, defaultModel: "gpt-5.5" };
 
@@ -73,6 +78,29 @@ describe("the model one run of a built-in Bot uses", () => {
     }));
     expect(result).toBe(plan);
     expect(planChoice(result)).toBeUndefined();
+  });
+});
+
+describe("what a run asks of its provider", () => {
+  const haiku = {
+    provider: "anthropic" as const,
+    defaultModel: "claude-haiku-5-5",
+  };
+
+  test("an Anthropic run asks for its prompt to be cached, effort or none", () => {
+    expect(runProviderOptions(haiku)).toEqual({
+      anthropic: { cacheControl: { type: "ephemeral" } },
+    });
+    expect(runProviderOptions({ ...haiku, effort: "max" })).toEqual({
+      anthropic: { effort: "max", cacheControl: { type: "ephemeral" } },
+    });
+  });
+
+  test("OpenAI caches by itself, so it is sent the effort and nothing else", () => {
+    expect(runProviderOptions(deployment)).toBeUndefined();
+    expect(runProviderOptions({ ...deployment, effort: "xhigh" })).toEqual({
+      openai: { reasoningEffort: "xhigh" },
+    });
   });
 });
 

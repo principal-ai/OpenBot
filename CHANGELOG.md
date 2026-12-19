@@ -377,6 +377,21 @@ every deployment:
   scheduled keeps running, and a person can still give any Bot a routine on the Routines page. The
   app itself still can't be turned off, and the personal edition is unchanged: every Bot there has
   every app.
+- **Bots on one deployment can run on models from both providers.** A deployment had one provider,
+  decided at start, so a Bot's own model could only be one that provider served, and moving one Bot
+  to Claude moved every Bot. Now a deployment that holds a key for both (`OPENAI_API_KEY` and
+  `ANTHROPIC_API_KEY`) offers both providers' models as one list, and each run is sent to the
+  provider that serves its model, with that provider's key and base URL. A model both list (a
+  gateway lists everything at both addresses) goes by its maker: Anthropic's to the Anthropic
+  address, the rest to the OpenAI one. In a team the allowlist names each model under the provider
+  it is sent to. With one key nothing changes. See "Models from two providers" in
+  `docs/configuration.md`.
+- **Runs on Anthropic use prompt caching.** A run sends its prompt, its tools and the conversation so
+  far again at every step, and Anthropic caches only what a request asks it to, so each step paid
+  the full input price for everything before it. Each request now asks for automatic caching, and
+  the repeated part is billed at the cached rate (a tenth of input on Anthropic's own prices; the
+  first write costs 1.25 times). Nothing to set. OpenAI and OpenAI-compatible providers are
+  unchanged: they cache by themselves.
 - **A Bot can have a model of its own.** A Bot's Setup page has a Model row, for whoever may change
   the Bot, listing the models a person could pick in a conversation. A Bot given one answers on it
   whenever nobody picked a model for the conversation, in chats, routines and check-ins alike; a

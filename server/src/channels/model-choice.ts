@@ -29,6 +29,7 @@ import type { RuntimeModel } from "../copilot";
 import type { Database } from "../db/client";
 import { intelligenceChannelMappings } from "../db/schema";
 import type { ModelCatalogueReader, RunChoice } from "../model-catalogue";
+import type { ModelCatalogues } from "../model-catalogues";
 
 export class ModelChoiceError extends Error {
   constructor(
@@ -52,7 +53,9 @@ type Saved = {
 export function createModelChoices(deps: {
   database: Database;
   model: RuntimeModel;
-  catalogue: ModelCatalogueReader;
+  /** One provider's catalogue, or the list over the deployment's two (`model-catalogues.ts`). */
+  catalogue: ModelCatalogueReader &
+    Partial<Pick<ModelCatalogues, "providers" | "providerOf">>;
   /** Injected so a test can flip it; the deployment reads the admin switch. */
   enabled?: () => boolean;
 }) {
@@ -63,9 +66,14 @@ export function createModelChoices(deps: {
    */
   const enabled = deps.enabled ?? (() => true);
 
-  /** The saved pick, when it was made under this deployment's provider and picking is on. */
+  /**
+   * The saved pick, when it was made under a provider this deployment still runs on and picking is
+   * on. Whether its model is still offered is the catalogue's to say, at `choose`.
+   */
+  const providers = (): readonly string[] =>
+    catalogue.providers ?? [model.provider];
   const applicable = (saved: Saved | undefined) =>
-    enabled() && saved && saved.provider === model.provider ? saved : null;
+    enabled() && saved && providers().includes(saved.provider) ? saved : null;
 
   /** What the pick means today: a model still offered, and an effort that model still takes. */
   async function shown(saved: Saved | undefined): Promise<ConversationModel> {
@@ -148,7 +156,14 @@ export function createModelChoices(deps: {
           modelSelection:
             next.model === null && next.effort === null
               ? null
-              : { provider: model.provider, ...next },
+              : {
+                  // The provider that serves the picked model; the deployment's for an effort alone.
+                  provider:
+                    (next.model !== null
+                      ? await catalogue.providerOf?.(next.model)
+                      : undefined) ?? model.provider,
+                  ...next,
+                },
           updatedAt: new Date(),
         })
         .where(

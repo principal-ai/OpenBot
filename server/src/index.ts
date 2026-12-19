@@ -160,6 +160,7 @@ import {
   normalizeModelBaseUrls,
   runtimeModelForEnvironment,
   type ToolSelection,
+  useOtherProviderKey,
 } from "./copilot";
 import {
   createCredentialAdminService,
@@ -259,6 +260,7 @@ import { offeredMemoryTools } from "./memory/tools";
 import { reportModelAvailability } from "./model-availability-check";
 import { useModelCallSink } from "./model-calls";
 import { createModelCatalogue } from "./model-catalogue";
+import { createModelCatalogues } from "./model-catalogues";
 import { handoverFrom } from "./oauth/handover";
 import { reviewAccountFrom } from "./oauth/review";
 import { createOAuthStore } from "./oauth/store";
@@ -1853,17 +1855,62 @@ const resolveRuntimeModelApiKey = () =>
  * admin allowed (Admin, Providers), and get the default until there are any. Read now and then every
  * few hours in the background, and early when a provider refuses a model; never per message.
  */
-const modelCatalogue = createModelCatalogue({
-  model: runtimeModel,
-  apiKey: resolveRuntimeModelApiKey,
-  ...(config.singleUser
-    ? {}
-    : {
-        allowlist: () =>
-          enterpriseControls()?.snapshot()?.settings.modelAllowlist,
-      }),
-});
+const modelAllowlist = config.singleUser
+  ? {}
+  : {
+      allowlist: () =>
+        enterpriseControls()?.snapshot()?.settings.modelAllowlist,
+    };
+/*
+ * The deployment's other provider, when it holds a credential for it too: then a Bot can be given a
+ * model either one serves, and each run is sent to the provider that serves its model
+ * (`model-catalogues.ts`). Never beside a plan, whose runs all go to its harness. Without a key the
+ * second listing is never read and nothing changes.
+ */
+const otherProvider =
+  runtimeModel.provider === "anthropic" ? "openai" : "anthropic";
+const resolveOtherProviderModelKey = () =>
+  resolveModelApiKey({
+    encryptionKey: config.keyEncryptionKey,
+    reader: credentialStore,
+    provider: otherProvider,
+    keyId: tenantPackage.model.credentialSecretRef,
+    environment: process.env,
+  });
+const hasOtherProvider =
+  !runtimeModel.plan && (await resolveOtherProviderModelKey()) !== null;
+if (hasOtherProvider) useOtherProviderKey(resolveOtherProviderModelKey);
+const modelCatalogue = createModelCatalogues(
+  {
+    provider: runtimeModel.provider,
+    catalogue: createModelCatalogue({
+      model: runtimeModel,
+      apiKey: resolveRuntimeModelApiKey,
+      ...modelAllowlist,
+    }),
+  },
+  hasOtherProvider
+    ? {
+        provider: otherProvider,
+        catalogue: createModelCatalogue({
+          // No default of its own (`second`); the name here is only what an unread listing shows.
+          model: { provider: otherProvider, defaultModel: "" },
+          apiKey: resolveOtherProviderModelKey,
+          second: true,
+          ...modelAllowlist,
+        }),
+      }
+    : undefined,
+);
 modelCatalogue.start();
+if (hasOtherProvider)
+  console.info(
+    JSON.stringify({
+      type: "model-providers",
+      providers: [runtimeModel.provider, otherProvider],
+      message: `This deployment holds a credential for ${otherProvider} as well as ${runtimeModel.provider}, so models from both are offered and each run is sent to the provider that serves its model.`,
+    }),
+  );
 
 /** Each person's pick per conversation, saved through `/api/channels/:id/model` and read per run. */
 const modelChoices = createModelChoices({
@@ -3305,8 +3352,10 @@ await installEnterpriseControls({
   builtInModel: `${runtimeModel.provider}/${runtimeModel.defaultModel}`,
   // The run gate records and judges the model a built-in run will use: the person's pick, or the
   // default the catalogue chose.
-  pickedModel: async (actorId, threadId, botModel) =>
-    (await modelChoices.forRun(actorId, threadId, { botModel })).model,
+  pickedModel: async (actorId, threadId, botModel) => {
+    const choice = await modelChoices.forRun(actorId, threadId, { botModel });
+    return { model: choice.model, provider: choice.provider };
+  },
   people: peopleStore,
   initialAdminEmails: config.auth?.initialAdminEmails ?? [],
   recorders: {
