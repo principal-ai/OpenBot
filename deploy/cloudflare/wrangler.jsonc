@@ -41,6 +41,10 @@
     // The Bots whose shell commands are sent to the trails site as they run, so somebody there can
     // watch a repository being read: Trail Builder. The command only, never its output. Unset, none.
     "TRAILS_FORWARD_BOTS": "agent_aca59f9b-324a-4726-a91f-f20d82664a96",
+    // Those Bots' routine runs are sent as well, as the tool calls they were, so the site can draw
+    // on a repository's map which files each call touched. Only where a call went, and what a search
+    // found: never what the Bot said or what a file held. Off unless `on`.
+    "TRAILS_FORWARD_EVENTS": "on",
     // The Bots the review account may chat with (the email and password are secrets).
     "OAUTH_REVIEW_AGENT_IDS": "knowledge",
     // The Bots the machine account's token reaches: the ones behind dev-feed's chat. Its token is the
