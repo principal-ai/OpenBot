@@ -172,7 +172,17 @@ function fixture(
         // "bot-gone" is one the person could talk to when the token was made and no longer can.
         bot: async (_owner, agentId) =>
           agentId.startsWith("bot-") && agentId !== "bot-gone"
-            ? { id: agentId, name: `Name of ${agentId}`, title: "Helper" }
+            ? {
+                id: agentId,
+                name: `Name of ${agentId}`,
+                title: "Helper",
+                // Bots named for it say their model: one of its own, and one on the default.
+                ...(agentId === "bot-own-model"
+                  ? { model: "claude-haiku-5-5" }
+                  : agentId === "bot-default-model"
+                    ? { model: null }
+                    : {}),
+              }
             : null,
         botModels: async () => ({
           default: "deepseek-v4.1-flash",
@@ -361,6 +371,37 @@ test("a token lists the Bots it is for, by name, and never one the person can no
   // A signed-in session has the app's own list of Bots, so this one is not for it.
   expect((await call("/bots")).status).toBe(404);
   expect((await call("/bots", { token: "obt_nope" })).status).toBe(401);
+});
+
+test("a token that only talks reads the model of each Bot it lists, and what the default is", async () => {
+  // Not made with "can propose": a dashboard reads models with a token that can change nothing.
+  const { token } = await mint(["bot-own-model", "bot-default-model"]);
+  const { call } = mounted({ signedIn: owner });
+  expect(await (await call("/bots", { token })).json()).toEqual({
+    models: {
+      default: "deepseek-v4.1-flash",
+      available: [
+        { id: "deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash" },
+        { id: "claude-haiku-5-5", label: "Claude Haiku 5.5" },
+      ],
+    },
+    bots: [
+      {
+        id: "bot-own-model",
+        name: "Name of bot-own-model",
+        title: "Helper",
+        model: "claude-haiku-5-5",
+      },
+      {
+        id: "bot-default-model",
+        name: "Name of bot-default-model",
+        title: "Helper",
+        model: null,
+      },
+    ],
+  });
+  // What the Bot is told still needs a token that may propose.
+  expect((await call("/bots/bot-own-model", { token })).status).toBe(403);
 });
 
 test("a token reaches its person's principal Bot whatever it names, and lists it first", async () => {

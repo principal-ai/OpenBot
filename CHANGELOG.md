@@ -377,6 +377,11 @@ every deployment:
   scheduled keeps running, and a person can still give any Bot a routine on the Routines page. The
   app itself still can't be turned off, and the personal edition is unchanged: every Bot there has
   every app.
+- **A token's list of Bots says each Bot's model.** `GET /api/delivery/bots` now gives each Bot's
+  `model` (null when it follows the default; left out for a Bot that runs elsewhere), and `models`
+  with the default and the names of the models offered. Any token that reaches the Bot reads it:
+  a dashboard that shows which Bot runs on what no longer needs a token that may also propose
+  changes. What a Bot is told still needs one.
 - **A connector can ask to change a Bot's model.** The MCP connector has a new tool,
   `propose_bot_model`: it names a Bot the token reaches and a model, or `default` for the
   deployment's own. Like every propose tool, nothing changes until the person approves it in

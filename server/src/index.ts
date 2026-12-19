@@ -3726,6 +3726,10 @@ const app = createApp(
                         id: profile.id,
                         name: profile.name,
                         title: profile.title,
+                        // Only for a Bot in the box: one at an address of its own chooses its model.
+                        ...(profile.endpoint
+                          ? {}
+                          : { model: profile.model ?? null }),
                       }
                     : null;
                 },

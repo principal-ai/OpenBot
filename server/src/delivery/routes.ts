@@ -110,11 +110,21 @@ export type ApiTokenDeps = {
   /**
    * What an app may show of a Bot the person can talk to, or null for one they cannot. Absent: a
    * token cannot list its Bots.
+   *
+   * `model` is the Bot's own model, or null when it follows the deployment's default; left out for
+   * a Bot that runs somewhere else and chooses its own. Given to any token that reaches the Bot,
+   * unlike what the Bot is told: which model a Bot runs on is what a dashboard of costs needs, and
+   * needing a token that may also propose changes just to read it gave a reader a writer's token.
    */
   bot?(
     owner: string,
     agentId: string,
-  ): Promise<{ id: string; name: string; title: string } | null>;
+  ): Promise<{
+    id: string;
+    name: string;
+    title: string;
+    model?: string | null;
+  } | null>;
   /**
    * What one Bot is told and which MCP servers' tools it may use, or null for a Bot the person
    * cannot reach. For a token that proposes changes to it, which has to know what is there first:
@@ -304,7 +314,12 @@ export function createDeliveryRoutes(deps: {
       const found = await Promise.all(
         grant.agentIds.map((agentId) => lookup(c.var.actor.id, agentId)),
       );
+      // What a null model means, and the names of the models, where any Bot listed says its model.
+      const models = found.some((bot) => bot !== null && "model" in bot)
+        ? await tokens.botModels?.()
+        : undefined;
       return c.json({
+        ...(models ? { models } : {}),
         bots: found
           .filter((bot) => bot !== null)
           .map((bot) =>
