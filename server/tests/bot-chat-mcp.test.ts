@@ -225,6 +225,25 @@ test("a proposal goes to the proposals route, says it is waiting, and is read ba
   expect(calls[1]).toMatchObject({ method: "GET", path: "/proposals/p1" });
 });
 
+test("set_bot_model sets the model by id at once, and the deployment's own as none", async () => {
+  const tool = botChatTools().find((t) => t.name === "set_bot_model");
+  const set: unknown[] = [];
+  const chat = {
+    setBotModel: async (bot: string, model: string | null) => {
+      set.push({ bot, model });
+      return { bot: { id: bot, model } };
+    },
+  };
+  const run = (model: string) =>
+    tool?.run(chat as never, { bot: "bot-a", model } as never);
+  await run(" claude-haiku-5-5 ");
+  await run("Default");
+  expect(set).toEqual([
+    { bot: "bot-a", model: "claude-haiku-5-5" },
+    { bot: "bot-a", model: null },
+  ]);
+});
+
 test("propose_bot_model asks for the model by id, and for the deployment's own as none", async () => {
   const tool = botChatTools().find((t) => t.name === "propose_bot_model");
   const asked: unknown[] = [];

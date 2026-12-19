@@ -226,6 +226,15 @@ export function createBotChat(options: {
         )
       ).bot;
     },
+    /** Sets a Bot's own model at once, null for the deployment's default. Nobody is asked. */
+    async setBotModel(bot: string, model: string | null) {
+      return call<Record<string, unknown>>(
+        `/${encodeURIComponent(bot)}/model`,
+        { model },
+        "PUT",
+        `${delivery}/bots`,
+      );
+    },
     /**
      * Asks the token's person to create something. Nothing is made until they answer in Principal AI,
      * which is why this returns a proposal to check on and not a Bot.

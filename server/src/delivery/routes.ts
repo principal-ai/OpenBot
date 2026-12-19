@@ -138,6 +138,19 @@ export type ApiTokenDeps = {
    * Bot's own save refuses one that is not offered.
    */
   botModels?(): Promise<BotModels>;
+  /**
+   * Sets a Bot's own model at once, null for the default, as the token's person. Throws for a Bot
+   * they may not change. Unlike what a Bot is told or may use, this waits on nobody's approval: a
+   * model is one of the few this deployment offers, changes nothing a Bot can reach, and is put
+   * back by the same call, and trying a Bot on another model is what a developer does many times
+   * an hour. `token` is the grant that asked, for the audit trail. Absent: no token sets a model.
+   */
+  setBotModel?(
+    owner: string,
+    agentId: string,
+    model: string | null,
+    token: string,
+  ): Promise<void>;
   /** A new conversation between the person and one Bot. */
   startConversation(
     owner: string,
@@ -355,6 +368,52 @@ export function createDeliveryRoutes(deps: {
       const found = await tokens.botDetail(c.var.actor.id, agentId);
       if (!found) throw new DeliveryNotFoundError("No such Bot.");
       return c.json({ bot: found });
+    });
+    /**
+     * Sets the Bot's own model, at once. For a token that may propose, since it is a change; the
+     * one change such a token makes without the person's answer (see `setBotModel`).
+     */
+    routes.put("/bots/:id/model", async (c) => {
+      const grant = c.var.apiToken;
+      if (!grant || !tokens.setBotModel || !tokens.bot)
+        throw new DeliveryNotFoundError("Not found.");
+      if (!grant.canPropose)
+        return c.json(
+          { error: "This token may not propose, so it changes no Bot." },
+          403,
+        );
+      const agentId = c.req.param("id");
+      if (!reaches(c, agentId)) return c.json({ error: OTHER_BOT }, 403);
+      const { model } = z
+        .strictObject({
+          model: z.string().trim().min(1).max(BOT_MODEL_MAX).nullable(),
+        })
+        .parse(await c.req.json());
+      const bot = await tokens.bot(c.var.actor.id, agentId);
+      if (!bot) throw new DeliveryNotFoundError("No such Bot.");
+      if (!("model" in bot))
+        throw new DeliveryRefusedError(
+          "This Bot runs somewhere else and chooses its own model.",
+        );
+      const offered = await tokens.botModels?.();
+      if (
+        model !== null &&
+        offered &&
+        !offered.available.some((each) => each.id === model)
+      )
+        throw new DeliveryRefusedError(
+          `That model isn't available here. Choose one of: ${offered.available.map((each) => each.id).join(", ")}.`,
+        );
+      await tokens.setBotModel(
+        c.var.actor.id,
+        agentId,
+        model,
+        grant.grantId ?? grant.id,
+      );
+      return c.json({
+        bot: { id: bot.id, name: bot.name, was: bot.model ?? null, model },
+        ...(offered ? { models: offered } : {}),
+      });
     });
     routes.post("/conversations", async (c) => {
       const { agentId } = z

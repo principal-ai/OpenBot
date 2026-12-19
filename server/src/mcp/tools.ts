@@ -320,10 +320,31 @@ export function botChatTools(
         }),
     }),
     tool({
+      name: "set_bot_model",
+      title: "Set a Bot's model",
+      description:
+        "Change the model a Bot this token reaches runs on when nobody picked one for the conversation. It changes at once: nobody is asked, and the Bot's next run uses it. Read the Bot first: read_bot gives its model now and, under models, the ids it may be set to. Send one of those ids, or default for the deployment's own model. A conversation where somebody picked a model keeps that pick. Only for a Bot that runs on this deployment's model; one that runs elsewhere chooses its own. Needs a token made with 'can propose'. Returns the model it had (was) and the one it has now, so it can be put back.",
+      input: z.object({
+        bot,
+        model: z
+          .string()
+          .min(1)
+          .max(BOT_MODEL_MAX)
+          .describe(
+            "A model id from read_bot's models, for example claude-haiku-5-5, or default for the deployment's own.",
+          ),
+      }),
+      run: (chat, { bot, model }) =>
+        chat.setBotModel(
+          bot,
+          model.trim().toLowerCase() === "default" ? null : model.trim(),
+        ),
+    }),
+    tool({
       name: "propose_bot_model",
       title: "Propose a model for a Bot",
       description:
-        "Ask the token's person to change the model a Bot this token reaches runs on when nobody picked one for the conversation. Read the Bot first: read_bot gives its model now and, under models, the ids it may be set to. Send one of those ids, or default for the deployment's own model. Nothing changes until they approve it in Principal AI, where they see the model it has now beside yours. Only for a Bot that runs on this deployment's model; one that runs elsewhere chooses its own. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+        "Ask the token's person to change the model a Bot this token reaches runs on when nobody picked one for the conversation, where their say is wanted first; set_bot_model changes it at once. Read the Bot first: read_bot gives its model now and, under models, the ids it may be set to. Send one of those ids, or default for the deployment's own model. Nothing changes until they approve it in Principal AI, where they see the model it has now beside yours. Only for a Bot that runs on this deployment's model; one that runs elsewhere chooses its own. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
       input: z.object({
         bot,
         model: z

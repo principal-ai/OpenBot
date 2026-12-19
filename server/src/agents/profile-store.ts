@@ -22,12 +22,12 @@ import {
   retireReplacedKey,
   storeAgentAuth,
 } from "./auth-header";
+import { botModelOf } from "./bot-model";
 import {
   hashCallbackToken,
   mintCallbackToken,
   sameToken,
 } from "./callback-token";
-import { botModelOf } from "./bot-model";
 import { frameworkOf } from "./framework";
 import { mayIsolate } from "./isolation";
 import { canManageAgent } from "./profile-policy";
@@ -82,6 +82,12 @@ export type AgentProfileStore = {
     id: string,
     input: CreateAgentInput,
   ): Promise<AgentProfile>;
+  /**
+   * Sets the Bot's own model and nothing else, or puts it back on the default with null. For a
+   * caller that knows only the model: `update` takes the whole form and would need the rest read
+   * back first, with a window between the two for somebody else's edit to be lost in.
+   */
+  setModel(actor: AgentActor, id: string, model: string | null): Promise<void>;
   duplicate(actor: AgentActor, id: string): Promise<AgentProfile>;
   /** The id of this person's principal Bot, or null when they have none. */
   principalOf(userId: string): Promise<string | null>;
@@ -1022,6 +1028,33 @@ export function createAgentProfileStore(
       });
     },
 
+    setModel(actor, id, model) {
+      return database.transaction(async (transaction) => {
+        await lockProfileMutationRows(transaction, id);
+        const profile = await findAccessibleProfile(transaction, actor, id);
+        if (!profile) throw new AgentNotFoundError(id);
+        requireManageable(actor, profile);
+        const [row] = await transaction
+          .select({ configuration: agents.configuration })
+          .from(agents)
+          .where(eq(agents.id, id))
+          .limit(1);
+        const configuration = {
+          ...((row?.configuration ?? {}) as Record<string, unknown>),
+        };
+        if (model) configuration.model = model;
+        else delete configuration.model;
+        const updatedAt = new Date();
+        await transaction
+          .update(agents)
+          .set({ configuration, updatedAt })
+          .where(eq(agents.id, id));
+        await transaction
+          .update(agentProfiles)
+          .set({ updatedAt })
+          .where(eq(agentProfiles.agentId, id));
+      });
+    },
     setHidden(actor, id, hidden) {
       return database.transaction(async (transaction) => {
         const profile = await findAccessibleProfile(transaction, actor, id);

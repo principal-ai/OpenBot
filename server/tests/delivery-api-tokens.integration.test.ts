@@ -70,6 +70,11 @@ function fixture(
   } = {},
 ) {
   const sent: { agentId: string; text: string }[] = [];
+  const modelsSet: {
+    owner: string;
+    agentId: string;
+    model: string | null;
+  }[] = [];
   /** A routine store that keeps its rows in memory and refuses what the real one would. */
   const rows: Record<string, unknown>[] = [];
   const routines = {
@@ -184,6 +189,9 @@ function fixture(
                     : {}),
               }
             : null,
+        setBotModel: async (who, agentId, model) => {
+          modelsSet.push({ owner: who, agentId, model });
+        },
         botModels: async () => ({
           default: "deepseek-v4.1-flash",
           available: [
@@ -235,7 +243,7 @@ function fixture(
       },
       ...(init.body ? { body: JSON.stringify(init.body) } : {}),
     });
-  return { call, sent, routes };
+  return { call, sent, modelsSet, routes };
 }
 
 const mounted = fixture;
@@ -402,6 +410,49 @@ test("a token that only talks reads the model of each Bot it lists, and what the
   });
   // What the Bot is told still needs a token that may propose.
   expect((await call("/bots/bot-own-model", { token })).status).toBe(403);
+});
+
+test("a token that may propose sets a Bot's model at once, and only to one that is offered", async () => {
+  const { token } = await mint(["bot-own-model", "bot-a"], 90, true);
+  const { call, modelsSet } = mounted({ signedIn: owner });
+  const set = (bot: string, model: unknown, with_ = token) =>
+    call(`/bots/${bot}/model`, {
+      token: with_,
+      method: "PUT",
+      body: { model },
+    });
+  const changed = await set("bot-own-model", "deepseek-v4.1-flash");
+  expect(changed.status).toBe(200);
+  // What it had, so it can be put back, and what it has now.
+  expect(await changed.json()).toMatchObject({
+    bot: {
+      id: "bot-own-model",
+      was: "claude-haiku-5-5",
+      model: "deepseek-v4.1-flash",
+    },
+    models: { default: "deepseek-v4.1-flash" },
+  });
+  // Back on the deployment's default.
+  expect((await set("bot-own-model", null)).status).toBe(200);
+  expect(modelsSet).toEqual([
+    { owner, agentId: "bot-own-model", model: "deepseek-v4.1-flash" },
+    { owner, agentId: "bot-own-model", model: null },
+  ]);
+
+  // A model nobody offers, a Bot that chooses its own, and a Bot of another token: none is set.
+  const unknown = await set("bot-own-model", "gpt-nope");
+  expect(unknown.status).toBe(400);
+  expect(((await unknown.json()) as { error: string }).error).toContain(
+    "claude-haiku-5-5",
+  );
+  expect((await set("bot-a", "claude-haiku-5-5")).status).toBe(400);
+  expect((await set("bot-b", "claude-haiku-5-5")).status).toBe(403);
+  // A token that only talks changes nothing.
+  const talker = await mint(["bot-own-model"]);
+  expect(
+    (await set("bot-own-model", "claude-haiku-5-5", talker.token)).status,
+  ).toBe(403);
+  expect(modelsSet).toHaveLength(2);
 });
 
 test("a token reaches its person's principal Bot whatever it names, and lists it first", async () => {

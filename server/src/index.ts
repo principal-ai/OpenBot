@@ -47,7 +47,11 @@ import {
   createBotLifecycleStore,
 } from "./agents/lifecycle";
 import { createBotReset } from "./agents/lifecycle-reset";
-import { createAgentProfileStore } from "./agents/profile-store";
+import {
+  AgentNotManageableError,
+  createAgentProfileStore,
+  ProtectedAgentError,
+} from "./agents/profile-store";
 import type { AgentActor } from "./agents/profile-types";
 import { isUnattended, runModeOf } from "./agents/run-mode";
 import { createRuntimeAgentLoader } from "./agents/runtime-agents";
@@ -3764,6 +3768,38 @@ const app = createApp(
                       })),
                     },
                   );
+                },
+                setBotModel: async (
+                  owner: string,
+                  agentId: string,
+                  model: string | null,
+                  token: string,
+                ) => {
+                  try {
+                    await agentProfileStore.setModel(
+                      await actorFor(owner),
+                      agentId,
+                      model,
+                    );
+                  } catch (error) {
+                    // A Bot they may talk to and not change: said, where a bare 500 would not.
+                    if (
+                      error instanceof AgentNotManageableError ||
+                      error instanceof ProtectedAgentError
+                    )
+                      throw new DeliveryRefusedError(
+                        "This Bot isn't yours to change, so its model stays as it is.",
+                      );
+                    throw error;
+                  }
+                  // As the Bot's own page records it, and saying a token did it, not the person.
+                  await recordAuditEvent(bootAuditStore, {
+                    eventType: "bot.updated",
+                    targetType: "agent",
+                    targetId: agentId,
+                    actorUserId: owner,
+                    payload: { model, by: "api-token", token },
+                  });
                 },
                 botModels: async () => {
                   const offered = await modelCatalogue.read();

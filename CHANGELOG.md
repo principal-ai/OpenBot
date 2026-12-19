@@ -377,6 +377,12 @@ every deployment:
   scheduled keeps running, and a person can still give any Bot a routine on the Routines page. The
   app itself still can't be turned off, and the personal edition is unchanged: every Bot there has
   every app.
+- **A connector can set a Bot's model at once.** The new `set_bot_model` tool
+  (`PUT /api/delivery/bots/<id>/model`) changes the model a Bot runs on with no approval card, for a
+  token made with "can propose". It is the one change such a token makes without the person's
+  answer: only to a model the deployment offers, only on a Bot the person may change, written to
+  the audit log as the token's doing, and put back by the same call. `propose_bot_model` stays for
+  where the person's say is wanted first.
 - **A token's list of Bots says each Bot's model.** `GET /api/delivery/bots` now gives each Bot's
   `model` (null when it follows the default; left out for a Bot that runs elsewhere), and `models`
   with the default and the names of the models offered. Any token that reaches the Bot reads it:
