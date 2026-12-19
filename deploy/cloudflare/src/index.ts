@@ -13,6 +13,7 @@ const SECRET_NAMES = [
   "WORKER_SHARED_SECRET",
   "OAUTH_REVIEW_PASSWORD",
   "MACHINE_ACCOUNT_TOKEN",
+  "HANDOVER_SECRET",
 ] as const;
 
 // Plain settings from `vars` in wrangler.jsonc.
@@ -41,6 +42,9 @@ const VAR_NAMES = [
   "OAUTH_REVIEW_AGENT_IDS",
   "OAUTH_REVIEW_MESSAGES_PER_DAY",
   "MACHINE_ACCOUNT_AGENT_IDS",
+  "HANDOVER_ISSUER",
+  "HANDOVER_AGENT_IDS",
+  "HANDOVER_NAME",
 ] as const;
 
 type Env = {

@@ -51,6 +51,12 @@
     // MACHINE_ACCOUNT_TOKEN secret, the same value as dev-feed's OPENBOT_TOKEN. Each Bot's owner
     // publishes it to machine-account@openbot.invalid.
     "MACHINE_ACCOUNT_AGENT_IDS": "agent_bfb1aa80-6d7d-47b0-a7d1-2fd7011b7a91",
+    // The site that hands over people it signed in, and the Bots a person handed over may reach:
+    // the one dev-feed's chat asks for somebody signed in, then the one a visitor asks. The secret
+    // the two servers share is the HANDOVER_SECRET secret, the same value as dev-feed's
+    // OPENBOT_HANDOVER_SECRET. Without it the handover is off and the server logs why.
+    "HANDOVER_ISSUER": "https://principalai.stream",
+    "HANDOVER_AGENT_IDS": "agent_882232bd-bc88-4279-860e-a14d5931acd3,agent_bfb1aa80-6d7d-47b0-a7d1-2fd7011b7a91",
     "NODE_ENV": "production",
     // Models come from opencode Zen, which serves the Claude models in Anthropic's format at one
     // address and everything else in OpenAI's at another. Both are set, with a key for each (the
