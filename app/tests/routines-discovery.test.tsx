@@ -98,7 +98,7 @@ test("Connections > Routines says what Routines is and leads to the Routines pag
   });
   expect(
     await view.findByText(
-      "Routines are work your Bots do on a schedule. Every Bot can set one up for you.",
+      "Routines are work your Bots do on a schedule. You can set one up here for any Bot.",
     ),
   ).toBeTruthy();
   const row = await view.findByRole("link", { name: /Your routines/ });

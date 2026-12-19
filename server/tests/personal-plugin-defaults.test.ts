@@ -193,7 +193,7 @@ describe("Routines, in every edition", () => {
     expect(grants).toHaveLength(before);
   });
 
-  test("cannot be turned off or taken from a Bot", () => {
+  test("is the one app that cannot be turned off, in every edition", () => {
     setEdition("personal");
     expect(isAlwaysOn("routines")).toBe(true);
     expect(isAlwaysOn("routines/create_routine")).toBe(true);
@@ -202,12 +202,22 @@ describe("Routines, in every edition", () => {
     expect(isAlwaysOn("routines")).toBe(true);
   });
 
-  test("the team edition adds it and gives every Bot all its tools too", async () => {
+  test("the team edition adds it and gives it to no Bot: it is off until switched on", async () => {
     const { store, grants, added, deps } = fakeStore({ routines: ROUTINES });
     await ensureAlwaysOnApp(store, deps);
     expect(added).toEqual(["routines"]);
-    expect(grants).toHaveLength(4);
-    expect(await store.listForAgent("travel")).toHaveLength(2);
+    expect(grants).toEqual([]);
+    // Nor to a Bot made later, at its first run.
+    expect(await store.listForAgent("travel")).toEqual([]);
+  });
+
+  test("in a team, what somebody switched on for a Bot is all it has, across a restart", async () => {
+    const { store, grants, deps } = fakeStore({ routines: ROUTINES });
+    await ensureAlwaysOnApp(store, deps);
+    await store.grant("mcp", "routines/list_routines", "assistant", "admin");
+    await ensureAlwaysOnApp(store, deps);
+    await store.listForAgent("assistant");
+    expect(grants).toEqual(["assistant:routines/list_routines"]);
   });
 });
 

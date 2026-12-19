@@ -426,7 +426,7 @@ describe("an app under Connections in the personal edition", () => {
     const { view } = draw("personal", "/connections/routines");
     expect(
       await view.findByText(
-        "Routines are work your Bots do on a schedule. Every Bot can set one up for you.",
+        "Routines are work your Bots do on a schedule. You can set one up here for any Bot.",
       ),
     ).toBeTruthy();
     expect(

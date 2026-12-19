@@ -41,6 +41,7 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { ALWAYS_ON_APP } from "@/lib/connections/rows";
+import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import { useManagePaths } from "@/lib/manage-paths";
 import {
   grantPlugin,
@@ -101,8 +102,14 @@ export function PluginBotPage({
   pluginKey: string;
   agentId: string;
 }) {
-  // Routines is every Bot's, in every edition: there is no switch to take it from one.
-  const alwaysOn = key === ALWAYS_ON_APP;
+  /*
+   * In a team Routines is switched on and off for a Bot like any other app, and is off until
+   * somebody switches it on. With one person every Bot has it and there is no switch, as for every
+   * app there (personal-defaults.ts).
+   */
+  const personal =
+    useQuery(deploymentCapabilitiesQueryOptions()).data?.edition === "personal";
+  const alwaysOn = key === ALWAYS_ON_APP && personal;
   const paths = useManagePaths();
   const queryClient = useQueryClient();
   const plugins = useQuery(pluginsPageQueryOptions());
@@ -375,7 +382,7 @@ export function PluginBotPage({
                * while its own write is in flight, so switching one action does not freeze the list.
                */}
               {alwaysOn ? (
-                // Refused one Bot at a time by the server: Routines is every Bot's.
+                // Refused one Bot at a time by the server here: with one person, Routines is every Bot's.
                 <span className="text-muted-foreground text-xs">Always on</span>
               ) : (
                 <Switch

@@ -1,10 +1,11 @@
 import {
+  enterpriseControls,
   mcpAddressRefusal,
   normalizedServerAddress,
-  enterpriseControls,
 } from "../../admin/controls";
 import { requireAdmin } from "../../auth/guards";
 import { reasonWithoutStatement } from "../../db/query-failure";
+import { currentEdition } from "../../edition";
 import { BROKERED_PROFILE } from "../access";
 import { brokerSentence, schemeKind } from "../broker";
 import {
@@ -16,7 +17,16 @@ import {
 } from "../catalogue";
 import { vendorSentence } from "../composio";
 import { redirectUriFor } from "../oauth";
-import { ALWAYS_ON_REFUSAL, isAlwaysOn } from "../personal-defaults";
+import {
+  ALWAYS_ON_APP_REFUSAL,
+  ALWAYS_ON_REFUSAL,
+  isAlwaysOn,
+} from "../personal-defaults";
+import {
+  BROKERED_ID_PREFIXES,
+  BROKERED_SCREEN_NAMES,
+  MEMORY_TOOLS_SERVER,
+} from "../plugin-store/model";
 import {
   probeRemoteServer,
   type RemoteOAuthConfig,
@@ -24,11 +34,6 @@ import {
 } from "../remote-oauth";
 import { asAccountMode } from "../shared-accounts";
 import { asSharedUseApproval, type SharedUseApproval } from "../shared-use";
-import {
-  BROKERED_ID_PREFIXES,
-  BROKERED_SCREEN_NAMES,
-  MEMORY_TOOLS_SERVER,
-} from "../plugin-store/model";
 import {
   CatalogueEntryUnknownError,
   CustomServerRefusedError,
@@ -607,7 +612,15 @@ export function mountServerRoutes({
 
     const serverId = context.req.param("id");
     if (isAlwaysOn(serverId))
-      return context.json({ error: ALWAYS_ON_REFUSAL }, 403);
+      return context.json(
+        {
+          error:
+            currentEdition() === "personal"
+              ? ALWAYS_ON_REFUSAL
+              : ALWAYS_ON_APP_REFUSAL,
+        },
+        403,
+      );
     /*
      * READ BEFORE THE ROW GOES. The ask-before-write rule a Shared app was given lives in the
      * approval policy, not on the row, so nothing cascades it away; asked afterwards, the mode is

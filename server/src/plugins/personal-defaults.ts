@@ -1,4 +1,4 @@
-import { and, eq, isNull, like, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, notExists, sql } from "drizzle-orm";
 import {
   type AuditStore,
   DEPLOYMENT_INITIATOR,
@@ -7,7 +7,7 @@ import {
 import type { Database } from "../db/client";
 import { reasonWithoutStatement } from "../db/query-failure";
 import { enterpriseSettings } from "../db/schema/admin";
-import { agentProfiles } from "../db/schema/coworker";
+import { agentProfiles, routines } from "../db/schema/coworker";
 import { learningSettings } from "../db/schema/learning";
 import {
   mcpServers,
@@ -15,6 +15,7 @@ import {
   pluginGrants,
   skills,
 } from "../db/schema/plugins";
+import { responsibilities } from "../db/schema/responsibilities";
 import { currentEdition } from "../edition";
 
 type ListedTool = { ref: string };
@@ -68,9 +69,14 @@ export type PersonalDefaultsDeps = {
 const GRANTED_BY = "openbot:personal-defaults";
 
 /**
- * The app that is on in every edition from the start, with all its tools given to every Bot, and
- * that cannot be turned off or taken from a Bot. A Bot that cannot schedule its own reminders and
- * check-ins is missing half of what it is for.
+ * Principal AI's own app for work a Bot schedules: its routines, triggers and goals. Added in every
+ * edition from the start, and it cannot be turned off for the deployment.
+ *
+ * Who holds its tools depends on the edition. In the personal edition every Bot has all of them and
+ * they cannot be taken from one, as with every app there: the one person's Bots are all theirs.
+ * In a team no Bot has them until somebody who may change what that Bot uses switches them on, on
+ * the Bot's page for the app, and they are switched off the same way. A Bot that only answers
+ * people has no business scheduling work, and most Bots in a team are that.
  */
 export const ALWAYS_ON_APP = "routines";
 
@@ -82,8 +88,15 @@ export function isAlwaysOn(ref: string): boolean {
   return ref === ALWAYS_ON_APP || ref.startsWith(`${ALWAYS_ON_APP}/`);
 }
 
-/** What the server answers when somebody tries to turn it off or take it from a Bot. */
+/**
+ * What the personal edition's server answers when somebody tries to turn it off or take it from a
+ * Bot.
+ */
 export const ALWAYS_ON_REFUSAL = "Routines are always on, for every Bot.";
+
+/** What a team's server answers when somebody tries to turn the app off for everyone. */
+export const ALWAYS_ON_APP_REFUSAL =
+  "Routines can't be turned off for everyone. A Bot has its actions only where somebody switched them on, on that Bot's page.";
 
 /** What the personal edition's server answers when somebody tries to take an app from one Bot. */
 export const EVERY_BOT_REFUSAL =
@@ -233,18 +246,20 @@ export async function ensurePersonalLearning(
   return included;
 }
 
-/** The apps every Bot holds every tool of: all of them in the personal edition, else Routines. */
+/**
+ * The apps every Bot holds every tool of: all of them in the personal edition, Routines among
+ * them, and none in a team, where each Bot is given what somebody chose for it.
+ */
 async function everyBotApps(deps: PersonalDefaultsDeps): Promise<string[]> {
-  return currentEdition() === "personal"
-    ? await deps.servers()
-    : [ALWAYS_ON_APP];
+  return currentEdition() === "personal" ? await deps.servers() : [];
 }
 
 /**
- * At startup, in every edition: add Routines if it isn't added, bring the saved tools of every app
- * whose tools are Principal AI's own code up to date with this build (see `refreshOwnListings`), and give
- * every Bot all of Routines' tools. The ones that change things too, because scheduling is the point;
- * a Bot still asks before each one runs while Extra vigilant is on.
+ * At startup, in every edition: add Routines if it isn't added, and bring the saved tools of every
+ * app whose tools are Principal AI's own code up to date with this build (see `refreshOwnListings`).
+ * In the personal edition, also give every Bot all of Routines' tools: the ones that change things
+ * too, because scheduling is the point, and a Bot still asks before each one runs while Extra
+ * vigilant is on. In a team nothing is given: Routines is there to be switched on for a Bot.
  *
  * Brought up to date before the grants, so a tool this build adds to Routines is given to every Bot
  * at the same start rather than the one after.
@@ -267,6 +282,80 @@ export async function ensureAlwaysOnApp(
     await deps.bots(),
     GRANTED_BY,
   );
+}
+
+/** The settings row that says this deployment's Bots were moved to Routines off by default. */
+export const ROUTINES_OFF_BY_DEFAULT_SETTING =
+  "routines_off_by_default_applied";
+
+/**
+ * At startup, in a team, ONCE per deployment: take Routines' tools from every Bot that was only
+ * ever given them automatically and has never used them.
+ *
+ * Until this build every Bot was handed all of Routines' tools at every start and every run, so a
+ * deployment upgrading to "off until switched on" would otherwise keep them on every Bot that
+ * exists, which is every Bot anybody meant the change for. A Bot keeps them when it has a routine
+ * or a goal (it works on a schedule, and its page should go on saying so), and a grant a person
+ * made by hand is never touched: only rows Principal AI wrote for itself are removed. Written down
+ * once done, so a Bot somebody gives Routines to later, automatically named or not, keeps it.
+ *
+ * @returns the Bots it took the tools from
+ */
+export async function ensureRoutinesOffByDefault(
+  database: Database,
+  audit?: AuditStore,
+): Promise<string[]> {
+  if (currentEdition() === "personal") return [];
+  const [done] = await database
+    .select({ key: enterpriseSettings.key })
+    .from(enterpriseSettings)
+    .where(eq(enterpriseSettings.key, ROUTINES_OFF_BY_DEFAULT_SETTING))
+    .limit(1);
+  if (done) return [];
+  const removed = await database
+    .delete(pluginGrants)
+    .where(
+      and(
+        eq(pluginGrants.kind, "mcp"),
+        like(pluginGrants.ref, `${ALWAYS_ON_APP}/%`),
+        inArray(pluginGrants.grantedBy, [ALWAYS_ON_BY, GRANTED_BY]),
+        notExists(
+          database
+            .select({ id: routines.id })
+            .from(routines)
+            .where(eq(routines.agentId, pluginGrants.agentId)),
+        ),
+        notExists(
+          database
+            .select({ id: responsibilities.id })
+            .from(responsibilities)
+            .where(eq(responsibilities.agentId, pluginGrants.agentId)),
+        ),
+      ),
+    )
+    .returning({ agentId: pluginGrants.agentId });
+  await database
+    .insert(enterpriseSettings)
+    .values({
+      key: ROUTINES_OFF_BY_DEFAULT_SETTING,
+      value: { value: true },
+      updatedBy: ALWAYS_ON_BY,
+    })
+    .onConflictDoNothing();
+  const bots = [...new Set(removed.map((row) => row.agentId))].sort();
+  if (bots.length > 0 && audit)
+    await recordAuditEvent(audit, {
+      eventType: "configuration.changed",
+      targetType: "mcp_server",
+      targetId: ALWAYS_ON_APP,
+      initiator: DEPLOYMENT_INITIATOR,
+      payload: {
+        change: "routines_off_by_default",
+        bots,
+        grants: removed.length,
+      },
+    });
+  return bots;
 }
 
 /**

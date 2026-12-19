@@ -366,6 +366,17 @@ every deployment:
 
 ### Conversations
 
+- **In a team, Routines is off for a Bot until you switch it on.** Every Bot used to be given all of
+  Routines' actions, for routines, triggers and goals, at every start, and they could not be taken
+  away. Now a Bot in a team has them only where somebody who may change what it uses switched them
+  on, on the Bot's page for Routines, where each action has a switch in place of "Always on". A new
+  Bot has none. **Upgrading:** at the first start, once, the actions are taken from every Bot that
+  has no routine and no goal and was only given them automatically, so such a Bot can no longer
+  set up its own scheduled work until you switch them on. A Bot with a routine or a goal keeps
+  them, and so does one a person gave them to. The audit trail names the Bots. Work already
+  scheduled keeps running, and a person can still give any Bot a routine on the Routines page. The
+  app itself still can't be turned off, and the personal edition is unchanged: every Bot there has
+  every app.
 - **A Bot can have a model of its own.** A Bot's Setup page has a Model row, for whoever may change
   the Bot, listing the models a person could pick in a conversation. A Bot given one answers on it
   whenever nobody picked a model for the conversation, in chats, routines and check-ins alike; a

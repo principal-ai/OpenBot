@@ -190,8 +190,8 @@ account are the same decision when one person makes both:
 - A connected tile opens `/connections/<app>`: its tools, your account, and turning it off.
 - **Vault**, below the grid, opens Settings → Vault, where your saved website logins and API keys
   are.
-- **Routines is always on**, here as in the team edition: every Bot has all of its tools, and it
-  can't be turned off. See [Routines](routines.md).
+- **Routines is always on**: every Bot has all of its tools, and it can't be turned off. (In the
+  team edition it is off for a Bot until switched on.) See [Routines](routines.md).
 - **Parallel Search is on from the start**, and can be turned off. See
   [Web search is on from the start](#web-search-is-on-from-the-start).
 

@@ -256,7 +256,8 @@ export function PluginPage({
   // One person: adding and connecting are one step, and nothing here is about other people.
   const personal =
     useQuery(deploymentCapabilitiesQueryOptions()).data?.edition === "personal";
-  // Routines is on for every Bot in every edition and has no off switch. See personal-defaults.ts.
+  // Routines has no off switch for the deployment in any edition. With one person every Bot has
+  // it; in a team a Bot has it only where somebody switched it on. See personal-defaults.ts.
   const alwaysOn = key === ALWAYS_ON_APP;
   const queryClient = useQueryClient();
   const plugins = useQuery(pluginsPageQueryOptions());
@@ -685,9 +686,13 @@ export function PluginPage({
           {alwaysOn ? (
             <Item size="sm">
               <ItemContent>
-                <ItemTitle>Always on</ItemTitle>
+                <ItemTitle>
+                  {personal ? "Always on" : "Always available"}
+                </ItemTitle>
                 <ItemDescription>
-                  Every Bot can use it to schedule its own work.
+                  {personal
+                    ? "Every Bot can use it to schedule its own work."
+                    : "A Bot can schedule its own work only where its actions are switched on. They are off for a Bot until somebody switches them on, on that Bot's page."}
                 </ItemDescription>
               </ItemContent>
             </Item>

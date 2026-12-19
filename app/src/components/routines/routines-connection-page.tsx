@@ -33,8 +33,8 @@ function routinesSummary(
  * Connections > Routines: what Routines is, and the way to the Routines page.
  *
  * Routines is listed among the apps because it is one to a Bot: the tools a Bot calls to set up,
- * change and stop a routine. There is nothing to connect or switch, since every Bot has it in every
- * edition, so a person who opens it wants their routines, and this page sends them there.
+ * change and stop a routine. There is nothing to connect, and which Bots hold it is set on each
+ * Bot's own page, so a person who opens it wants their routines, and this page sends them there.
  */
 export function RoutinesConnectionPage() {
   const routines = useQuery(routinesQueryOptions());
@@ -43,7 +43,7 @@ export function RoutinesConnectionPage() {
     <PageShell
       action={<NewRoutineButton />}
       backButton={{ label: "Connections", linkProps: { to: "/connections" } }}
-      description="Routines are work your Bots do on a schedule. Every Bot can set one up for you."
+      description="Routines are work your Bots do on a schedule. You can set one up here for any Bot."
       title="Routines"
     >
       {/* One destination, so no heading: it would only repeat the row's own title. */}

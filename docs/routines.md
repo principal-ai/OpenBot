@@ -58,10 +58,24 @@ Two ways, and either way a routine or a goal is written by the same store calls.
 Connections > Routines points to the Routines page, and the New Bot form shows an example beside
 Routines under "Apps it can use".
 
-**Always on.** Every Bot can do this, in every edition. The server adds Routines at startup and gives
-every Bot all of its tools, including the write tools `create_routine`, `update_routine` and
-`delete_routine`. A Bot made later gets them the first time it runs. Routines can't be turned off, and
-its tools can't be taken from a Bot: the server answers `403`. A Bot still asks before each write
+**Who has it.** The server adds Routines at startup in every edition, and it can't be turned off for
+the deployment: the server answers `403`. Its tools cover routines, triggers and goals, including the
+write tools such as `create_routine`, `update_routine` and `delete_routine`.
+
+- **Personal edition:** every Bot has all of them, and a Bot made later gets them the first time it
+  runs. They can't be taken from a Bot, as no app can there.
+- **Team edition:** off for a Bot until switched on. Whoever may change what a Bot uses switches
+  Routines' actions on for that Bot, one at a time or all of them, on the Bot's page for the app,
+  and off again the same way. A new Bot has none. A Bot with none can still be given a routine by
+  a person, on the Routines page: the tools let a Bot make and change its own scheduled work, and
+  work already scheduled runs without them.
+
+**Upgrading a team.** Earlier versions gave every Bot all of Routines' tools. The first start on this
+version takes them, once, from every Bot that has no routine and no goal and was only ever given
+them automatically; a Bot with a routine or a goal keeps them, and so does one a person gave them
+to by hand. The audit trail has one row naming the Bots (`routines_off_by_default`).
+
+A Bot still asks before each write
 while Extra vigilant is on, and `delete_routine` asks as any delete does, unless the person allowed
 it for the conversation or always (see [Approvals](approvals.md)). See `server/src/plugins/personal-defaults.ts`.
 

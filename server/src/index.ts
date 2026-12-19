@@ -284,6 +284,7 @@ import {
   ensurePersonalLearning,
   ensurePersonalSkills,
   ensurePersonalSkillsOwned,
+  ensureRoutinesOffByDefault,
   isAlwaysOn,
   personalDefaultAppsMemory,
   personalDefaultsDeps,
@@ -1502,6 +1503,13 @@ useRoutineBlock(async (ownerUserId, agentId) => {
 });
 // Routines is on from the start in every edition, for every Bot. See personal-defaults.ts.
 await ensureAlwaysOnApp(pluginStore, personalDefaultsDeps(database));
+// In a team Routines is off for a Bot until switched on. Once, for the Bots an earlier build gave
+// it to that never used it. A failure is a warning: the Bots keep what they had, as before.
+await ensureRoutinesOffByDefault(database, bootAuditStore).catch((error) =>
+  console.warn(
+    `Principal AI could not move its Bots to Routines off by default (${error instanceof Error ? error.name : "error"}).`,
+  ),
+);
 /*
  * The personal edition gives each Bot every skill once, so the skills there are reach every Bot and
  * one switched off for a Bot stays off. A failure is a warning: a Bot is given them again the first

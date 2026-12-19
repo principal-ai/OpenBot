@@ -535,7 +535,7 @@ test("the team edition's page is unchanged", async () => {
   expect(view.getByText("Bot owners can give it to their Bots")).toBeTruthy();
 });
 
-test("Routines' tool and per-Bot pages say always on, rather than offer a switch the server refuses", async () => {
+test("Routines' tool and per-Bot pages offer a switch in a team, and say always on for one person, where the server refuses", async () => {
   const routines = {
     ...notionServer,
     id: "routines",
@@ -560,14 +560,22 @@ test("Routines' tool and per-Bot pages say always on, rather than offer a switch
     () => <PluginToolPage pluginKey="routines" toolName="schedule" />,
     () => <PluginBotPage agentId="bot-1" pluginKey="routines" />,
   ]) {
-    const view = draw("team", [routines], "routines", page, bots);
-    expect(await view.findByText("Always on")).toBeTruthy();
-    expect(view.queryByRole("switch")).toBeNull();
+    // One person: every Bot has it, and the server refuses to take it from one.
+    const personal = draw("personal", [routines], "routines", page, bots);
+    expect(await personal.findByText("Always on")).toBeTruthy();
+    expect(personal.queryByRole("switch")).toBeNull();
+    cleanup();
+    // A team: a Bot's Routines actions are switched off like any other app's.
+    const team = draw("team", [routines], "routines", page, bots);
+    expect(
+      await team.findByRole("switch", { name: /Expenses call schedule/ }),
+    ).toBeTruthy();
+    expect(team.queryByText("Always on")).toBeNull();
     cleanup();
   }
 });
 
-test("Routines is always on in the team edition too, with no switch to turn it off", async () => {
+test("Routines can't be turned off for a team either, and its page says a Bot has it only where switched on", async () => {
   const routines = {
     ...notionServer,
     id: "routines",
@@ -576,7 +584,10 @@ test("Routines is always on in the team edition too, with no switch to turn it o
     dynamicClient: false,
   } as PluginServer;
   const view = draw("team", [routines], "routines");
-  expect(await view.findByText("Always on")).toBeTruthy();
+  expect(await view.findByText("Always available")).toBeTruthy();
+  expect(
+    view.getByText(/off for a Bot until somebody switches them on/),
+  ).toBeTruthy();
   expect(view.queryByText("Enable for this deployment")).toBeNull();
   expect(view.queryByRole("switch", { name: /Routines/ })).toBeNull();
 });

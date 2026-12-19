@@ -441,10 +441,10 @@ export function mountGrantRoutes({
     ref: string,
     agentId: string,
   ): Promise<string | null> {
-    if (kind === "mcp" && isAlwaysOn(ref)) return ALWAYS_ON_REFUSAL;
-    // One person: every Bot has every connected app. See personal-defaults.ts.
+    // One person: every Bot has every connected app, and Routines above all. In a team a Routines
+    // tool is taken from a Bot like any other app's, and stays taken. See personal-defaults.ts.
     if (kind === "mcp" && currentEdition() === "personal")
-      return EVERY_BOT_REFUSAL;
+      return isAlwaysOn(ref) ? ALWAYS_ON_REFUSAL : EVERY_BOT_REFUSAL;
     // One person: every Bot can ask every other. A removed row would change nothing.
     if (kind === "bot" && currentEdition() === "personal")
       return EVERY_BOT_ASKS_REFUSAL;
