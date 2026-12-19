@@ -174,6 +174,13 @@ function fixture(
           agentId.startsWith("bot-") && agentId !== "bot-gone"
             ? { id: agentId, name: `Name of ${agentId}`, title: "Helper" }
             : null,
+        botModels: async () => ({
+          default: "deepseek-v4.1-flash",
+          available: [
+            { id: "deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash" },
+            { id: "claude-haiku-5-5", label: "Claude Haiku 5.5" },
+          ],
+        }),
         botDetail: async (_owner, agentId) =>
           agentId.startsWith("bot-") && agentId !== "bot-gone"
             ? {
@@ -871,6 +878,33 @@ test("only a proposing token reads a Bot in full, and only a Bot it is for", asy
     404,
   );
   expect((await call("/bots/bot-a")).status).toBe(404);
+});
+
+test("a token proposes a model only for a Bot it reaches, and only one that is offered", async () => {
+  const proposer = await mint(["bot-a"], 90, true);
+  const { call } = fixture({ signedIn: owner });
+  const ask = (payload: Record<string, unknown>) =>
+    call("/proposals", {
+      token: proposer.token,
+      body: { kind: "bot_model", payload },
+    });
+  const good = { agentId: "bot-a", model: "claude-haiku-5-5" };
+  const made = await ask(good);
+  expect(made.status).toBe(201);
+  expect(
+    ((await made.json()) as { proposal: { kind: string; payload: unknown } })
+      .proposal,
+  ).toMatchObject({ kind: "bot_model", payload: good });
+  // Null asks for the deployment's own model, which is always there.
+  expect((await ask({ agentId: "bot-a", model: null })).status).toBe(201);
+  // A model nobody could approve is refused, and the refusal names the ones that could be.
+  const refused = await ask({ agentId: "bot-a", model: "gpt-nobody" });
+  expect(refused.status).toBeGreaterThanOrEqual(400);
+  expect(JSON.stringify(await refused.json())).toContain("claude-haiku-5-5");
+  // Another of the person's Bots, an empty name, and anything beside the two fields.
+  expect((await ask({ ...good, agentId: "bot-b" })).status).toBe(403);
+  expect((await ask({ ...good, model: "" })).status).toBe(400);
+  expect((await ask({ ...good, effort: "high" })).status).toBe(400);
 });
 
 test("a token proposes more tools only for a Bot it reaches, by name, on an https server", async () => {

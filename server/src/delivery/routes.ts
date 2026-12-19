@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
+import { BOT_MODEL_MAX } from "../agents/bot-model";
 import {
   BOT_INSTRUCTIONS_MAX,
   ROLE_DESCRIPTION_MAX,
@@ -121,6 +122,12 @@ export type ApiTokenDeps = {
    * given without its query, where a key may ride. Absent: a token cannot read a Bot.
    */
   botDetail?(owner: string, agentId: string): Promise<BotDetail | null>;
+  /**
+   * The models a Bot may be given. Read when a token asks for one, so an ask for a model nobody
+   * could approve is refused where the asker can read why. Absent: any name is filed, and the
+   * Bot's own save refuses one that is not offered.
+   */
+  botModels?(): Promise<BotModels>;
   /** A new conversation between the person and one Bot. */
   startConversation(
     owner: string,
@@ -150,6 +157,19 @@ export type BotDetail = {
   instructions: string | null;
   /** The MCP servers it holds a grant on, each with the tools it may use, by name. */
   servers: { title: string; url: string; tools: string[] }[];
+  /**
+   * The model it runs on when nobody picked one for the conversation: its own, or null for the
+   * deployment's default. Absent for a Bot that runs somewhere else and chooses its own.
+   */
+  model?: string | null;
+  /** What `model` may be set to (`propose_bot_model`), and the default a null means. */
+  models?: BotModels;
+};
+
+/** The models a Bot may be given, as the catalogue offers them to this deployment's people. */
+export type BotModels = {
+  default: string;
+  available: { id: string; label: string }[];
 };
 
 const OTHER_BOT = "This token is not for that Bot.";
@@ -421,6 +441,16 @@ export function createDeliveryRoutes(deps: {
             tools: z.array(z.string().trim().min(1).max(100)).min(1).max(20),
           }),
         }),
+        // The model a Bot that exists runs on when nobody picked one for the conversation, or null
+        // for the deployment's default. The card calls the Bot's own save, which is where a model
+        // that is not offered is refused, so approving cannot set what a person's click could not.
+        z.strictObject({
+          kind: z.literal("bot_model"),
+          payload: z.strictObject({
+            agentId: z.string().min(1).max(200),
+            model: z.string().trim().min(1).max(BOT_MODEL_MAX).nullable(),
+          }),
+        }),
         // Who a Bot that exists is published to: the whole team, or named people and groups. The
         // card shows every name and calls the Bot page's own publish, so the rules about who may
         // publish, and about a shared account the Bot uses, are the ones a person's click meets.
@@ -465,12 +495,22 @@ export function createDeliveryRoutes(deps: {
         if (
           input.kind === "bot_edit" ||
           input.kind === "bot_tools" ||
+          input.kind === "bot_model" ||
           input.kind === "bot_audience"
         ) {
           if (!reaches(c, input.payload.agentId))
             return c.json({ error: OTHER_BOT }, 403);
           if (!(await tokens.reachesBot(c.var.actor.id, input.payload.agentId)))
             throw new DeliveryNotFoundError("No such Bot.");
+        }
+        // A model nobody could approve is refused here, with the ones that could be.
+        if (input.kind === "bot_model" && input.payload.model !== null) {
+          const asked = input.payload.model;
+          const offered = await tokens.botModels?.();
+          if (offered && !offered.available.some((model) => model.id === asked))
+            throw new DeliveryRefusedError(
+              `That model isn't available here. Choose one of: ${offered.available.map((model) => model.id).join(", ")}.`,
+            );
         }
         // An app token changes every hour, so what it asked is kept under its grant.
         const made = await proposals.create(

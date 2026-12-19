@@ -66,6 +66,13 @@ export type TokenProposal =
       kind: "bot_tools";
       payload: { agentId: string; url: string; tools: string[] };
       createdAt: string;
+    }
+  | {
+      id: string;
+      /** The model a Bot that exists runs on by default. Null asks for the deployment's own. */
+      kind: "bot_model";
+      payload: { agentId: string; model: string | null };
+      createdAt: string;
     };
 
 const PATH = "/api/delivery/proposals";

@@ -62,3 +62,36 @@ test("an address is shown without what may hold a key", () => {
   );
   expect(shownAddress("not an address")).toBe("");
 });
+
+const MODELS = {
+  default: "deepseek-v4.1-flash",
+  available: [
+    { id: "deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash" },
+    { id: "claude-haiku-5-5", label: "Claude Haiku 5.5" },
+  ],
+};
+
+test("a Bot that runs on this deployment's model reads its model and the ones it may be given", async () => {
+  const none = await botDetailOf(
+    { ...BOT, runsOnOpenBotModel: true },
+    [],
+    async () => [],
+    MODELS,
+  );
+  // Null is the deployment's default, which `models.default` names.
+  expect(none.model).toBeNull();
+  expect(none.models).toEqual(MODELS);
+  const own = await botDetailOf(
+    { ...BOT, model: "claude-haiku-5-5", runsOnOpenBotModel: true },
+    [],
+    async () => [],
+    MODELS,
+  );
+  expect(own.model).toBe("claude-haiku-5-5");
+});
+
+test("a Bot that runs somewhere else reads no model: it chooses its own, and none can be proposed", async () => {
+  const detail = await botDetailOf(BOT, [], async () => [], MODELS);
+  expect("model" in detail).toBe(false);
+  expect("models" in detail).toBe(false);
+});

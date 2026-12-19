@@ -7,6 +7,7 @@
  * tool added here cannot widen a token.
  */
 import { z } from "zod";
+import { BOT_MODEL_MAX } from "../agents/bot-model";
 import {
   BOT_INSTRUCTIONS_MAX,
   ROLE_DESCRIPTION_MAX,
@@ -178,7 +179,7 @@ export function botChatTools(
       name: "read_bot",
       title: "Read a Bot",
       description:
-        "What a Bot this token reaches is told and may use: its name, what it does, its instructions, and each MCP server it uses with that server's address and the tools it may call. Read it before propose_bot_instructions, which replaces the instructions whole, and before propose_bot_tools, which needs the server's address exactly as given here. Needs a token made with 'can propose'.",
+        "What a Bot this token reaches is told and may use: its name, what it does, its instructions, each MCP server it uses with that server's address and the tools it may call, and the model it runs on with the ones it may be given. Read it before propose_bot_instructions, which replaces the instructions whole, before propose_bot_tools, which needs the server's address exactly as given here, and before propose_bot_model, which needs a model id from here. Needs a token made with 'can propose'.",
       input: z.object({ bot }),
       readOnly: true,
       run: (chat, { bot }) => chat.readBot(bot),
@@ -316,6 +317,31 @@ export function botChatTools(
         chat.propose({
           kind: "bot_tools",
           payload: { agentId: bot, url: server, tools },
+        }),
+    }),
+    tool({
+      name: "propose_bot_model",
+      title: "Propose a model for a Bot",
+      description:
+        "Ask the token's person to change the model a Bot this token reaches runs on when nobody picked one for the conversation. Read the Bot first: read_bot gives its model now and, under models, the ids it may be set to. Send one of those ids, or default for the deployment's own model. Nothing changes until they approve it in Principal AI, where they see the model it has now beside yours. Only for a Bot that runs on this deployment's model; one that runs elsewhere chooses its own. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+      input: z.object({
+        bot,
+        model: z
+          .string()
+          .min(1)
+          .max(BOT_MODEL_MAX)
+          .describe(
+            "A model id from read_bot's models, for example claude-haiku-5-5, or default for the deployment's own.",
+          ),
+      }),
+      run: (chat, { bot, model }) =>
+        chat.propose({
+          kind: "bot_model",
+          payload: {
+            agentId: bot,
+            model:
+              model.trim().toLowerCase() === "default" ? null : model.trim(),
+          },
         }),
     }),
     tool({

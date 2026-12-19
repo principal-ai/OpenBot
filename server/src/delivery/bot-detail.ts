@@ -5,7 +5,7 @@
  * A token that proposes new instructions or more tools for a Bot has to know what is there first.
  * Without this it guesses, and a guessed server address is one the person's card cannot match.
  */
-import type { BotDetail } from "./routes";
+import type { BotDetail, BotModels } from "./routes";
 
 /** An address as it is shown to a token: without its query or fragment, where a key may ride. */
 export function shownAddress(url: string): string {
@@ -32,11 +32,17 @@ export async function botDetailOf(
     title: string;
     roleDescription: string;
     instructions?: string | null;
+    /** The Bot's own model; null for none. */
+    model?: string | null;
+    /** Whether it runs on this deployment's model, so a model can be set for it at all. */
+    runsOnOpenBotModel?: boolean;
   },
   refs: string[],
   serversById: (
     ids: string[],
   ) => Promise<{ id: string; title: string; url: string }[]>,
+  /** What its model may be set to. Given only where there is a list to read. */
+  models?: BotModels,
 ): Promise<BotDetail> {
   const byServer = new Map<string, string[]>();
   for (const ref of refs) {
@@ -61,5 +67,9 @@ export async function botDetailOf(
         tools: (byServer.get(server.id) ?? []).sort(),
       }))
       .sort((a, b) => a.title.localeCompare(b.title)),
+    // Only for a Bot that runs on this deployment's model: any other chooses its own.
+    ...(profile.runsOnOpenBotModel
+      ? { model: profile.model ?? null, ...(models ? { models } : {}) }
+      : {}),
   };
 }

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { createBotChat, replyTo, textOf } from "../scripts/bot-chat-mcp";
+import { botChatTools } from "../src/mcp/tools";
 
 /** A stand-in for the conversation routes that answers `running` a set number of times first. */
 function openbot(options: { runningFor?: number; end?: string } = {}) {
@@ -222,4 +223,26 @@ test("a proposal goes to the proposals route, says it is waiting, and is read ba
     status: "pending",
   });
   expect(calls[1]).toMatchObject({ method: "GET", path: "/proposals/p1" });
+});
+
+test("propose_bot_model asks for the model by id, and for the deployment's own as none", async () => {
+  const tool = botChatTools().find((t) => t.name === "propose_bot_model");
+  const asked: unknown[] = [];
+  const chat = {
+    propose: async (input: unknown) => {
+      asked.push(input);
+      return { id: "p1" };
+    },
+  };
+  const run = (model: string) =>
+    tool?.run(chat as never, { bot: "bot-a", model } as never);
+  await run(" claude-haiku-5-5 ");
+  await run("Default");
+  expect(asked).toEqual([
+    {
+      kind: "bot_model",
+      payload: { agentId: "bot-a", model: "claude-haiku-5-5" },
+    },
+    { kind: "bot_model", payload: { agentId: "bot-a", model: null } },
+  ]);
 });

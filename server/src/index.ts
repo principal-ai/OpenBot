@@ -3735,8 +3735,11 @@ const app = createApp(
                     agentId,
                   );
                   if (!profile) return null;
+                  const offered = await modelCatalogue.read();
                   return botDetailOf(
-                    profile,
+                    // A Bot in the box runs on this deployment's model; one at an address of its
+                    // own chooses its model itself, so none is reported or proposed for it.
+                    { ...profile, runsOnOpenBotModel: !profile.endpoint },
                     (await pluginStore.listForAgent(agentId)).tools.map(
                       (tool) => tool.ref,
                     ),
@@ -3749,7 +3752,24 @@ const app = createApp(
                         })
                         .from(mcpServers)
                         .where(inArray(mcpServers.id, ids)),
+                    {
+                      default: offered.default,
+                      available: offered.models.map(({ id, label }) => ({
+                        id,
+                        label,
+                      })),
+                    },
                   );
+                },
+                botModels: async () => {
+                  const offered = await modelCatalogue.read();
+                  return {
+                    default: offered.default,
+                    available: offered.models.map(({ id, label }) => ({
+                      id,
+                      label,
+                    })),
+                  };
                 },
                 principalBot: (owner: string) =>
                   agentProfileStore.ensurePrincipal(owner),

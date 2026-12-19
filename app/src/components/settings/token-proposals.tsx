@@ -20,6 +20,7 @@ import {
 } from "@/lib/api-tokens/proposals";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
+import { modelCatalogueQueryOptions } from "@/lib/models/queries";
 import {
   addServerByUrlMutationOptions,
   grantPlugin,
@@ -87,6 +88,13 @@ export function TokenProposals() {
             />
           ) : proposal.kind === "bot_tools" ? (
             <BotToolsProposal
+              answer={answers[proposal.id]}
+              key={proposal.id}
+              onAnswered={(text) => answer(proposal.id, text)}
+              proposal={proposal}
+            />
+          ) : proposal.kind === "bot_model" ? (
+            <BotModelProposal
               answer={answers[proposal.id]}
               key={proposal.id}
               onAnswered={(text) => answer(proposal.id, text)}
@@ -510,6 +518,164 @@ function BotEditProposal({
       {bot.data && !bot.data.canManage ? (
         <p className="mt-2 text-muted-foreground text-sm">
           You can't change this Bot, so there is nothing to save.
+        </p>
+      ) : null}
+    </GalleryFrame>
+  );
+}
+
+/**
+ * A token asked to change the model a Bot runs on when nobody picked one for the conversation.
+ *
+ * The model it has now is shown beside the asked one, by the names the model picker uses. Saving
+ * is the Bot's own save, sent only the model, so a model that is not offered here is refused by
+ * the server exactly as it would be on the Bot's Setup page, and nothing else about the Bot moves.
+ */
+function BotModelProposal({
+  proposal,
+  answer,
+  onAnswered,
+}: {
+  proposal: Extract<TokenProposal, { kind: "bot_model" }>;
+  answer: string | undefined;
+  onAnswered(text: string): void;
+}) {
+  const { agentId, model } = proposal.payload;
+  const bot = useQuery({ ...agentQueryOptions(agentId), retry: false });
+  const catalogue = useQuery(modelCatalogueQueryOptions());
+  const update = useMutation(updateAgentMutationOptions(queryClient));
+  const resolve = useMutation(resolveProposalMutationOptions(queryClient));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const name = bot.data?.name ?? "a Bot";
+  /** A model as the picker names it; the default says which model that is today. */
+  const named = (id: string | null | undefined) => {
+    const label = (wanted: string) =>
+      catalogue.data?.models.find((entry) => entry.id === wanted)?.label ??
+      wanted;
+    if (id) return label(id);
+    return catalogue.data
+      ? `Default (${label(catalogue.data.default)})`
+      : "Default";
+  };
+  const offered =
+    model === null ||
+    !catalogue.data ||
+    catalogue.data.models.some((entry) => entry.id === model);
+  const same = bot.data ? (bot.data.model ?? null) === model : false;
+  const finish = async (status: "approved" | "declined", message: string) => {
+    await resolve.mutateAsync({
+      id: proposal.id,
+      status,
+      result: { message, agentId },
+    });
+    onAnswered(message);
+  };
+  const save = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const current = await queryClient.fetchQuery({
+        ...agentQueryOptions(agentId),
+        staleTime: 0,
+      });
+      await update.mutateAsync({
+        agentId,
+        // Empty takes the Bot's own model away, which is what the default means.
+        input: profileUpdateInput(current, { model: model ?? "" }),
+      });
+      await finish(
+        "approved",
+        `Saved. ${current.name} runs on ${named(model)}.`,
+      );
+    } catch (cause) {
+      setProblem(cause instanceof Error ? cause.message : "Couldn't save it.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (answer !== undefined)
+    return (
+      <GalleryFrame
+        action={<Badge tone="neutral">Done</Badge>}
+        title={`Model for ${name}`}
+      >
+        <p className="text-sm">{answer}</p>
+        <Link
+          className="mt-2 inline-block text-sm underline"
+          params={{ agentId }}
+          to="/bots/$agentId"
+        >
+          Open the Bot
+        </Link>
+      </GalleryFrame>
+    );
+  const canSave =
+    !!bot.data &&
+    bot.data.canManage &&
+    bot.data.runsOnOpenBotModel === true &&
+    offered;
+  return (
+    <GalleryFrame
+      caption="Something asked to change the model this Bot runs on."
+      title={`New model for ${name}`}
+    >
+      {bot.isError ? (
+        <p className="text-destructive text-sm" role="alert">
+          This Bot could not be loaded, so its model cannot be changed from
+          here.
+        </p>
+      ) : (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt className="text-muted-foreground">Now</dt>
+          <dd>{bot.data ? named(bot.data.model) : "…"}</dd>
+          <dt className="text-muted-foreground">Asked for</dt>
+          <dd>{named(model)}</dd>
+        </dl>
+      )}
+      <p className="mt-2 text-muted-foreground text-sm">
+        A conversation where somebody picked a model keeps their pick.
+      </p>
+      {same ? (
+        <p className="mt-2 text-muted-foreground text-sm">
+          This is the model it already runs on.
+        </p>
+      ) : null}
+      {!offered ? (
+        <p className="mt-2 text-muted-foreground text-sm">
+          That model isn't offered here, so there is nothing to save.
+          {catalogue.data?.exposure === "allowed"
+            ? " An admin can allow it in Admin, Providers."
+            : ""}
+        </p>
+      ) : null}
+      {problem ? (
+        <p className="mt-2 text-destructive text-sm" role="alert">
+          {problem}
+        </p>
+      ) : null}
+      <div className="mt-3 flex gap-2">
+        <Button disabled={busy || !canSave} size="sm" onClick={save}>
+          {busy ? "Saving…" : "Save model"}
+        </Button>
+        <Button
+          disabled={busy}
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            void finish("declined", "You didn't change this Bot's model.")
+          }
+        >
+          Decline
+        </Button>
+      </div>
+      {bot.data && !bot.data.canManage ? (
+        <p className="mt-2 text-muted-foreground text-sm">
+          You can't change this Bot, so there is nothing to save.
+        </p>
+      ) : bot.data && bot.data.runsOnOpenBotModel !== true ? (
+        <p className="mt-2 text-muted-foreground text-sm">
+          This Bot runs somewhere else and chooses its own model.
         </p>
       ) : null}
     </GalleryFrame>

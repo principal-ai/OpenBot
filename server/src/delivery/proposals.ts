@@ -2,7 +2,7 @@
  * What a token has asked its person to create, until they answer.
  *
  * A token with "can propose" files a Bot to create, an MCP server to add, or new instructions,
- * more tools or an audience for a Bot it already reaches. Nothing is made or changed here.
+ * more tools, a model or an audience for a Bot it already reaches. Nothing is made or changed here.
  * The person sees the proposal in Settings and answers it in the app, which calls the same endpoint a
  * person's own click would. This store only keeps the question and the answer, and bounds how much a
  * token can ask: a leaked token can fill the inbox, never the account.
@@ -25,6 +25,7 @@ export type ProposalKind =
   | "mcp_server"
   | "bot_edit"
   | "bot_tools"
+  | "bot_model"
   | "bot_audience";
 export type ProposalStatus = "pending" | "approved" | "declined" | "expired";
 
