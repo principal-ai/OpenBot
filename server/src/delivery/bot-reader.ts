@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
-import type { BotDetail } from "./routes";
+import type { BotDetail, BotModels } from "./routes";
 
 /**
  * One key that reads what Bots are told and may use, and does nothing else.
@@ -11,9 +11,10 @@ import type { BotDetail } from "./routes";
  * one that may propose, which is far more than a page that only shows text should hold.
  *
  * WHAT IT IS. A key the deployment names, with the Bots it may read. It belongs to nobody, so it
- * has no conversations, no Bots of its own and nothing to act as. It is read on the one route
+ * has no conversations, no Bots of its own and nothing to act as. It is read on the two routes
  * below and nowhere else: it is not an API token (`obt_`), the token guard refuses it, and it
- * cannot chat, propose, change a Bot or list Bots it was not given.
+ * cannot chat, propose, change a Bot or learn of a Bot it was not given. The list is those same
+ * Bots by name with the model each runs on, for a page that shows them side by side.
  *
  * WHICH BOTS. The ones the deployment lists by id, or every Bot when it lists `*`. Whoever sets
  * the deployment's settings already reads every Bot's instructions, so naming a Bot here is theirs
@@ -81,21 +82,45 @@ const digest = (text: string) => createHash("sha256").update(text).digest();
 const sameKey = (offered: string, key: string) =>
   timingSafeEqual(digest(offered), digest(key));
 
+/** A Bot as the list gives it: `model` as {@link BotDetail} says it, absent for one that runs elsewhere. */
+export type ListedBot = {
+  id: string;
+  name: string;
+  title: string;
+  model?: string | null;
+};
+
 /**
- * `GET /bots/:id` and nothing else. Every refusal for a wrong or missing key is the same 401, so
- * a caller without the key learns nothing about which Bots exist.
+ * `GET /bots` and `GET /bots/:id`, and nothing else. Every refusal for a wrong or missing key is
+ * the same 401, so a caller without the key learns nothing about which Bots exist.
  */
 export function createBotReaderRoutes(deps: {
   reader: BotReader;
   /** One Bot in full whoever owns it, or null when there is none. Never what its model may be set to. */
   detail(agentId: string): Promise<BotDetail | null>;
+  /** Every Bot there is, whoever owns it. Only the ones the reader reads are sent. */
+  list(): Promise<ListedBot[]>;
+  /** The deployment's default model and the names of the ones offered, which a null model means. */
+  models(): Promise<BotModels>;
 }) {
   const routes = new Hono();
+  const refused = (authorization: string | undefined) => {
+    const offered = /^Bearer (\S+)$/.exec(authorization ?? "")?.[1];
+    return !offered || !sameKey(offered, deps.reader.key);
+  };
+  // The same shape the token's list has (`/api/delivery/bots`), so one reader reads either.
+  routes.get("/bots", async (c) => {
+    if (refused(c.req.header("authorization")))
+      return c.json({ error: "This key is not accepted." }, 401);
+    const bots = (await deps.list())
+      .filter((bot) => botReaderReads(deps.reader, bot.id))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return c.json({ models: await deps.models(), bots }, 200, {
+      "cache-control": "no-store",
+    });
+  });
   routes.get("/bots/:id", async (c) => {
-    const offered = /^Bearer (\S+)$/.exec(
-      c.req.header("authorization") ?? "",
-    )?.[1];
-    if (!offered || !sameKey(offered, deps.reader.key))
+    if (refused(c.req.header("authorization")))
       return c.json({ error: "This key is not accepted." }, 401);
     const agentId = c.req.param("id");
     if (!botReaderReads(deps.reader, agentId))

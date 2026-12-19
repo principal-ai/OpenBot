@@ -4025,6 +4025,29 @@ const app = createApp(
         ? {
             botReader: {
               reader: botReader,
+              list: async () =>
+                (
+                  await agentProfileStore.list({
+                    id: "bot-reader",
+                    role: "admin",
+                  })
+                ).map((profile) => ({
+                  id: profile.id,
+                  name: profile.name,
+                  title: profile.title,
+                  // Only for a Bot in the box: one at an address of its own chooses its model.
+                  ...(profile.endpoint ? {} : { model: profile.model ?? null }),
+                })),
+              models: async () => {
+                const offered = await modelCatalogue.read();
+                return {
+                  default: offered.default,
+                  available: offered.models.map(({ id, label }) => ({
+                    id,
+                    label,
+                  })),
+                };
+              },
               // Read as the deployment, which named the Bot: no person's access is asked about.
               detail: async (agentId: string) => {
                 const profile = await agentProfileStore.get(

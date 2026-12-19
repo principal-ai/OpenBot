@@ -24,6 +24,13 @@ const BOT = {
   models: { default: "m", available: [{ id: "m", label: "M" }] },
 };
 
+const LISTED = [
+  { id: "agent_b", name: "Trail Builder", title: "Writes trails", model: "m" },
+  { id: "agent_a", name: "Ask about trails", title: "Answers", model: null },
+  // One that runs at an address of its own says no model.
+  { id: "agent_c", name: "Research harness", title: "" },
+];
+
 function routes(agentIds: string[]) {
   const asked: string[] = [];
   const app = createBotReaderRoutes({
@@ -32,6 +39,8 @@ function routes(agentIds: string[]) {
       asked.push(agentId);
       return agentId === BOT.id ? BOT : null;
     },
+    list: async () => LISTED,
+    models: async () => BOT.models,
   });
   const get = (path: string, authorization?: string) =>
     app.request(path, { headers: authorization ? { authorization } : {} });
@@ -92,7 +101,7 @@ test("without the key nothing is read, and the refusal says nothing about the Bo
     `Basic ${KEY}`,
     KEY,
   ])
-    for (const path of ["/bots/agent_a", "/bots/agent_none"]) {
+    for (const path of ["/bots/agent_a", "/bots/agent_none", "/bots"]) {
       const response = await get(path, authorization);
       expect(response.status).toBe(401);
       expect(await response.json()).toEqual({
@@ -115,20 +124,39 @@ test("the key reads only the Bots named, or every Bot when * is named", async ()
   );
 });
 
-test("it is one address that reads: nothing is listed and nothing is changed", async () => {
-  const { get } = routes(["*"]);
-  expect((await get("/bots", `Bearer ${KEY}`)).status).toBe(404);
+test("the list is the Bots the key reads and no others, by name, with each one's model and what none means", async () => {
+  const every = await routes(["*"]).get("/bots", `Bearer ${KEY}`);
+  expect(every.status).toBe(200);
+  expect(every.headers.get("cache-control")).toBe("no-store");
+  expect(await every.json()).toEqual({
+    models: BOT.models,
+    bots: [LISTED[1], LISTED[2], LISTED[0]],
+  });
+
+  const named = await routes(["agent_b", "agent_gone"]).get(
+    "/bots",
+    `Bearer ${KEY}`,
+  );
+  expect(((await named.json()) as { bots: unknown[] }).bots).toEqual([
+    LISTED[0],
+  ]);
+});
+
+test("it only reads: nothing is changed at either address", async () => {
   const app = createBotReaderRoutes({
     reader: { key: KEY, agentIds: ["*"] },
     detail: async () => BOT,
+    list: async () => LISTED,
+    models: async () => BOT.models,
   });
   for (const method of ["POST", "PUT", "PATCH", "DELETE"])
-    expect(
-      (
-        await app.request("/bots/agent_a", {
-          method,
-          headers: { authorization: `Bearer ${KEY}` },
-        })
-      ).status,
-    ).toBe(404);
+    for (const path of ["/bots/agent_a", "/bots"])
+      expect(
+        (
+          await app.request(path, {
+            method,
+            headers: { authorization: `Bearer ${KEY}` },
+          })
+        ).status,
+      ).toBe(404);
 });
