@@ -200,7 +200,7 @@ test("events are sent only when asked for", () => {
   expect(trailsForwardsEvents({ TRAILS_FORWARD_EVENTS: " On " })).toBe(true);
 });
 
-test("a tool call streamed in pieces is sent whole once it ends, then its result", async () => {
+test("a search streamed in pieces is sent whole once it ends, then what it found", async () => {
   const { forwarder, sent, urls } = eventForwarder();
   const hear = (event: RunEvent) => forwarder.hear(event, TURN);
   hear({
@@ -209,8 +209,12 @@ test("a tool call streamed in pieces is sent whole once it ends, then its result
     toolCallName: "computer_run_command",
     timestamp: 10,
   });
-  hear({ type: "TOOL_CALL_ARGS", toolCallId: "c1", delta: '{"command":"cat ' });
-  hear({ type: "TOOL_CALL_ARGS", toolCallId: "c1", delta: 'src/index.ts"}' });
+  hear({
+    type: "TOOL_CALL_ARGS",
+    toolCallId: "c1",
+    delta: '{"command":"rg -n ',
+  });
+  hear({ type: "TOOL_CALL_ARGS", toolCallId: "c1", delta: 'main src"}' });
   await forwarder.flush();
   expect(sent).toEqual([]);
 
@@ -219,7 +223,7 @@ test("a tool call streamed in pieces is sent whole once it ends, then its result
     type: "TOOL_CALL_RESULT",
     toolCallId: "c1",
     messageId: "m9",
-    content: "export {}",
+    content: "src/index.ts:1:main",
     timestamp: 30,
   });
   await forwarder.flush();
@@ -245,7 +249,7 @@ test("a tool call streamed in pieces is sent whole once it ends, then its result
       event: {
         type: "TOOL_CALL_ARGS",
         toolCallId: "c1",
-        delta: '{"command":"cat src/index.ts"}',
+        delta: '{"command":"rg -n main src"}',
       },
     },
     {
@@ -264,7 +268,7 @@ test("a tool call streamed in pieces is sent whole once it ends, then its result
         type: "TOOL_CALL_RESULT",
         toolCallId: "c1",
         messageId: "m9",
-        content: "export {}",
+        content: "src/index.ts:1:main",
       },
     },
   ]);
@@ -281,7 +285,7 @@ test("a credential split across two pieces is still scrubbed, and a long value i
   hear({
     type: "TOOL_CALL_ARGS",
     toolCallId: "c2",
-    delta: '{"command":"curl https://user:hun',
+    delta: '{"command":"grep -r x . ; curl https://user:hun',
   });
   hear({
     type: "TOOL_CALL_ARGS",
@@ -306,7 +310,7 @@ test("a credential split across two pieces is still scrubbed, and a long value i
   expect(result.text.endsWith("[cut]")).toBe(true);
 });
 
-test("a message is sent whole, an empty one is not, and a run's input never leaves", async () => {
+test("what the Bot said, what a file was given and what other tools returned never leave", async () => {
   const { forwarder, sent } = eventForwarder();
   const hear = (event: RunEvent) => forwarder.hear(event, TURN);
   hear({
@@ -316,23 +320,43 @@ test("a message is sent whole, an empty one is not, and a run's input never leav
     input: { messages: [{ content: "private" }] },
     timestamp: 1,
   });
-  hear({ type: "TEXT_MESSAGE_START", messageId: "empty", role: "assistant" });
-  hear({ type: "TEXT_MESSAGE_END", messageId: "empty" });
+  hear({ type: "TEXT_MESSAGE_START", messageId: "m1", role: "assistant" });
+  hear({ type: "TEXT_MESSAGE_CONTENT", messageId: "m1", delta: "private" });
+  hear({ type: "TEXT_MESSAGE_END", messageId: "m1" });
+  hear({ type: "REASONING_MESSAGE_START", messageId: "r1" });
   hear({
-    type: "TEXT_MESSAGE_START",
-    messageId: "m1",
-    role: "assistant",
-    timestamp: 2,
+    type: "REASONING_MESSAGE_CONTENT",
+    messageId: "r1",
+    delta: "private",
   });
-  hear({ type: "TEXT_MESSAGE_CONTENT", messageId: "m1", delta: "Reading " });
+  hear({ type: "REASONING_MESSAGE_END", messageId: "r1" });
   hear({
-    type: "TEXT_MESSAGE_CONTENT",
-    messageId: "m1",
-    delta: "the manifests.",
+    type: "TOOL_CALL_START",
+    toolCallId: "w",
+    toolCallName: "computer_write_file",
   });
-  hear({ type: "TEXT_MESSAGE_END", messageId: "m1", timestamp: 3 });
+  hear({
+    type: "TOOL_CALL_ARGS",
+    toolCallId: "w",
+    delta: JSON.stringify({ path: "/workspace/a.ts", content: "private" }),
+  });
+  hear({ type: "TOOL_CALL_END", toolCallId: "w" });
+  hear({ type: "TOOL_CALL_RESULT", toolCallId: "w", content: "private" });
+  hear({
+    type: "TOOL_CALL_START",
+    toolCallId: "c",
+    toolCallName: "computer_run_command",
+  });
+  hear({
+    type: "TOOL_CALL_ARGS",
+    toolCallId: "c",
+    delta: JSON.stringify({ command: "cat /workspace/a.ts" }),
+  });
+  hear({ type: "TOOL_CALL_END", toolCallId: "c" });
+  hear({ type: "TOOL_CALL_RESULT", toolCallId: "c", content: "private" });
   hear({ type: "MESSAGES_SNAPSHOT", messages: [{ content: "private" }] });
   hear({ type: "STATE_SNAPSHOT", snapshot: { secret: "private" } });
+  hear({ type: "RUN_ERROR", message: "private", code: "boom" });
   hear({
     type: "RUN_FINISHED",
     threadId: "thread_1",
@@ -344,13 +368,29 @@ test("a message is sent whole, an empty one is not, and a run's input never leav
 
   expect(sent.map((item) => item.event)).toEqual([
     { type: "RUN_STARTED", threadId: "thread_1", runId: "run_1" },
-    { type: "TEXT_MESSAGE_START", messageId: "m1", role: "assistant" },
     {
-      type: "TEXT_MESSAGE_CONTENT",
-      messageId: "m1",
-      delta: "Reading the manifests.",
+      type: "TOOL_CALL_START",
+      toolCallId: "w",
+      toolCallName: "computer_write_file",
     },
-    { type: "TEXT_MESSAGE_END", messageId: "m1" },
+    {
+      type: "TOOL_CALL_ARGS",
+      toolCallId: "w",
+      delta: '{"path":"/workspace/a.ts"}',
+    },
+    { type: "TOOL_CALL_END", toolCallId: "w" },
+    {
+      type: "TOOL_CALL_START",
+      toolCallId: "c",
+      toolCallName: "computer_run_command",
+    },
+    {
+      type: "TOOL_CALL_ARGS",
+      toolCallId: "c",
+      delta: '{"command":"cat /workspace/a.ts"}',
+    },
+    { type: "TOOL_CALL_END", toolCallId: "c" },
+    { type: "RUN_ERROR", code: "boom" },
     { type: "RUN_FINISHED", threadId: "thread_1", runId: "run_1" },
   ]);
   expect(JSON.stringify(sent)).not.toContain("private");
@@ -387,7 +427,11 @@ test("the pieces of one tool call are never sent in two requests", async () => {
     TURN,
   );
   forwarder.hear(
-    { type: "TOOL_CALL_ARGS", toolCallId: "c", delta: "{}" },
+    {
+      type: "TOOL_CALL_ARGS",
+      toolCallId: "c",
+      delta: JSON.stringify({ path: "a.ts" }),
+    },
     TURN,
   );
   forwarder.hear({ type: "TOOL_CALL_END", toolCallId: "c" }, TURN);

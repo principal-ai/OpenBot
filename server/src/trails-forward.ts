@@ -209,23 +209,59 @@ function heldText(text: string): string {
   return cut(scrubCommand(text), WHOLE_CHARS);
 }
 
+/** The arguments of a call that say where it went: a file or folder, or the shell's command. */
+const WHERE = new Set([
+  "path",
+  "file",
+  "file_path",
+  "filePath",
+  "filename",
+  "directory",
+  "dir",
+  "command",
+  "cmd",
+]);
+/** A command that searches, whose output is the files it found. */
+const SEARCHES = /(?:^|&&|\|\||;|\||\n)\s*(?:rg|grep)\b/;
+
+/** A call's arguments with only what says where it went, scrubbed and cut; and its command, if it has one. */
+function whereOf(argumentsText: string): { kept?: string; command?: string } {
+  let given: unknown;
+  try {
+    given = JSON.parse(argumentsText);
+  } catch {
+    return {};
+  }
+  if (!given || typeof given !== "object" || Array.isArray(given)) return {};
+  const where: Record<string, string> = {};
+  for (const [key, value] of Object.entries(given))
+    if (WHERE.has(key) && typeof value === "string" && value)
+      where[key] = cut(scrubCommand(value), VALUE_CHARS);
+  const command = where.command ?? where.cmd;
+  return {
+    ...(Object.keys(where).length ? { kept: JSON.stringify(where) } : {}),
+    ...(command ? { command } : {}),
+  };
+}
+
 /**
- * Sends the AG-UI events of the named Bots' runs to the trails site, for it to show what the Bot
- * called, what came back and what it said.
+ * Sends the trails site what it needs to show where the named Bots' runs went in a repository:
+ * which files each tool call touched, and when.
  *
- * WHAT IS SENT. A run's start, end and failure; its steps; each tool call; each tool result; each
- * message and each piece of reasoning. Nothing else: not the run's input, which is the whole
- * conversation, and no snapshot, state or custom event.
+ * WHAT IS SENT. A run's start, end and failure; its steps; and each tool call with only the
+ * arguments that say where it went: a file, a folder, or the shell's command. One result is sent:
+ * what a search printed, because the files it found are nowhere else. Nothing more: not what the
+ * Bot said or thought, not what a file held or was given, not what any other tool returned, not the
+ * run's input, and no snapshot, state or custom event.
  *
- * WHOLE, NOT IN PIECES. AG-UI streams a call's arguments and a message's words a few characters at
- * a time. They are kept here and sent once the call or message has ended, as one start, one piece
- * and one end. That is fewer requests, and it is what lets a credential be found: one split across
- * two pieces is seen by nobody.
+ * WHOLE, NOT IN PIECES. AG-UI streams a call's arguments a few characters at a time. They are kept
+ * here and sent once the call has ended, as one start, one piece and one end. That is fewer
+ * requests, and it is what lets a credential be found: one split across two pieces is seen by
+ * nobody.
  *
  * SCRUBBED AND CUT. Every string is passed through the scrubber Action Recording uses on commands,
- * and cut to a length, so a file a Bot wrote or read is sent as its first few thousand characters.
- * That is a net and not a promise: what a tool printed is whatever was on the computer. So this is
- * only for Bots whose work is public repositories, as the commands are.
+ * and cut to a length. That is a net and not a promise: what a search printed is whatever was on
+ * the computer. So this is only for Bots whose work is public repositories, as the commands are.
  */
 export function createTrailsEventForwarder(options: TrailsForwardOptions): {
   hear: (
@@ -241,10 +277,9 @@ export function createTrailsEventForwarder(options: TrailsForwardOptions): {
     "events",
   );
   /** A call or a message that has started and not ended, by thread and id. */
-  const open = new Map<
-    string,
-    { name?: string; role?: string; text: string; at: number }
-  >();
+  const open = new Map<string, { name?: string; text: string; at: number }>();
+  /** The calls whose result is wanted: the searches that have ended and not yet answered. */
+  const searched = new Set<string>();
   const keep = (
     key: string,
     piece: NonNullable<ReturnType<typeof open.get>>,
@@ -289,16 +324,9 @@ export function createTrailsEventForwarder(options: TrailsForwardOptions): {
             });
             return;
           case "RUN_ERROR":
+            // That it failed, and not the words it failed with.
             say({
               type: event.type,
-              ...(text(event.message)
-                ? {
-                    message: cut(
-                      scrubCommand(event.message as string),
-                      VALUE_CHARS,
-                    ),
-                  }
-                : {}),
               ...(text(event.code) ? { code: event.code } : {}),
             });
             return;
@@ -330,17 +358,23 @@ export function createTrailsEventForwarder(options: TrailsForwardOptions): {
               { type: "TOOL_CALL_START", toolCallId, toolCallName: piece.name },
               piece.at,
             );
-            if (piece.text)
-              say({
-                type: "TOOL_CALL_ARGS",
-                toolCallId,
-                delta: heldText(piece.text),
-              });
+            const { kept, command } = whereOf(piece.text);
+            if (kept) say({ type: "TOOL_CALL_ARGS", toolCallId, delta: kept });
             say({ type: "TOOL_CALL_END", toolCallId });
+            if (command && SEARCHES.test(command)) {
+              searched.add(id);
+              while (searched.size > MAX_OPEN) {
+                const oldest = searched.values().next().value;
+                if (oldest === undefined) break;
+                searched.delete(oldest);
+              }
+            }
             return;
           }
           case "TOOL_CALL_RESULT": {
-            if (!text(event.toolCallId)) return;
+            // Only a search's result is sent: the files it found are in what it printed.
+            const id = `${turn.threadId}:TOOL:${String(event.toolCallId)}`;
+            if (!text(event.toolCallId) || !searched.delete(id)) return;
             say({
               type: event.type,
               toolCallId: event.toolCallId,
@@ -350,49 +384,6 @@ export function createTrailsEventForwarder(options: TrailsForwardOptions): {
                   ? heldText(event.content)
                   : heldText(JSON.stringify(event.content ?? null)),
             });
-            return;
-          }
-
-          case "TEXT_MESSAGE_START":
-          case "REASONING_MESSAGE_START": {
-            const id = key(event.messageId);
-            if (id) keep(id, { role: text(event.role), text: "", at });
-            return;
-          }
-          case "TEXT_MESSAGE_CONTENT":
-          case "REASONING_MESSAGE_CONTENT": {
-            const id = key(event.messageId);
-            const piece = id ? open.get(id) : undefined;
-            if (id && piece && typeof event.delta === "string")
-              keep(id, { ...piece, text: piece.text + event.delta });
-            return;
-          }
-          case "TEXT_MESSAGE_END":
-          case "REASONING_MESSAGE_END": {
-            const id = key(event.messageId);
-            const piece = id ? open.get(id) : undefined;
-            if (!id || !piece) return;
-            open.delete(id);
-            // A message opened and closed with no words is nothing to show.
-            if (!piece.text) return;
-            const kind = event.type.startsWith("REASONING")
-              ? "REASONING_MESSAGE"
-              : "TEXT_MESSAGE";
-            const messageId = event.messageId;
-            say(
-              {
-                type: `${kind}_START`,
-                messageId,
-                ...(piece.role ? { role: piece.role } : {}),
-              },
-              piece.at,
-            );
-            say({
-              type: `${kind}_CONTENT`,
-              messageId,
-              delta: cut(scrubCommand(piece.text), WHOLE_CHARS),
-            });
-            say({ type: `${kind}_END`, messageId });
             return;
           }
         }
