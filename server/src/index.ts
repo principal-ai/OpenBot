@@ -186,6 +186,7 @@ import {
 } from "./db/schema";
 import { createApiTokenStore } from "./delivery/api-tokens";
 import { botDetailOf } from "./delivery/bot-detail";
+import { botReaderFrom } from "./delivery/bot-reader";
 import {
   applyMachineAccount,
   machineAccountFrom,
@@ -1427,6 +1428,20 @@ const handoverSite = (() => {
     console.error(
       JSON.stringify({
         type: "site-handover-disabled",
+        reason: error instanceof Error ? error.message : String(error),
+      }),
+    );
+    return null;
+  }
+})();
+// The same for the key that reads what Bots are told: a mistake turns it off and says so.
+const botReader = (() => {
+  try {
+    return botReaderFrom(process.env);
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        type: "bot-reader-disabled",
         reason: error instanceof Error ? error.message : String(error),
       }),
     );
@@ -4006,6 +4021,36 @@ const app = createApp(
             }
           : {}),
       },
+      ...(botReader
+        ? {
+            botReader: {
+              reader: botReader,
+              // Read as the deployment, which named the Bot: no person's access is asked about.
+              detail: async (agentId: string) => {
+                const profile = await agentProfileStore.get(
+                  { id: "bot-reader", role: "admin" },
+                  agentId,
+                );
+                if (!profile) return null;
+                return botDetailOf(
+                  { ...profile, runsOnOpenBotModel: !profile.endpoint },
+                  (await pluginStore.listForAgent(agentId)).tools.map(
+                    (tool) => tool.ref,
+                  ),
+                  (ids) =>
+                    database
+                      .select({
+                        id: mcpServers.id,
+                        title: mcpServers.title,
+                        url: mcpServers.url,
+                      })
+                      .from(mcpServers)
+                      .where(inArray(mcpServers.id, ids)),
+                );
+              },
+            },
+          }
+        : {}),
       webhooks: {
         store: deliveryStore,
         router: deliveryRouter,

@@ -1,0 +1,110 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { Hono } from "hono";
+import type { BotDetail } from "./routes";
+
+/**
+ * One key that reads what Bots are told and may use, and does nothing else.
+ *
+ * WHY. Another site of ours shows, beside its checks of a Bot, the instructions and tools the Bot
+ * has. A person's token can read those, but it is a person: it reaches only the Bots that person
+ * can talk to, ends on its expiry date or with their account, and to read a Bot in full it must be
+ * one that may propose, which is far more than a page that only shows text should hold.
+ *
+ * WHAT IT IS. A key the deployment names, with the Bots it may read. It belongs to nobody, so it
+ * has no conversations, no Bots of its own and nothing to act as. It is read on the one route
+ * below and nowhere else: it is not an API token (`obt_`), the token guard refuses it, and it
+ * cannot chat, propose, change a Bot or list Bots it was not given.
+ *
+ * WHICH BOTS. The ones the deployment lists by id, or every Bot when it lists `*`. Whoever sets
+ * the deployment's settings already reads every Bot's instructions, so naming a Bot here is theirs
+ * to decide and no owner's publishing is asked for. A Bot's instructions can say a good deal about
+ * how a team works: list `*` only for a reader that should see them all.
+ *
+ * IT IS CONFIGURATION AND NOTHING ELSE, like the machine account (machine-account.ts): a changed
+ * key replaces the one before and removing the settings ends it, when the server restarts. Nothing
+ * is kept in the database.
+ */
+
+/** Its own prefix, so it is never taken for a person's token and a person's token never for it. */
+export const BOT_READER_PREFIX = "obr_";
+const KEY = /^obr_[A-Za-z0-9_-]{43}$/;
+/** In place of ids: every Bot, the ones made later included. It stands alone. */
+export const EVERY_BOT = "*";
+export const BOT_READER_MAX_BOTS = 50;
+
+export type BotReader = {
+  key: string;
+  /** The Bots the key reads, or `[EVERY_BOT]`. */
+  agentIds: string[];
+};
+
+/** The reader from the deployment's settings, or null where none is set up. */
+export function botReaderFrom(
+  environment: Record<string, string | undefined>,
+): BotReader | null {
+  const key = environment.BOT_READER_KEY?.trim() ?? "";
+  const agentIds = [
+    ...new Set(
+      (environment.BOT_READER_AGENT_IDS ?? "")
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean),
+    ),
+  ];
+  if (!key && agentIds.length === 0) return null;
+  // Half a setup is a mistake. The server logs this and leaves the reader off; it does not stop.
+  if (!key || agentIds.length === 0)
+    throw new Error(
+      "BOT_READER_KEY and BOT_READER_AGENT_IDS must be set together, or neither.",
+    );
+  if (!KEY.test(key))
+    throw new Error(
+      "BOT_READER_KEY must be obr_ followed by 43 characters: echo \"obr_$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')\"",
+    );
+  if (agentIds.includes(EVERY_BOT) && agentIds.length > 1)
+    throw new Error(
+      "BOT_READER_AGENT_IDS is * for every Bot, or a list of Bots, not both.",
+    );
+  if (agentIds.length > BOT_READER_MAX_BOTS)
+    throw new Error(
+      `BOT_READER_AGENT_IDS names more than ${BOT_READER_MAX_BOTS} Bots. Use * for every Bot.`,
+    );
+  return { key, agentIds };
+}
+
+/** Whether the reader may read this Bot. */
+export const botReaderReads = (reader: BotReader, agentId: string) =>
+  reader.agentIds.includes(EVERY_BOT) || reader.agentIds.includes(agentId);
+
+const digest = (text: string) => createHash("sha256").update(text).digest();
+/** Compared as digests, so neither the time taken nor the length says how near a guess was. */
+const sameKey = (offered: string, key: string) =>
+  timingSafeEqual(digest(offered), digest(key));
+
+/**
+ * `GET /bots/:id` and nothing else. Every refusal for a wrong or missing key is the same 401, so
+ * a caller without the key learns nothing about which Bots exist.
+ */
+export function createBotReaderRoutes(deps: {
+  reader: BotReader;
+  /** One Bot in full whoever owns it, or null when there is none. Never what its model may be set to. */
+  detail(agentId: string): Promise<BotDetail | null>;
+}) {
+  const routes = new Hono();
+  routes.get("/bots/:id", async (c) => {
+    const offered = /^Bearer (\S+)$/.exec(
+      c.req.header("authorization") ?? "",
+    )?.[1];
+    if (!offered || !sameKey(offered, deps.reader.key))
+      return c.json({ error: "This key is not accepted." }, 401);
+    const agentId = c.req.param("id");
+    if (!botReaderReads(deps.reader, agentId))
+      return c.json({ error: "This key does not read that Bot." }, 403);
+    const found = await deps.detail(agentId);
+    if (!found) return c.json({ error: "No such Bot." }, 404);
+    // Read only: what the model may be set to is for a token that can ask to set it.
+    const { models: _models, ...bot } = found;
+    return c.json({ bot }, 200, { "cache-control": "no-store" });
+  });
+  return routes;
+}

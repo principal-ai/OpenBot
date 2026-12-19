@@ -55,6 +55,10 @@
     // the one dev-feed's chat asks for somebody signed in, then the one a visitor asks. The secret
     // the two servers share is the HANDOVER_SECRET secret, the same value as dev-feed's
     // OPENBOT_HANDOVER_SECRET. Without it the handover is off and the server logs why.
+    // The Bots the internal site's acceptance checks pages show the instructions and tools of: the
+    // signed-in chat's, the public chat's, and Internal Pages. Read with the BOT_READER_KEY secret,
+    // the same value as internal-pages' OPENBOT_BOTS_TOKEN. It only reads, and only these.
+    "BOT_READER_AGENT_IDS": "agent_882232bd-bc88-4279-860e-a14d5931acd3,agent_bfb1aa80-6d7d-47b0-a7d1-2fd7011b7a91,agent_6d48f454-b306-4195-a0be-efa4917b8eb0",
     "HANDOVER_ISSUER": "https://principalai.stream",
     "HANDOVER_AGENT_IDS": "agent_882232bd-bc88-4279-860e-a14d5931acd3,agent_bfb1aa80-6d7d-47b0-a7d1-2fd7011b7a91",
     "NODE_ENV": "production",

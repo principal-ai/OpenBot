@@ -14,6 +14,7 @@ const SECRET_NAMES = [
   "OAUTH_REVIEW_PASSWORD",
   "MACHINE_ACCOUNT_TOKEN",
   "HANDOVER_SECRET",
+  "BOT_READER_KEY",
 ] as const;
 
 // Plain settings from `vars` in wrangler.jsonc.
@@ -45,6 +46,7 @@ const VAR_NAMES = [
   "HANDOVER_ISSUER",
   "HANDOVER_AGENT_IDS",
   "HANDOVER_NAME",
+  "BOT_READER_AGENT_IDS",
 ] as const;
 
 type Env = {

@@ -20,6 +20,7 @@ Set each with `npx wrangler secret put NAME` from this folder (or in the dashboa
 | `OAUTH_REVIEW_PASSWORD` | Optional. The password an app store's reviewer signs in with, at least 20 characters. Needs `OAUTH_REVIEW_EMAIL` and `OAUTH_REVIEW_AGENT_IDS` in `vars`; see `.env.example`. |
 | `MACHINE_ACCOUNT_TOKEN` | Optional. The token a public page's chat uses, as an account of its own: `echo "obt_$(openssl rand -base64 32 \| tr '+/' '-_' \| tr -d '=')"`. Needs `MACHINE_ACCOUNT_AGENT_IDS` in `vars`; see `.env.example`. |
 | `HANDOVER_SECRET` | Optional. Shared with the one site that hands over people it signed in, at least 32 characters: `openssl rand -base64 48`. Needs `HANDOVER_ISSUER` and `HANDOVER_AGENT_IDS` in `vars`. With any of the three missing the handover is off. |
+| `BOT_READER_KEY` | Optional. The key another site reads Bots' instructions and tools with: `echo "obr_$(openssl rand -base64 32 \| tr '+/' '-_' \| tr -d '=')"`. Needs `BOT_READER_AGENT_IDS` in `vars`; see `.env.example`. |
 
 ## Deploy
 

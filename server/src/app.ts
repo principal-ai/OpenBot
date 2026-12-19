@@ -96,6 +96,7 @@ import {
 } from "./credentials";
 import type { Database } from "./db/client";
 import { withoutStatement } from "./db/query-failure";
+import { createBotReaderRoutes } from "./delivery/bot-reader";
 import {
   createDeliveryRoutes,
   createDeliveryWebhookRoutes,
@@ -490,6 +491,8 @@ export function createApp(
         "requireUser"
       >;
       webhooks: Parameters<typeof createDeliveryWebhookRoutes>[0];
+      /** The one key that reads what Bots are told and may use. See delivery/bot-reader.ts. */
+      botReader?: Parameters<typeof createBotReaderRoutes>[0];
       /** The hosted Bot chat MCP at `/mcp`. `trailsUrl` is the trails server whose tools it passes through. */
       mcp?: {
         trailsUrl?: string;
@@ -1909,6 +1912,12 @@ export function createApp(
       "/api/delivery/webhooks",
       createDeliveryWebhookRoutes(coworker.delivery.webhooks),
     );
+    // Its own address, outside the token guard below: it is not a person's token.
+    if (coworker.delivery.botReader)
+      app.route(
+        "/api/bot-reader",
+        createBotReaderRoutes(coworker.delivery.botReader),
+      );
     app.route(
       "/api/delivery",
       createDeliveryRoutes({ ...coworker.delivery.authenticated, requireUser }),
