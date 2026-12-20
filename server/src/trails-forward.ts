@@ -158,6 +158,22 @@ export function trailsForwardsEvents(
   return environment.TRAILS_FORWARD_EVENTS?.trim().toLowerCase() === "on";
 }
 
+/**
+ * What a run started by a message is called, when the message opens as one of the Bots' jobs does.
+ *
+ * WHY. A routine's run is sent with the routine's title, which is how the site says what the run is
+ * for. A job can also be started at once, by a message that says what the routine says (see
+ * mcp/outline-nudge.ts), and that run has no routine. Its opening words are then its title.
+ *
+ * ONLY THESE WORDS. What a person writes to a Bot is never sent to the site. So the title is one of
+ * the openings below, word for word, and a message that opens any other way has none.
+ */
+const JOB_OPENINGS = ["Outline what is wanted", "A first trail for an area"];
+export function jobLabel(text: string): string | undefined {
+  const opening = text.trimStart();
+  return JOB_OPENINGS.find((job) => opening.startsWith(`${job}.`));
+}
+
 /** One event of a run, as AG-UI streams it. Named by its fields so a test needs no AG-UI type. */
 export type RunEvent = { type: string; timestamp?: number } & Record<
   string,

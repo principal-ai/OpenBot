@@ -393,6 +393,7 @@ import {
 import {
   createTrailsEventForwarder,
   createTrailsForwarder,
+  jobLabel,
   trailsForwardOptions,
   trailsForwardsEvents,
 } from "./trails-forward";
@@ -2830,6 +2831,8 @@ const executeApprovedAction = createApprovedActionExecutor({
   personInitiator: PERSON_INITIATOR,
 });
 const approvalContinuationRunner = createTurnRunner({
+  // A job of the trails Bots that was started by a message is seen on the trails site as a routine's is.
+  ...(trailsEvents ? { onEvent: trailsEvents.hear } : {}),
   prepareRunInput: prepareProductRunInput,
   onKnownStop: productTelemetry.stopKnown,
   admission: serverTurnAdmission,
@@ -2985,6 +2988,7 @@ const deliveryRouter = createDeliveryRouter({
         agentId: input.agentId,
         threadId: input.threadId,
         instruction: input.text,
+        ...(jobLabel(input.text) ? { label: jobLabel(input.text) } : {}),
         userMessage: {
           id: `delivery:${input.runId}`,
           role: "user",

@@ -3,6 +3,7 @@ import type { AuditTapEvent } from "./audit";
 import {
   createTrailsEventForwarder,
   createTrailsForwarder,
+  jobLabel,
   type ForwardedRunEvent,
   type RunEvent,
   trailsForwardOptions,
@@ -461,4 +462,11 @@ test("a run's start says what its routine is called, and nothing else does", asy
     ["RUN_FINISHED", undefined],
     ["RUN_STARTED", undefined],
   ]);
+});
+
+test("a message that opens as a job does is called that job, and any other has no title", () => {
+  expect(jobLabel("Outline what is wanted. Read your instructions and do the set up.")).toBe("Outline what is wanted");
+  expect(jobLabel("  A first trail for an area. Read your instructions.")).toBe("A first trail for an area");
+  expect(jobLabel("Outline what is wanted by my manager")).toBeUndefined();
+  expect(jobLabel("What did you do yesterday?")).toBeUndefined();
 });
