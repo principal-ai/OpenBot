@@ -344,3 +344,50 @@ test("a proxy told which tools to pass through offers only those, and sends the 
   expect(await proxy.owns("search_trails")).toBe(false);
   expect(sent).toEqual(["Bearer the-ingest-token"]);
 });
+
+/** A trails server that takes an outline ask, or says the repository has one. */
+const outlineServer = (answer: string) => async (_url: string, init?: RequestInit) => {
+  const message = JSON.parse(String(init?.body));
+  return Response.json({
+    jsonrpc: "2.0",
+    id: 1,
+    result:
+      message.method === "tools/list"
+        ? { tools: [{ name: "request_outline", inputSchema: { type: "object" } }] }
+        : { content: [{ type: "text", text: answer }] },
+  });
+};
+
+async function askForOutline(answer: string, outlineBot: string | undefined) {
+  const sent: Array<{ url: string; body: Json }> = [];
+  const mcp = createMcpHandler({
+    dispatch: async (request) => {
+      sent.push({ url: request.url, body: request.method === "POST" ? await request.json() : null });
+      return Response.json({ conversation: { id: "channel_1" }, queued: true, id: "message_1", state: "running" });
+    },
+    verify: async () => true,
+    outlineBot,
+    trails: createTrailsProxy({ url: "https://trails.test/mcp", fetch: outlineServer(answer) }),
+  });
+  const reply: Json = await (
+    await mcp(post({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "request_outline", arguments: { repo: "acme/tool" } } }))
+  ).json();
+  return { text: reply.result.content[0].text as string, sent };
+}
+
+test("a new ask for an outline starts the Bot that outlines, and says so", async () => {
+  const { text, sent } = await askForOutline("A Bot has been asked to outline acme/tool, which starts within 15 minutes: https://x", "agent_outliner");
+  expect(text).toBe("A Bot has been asked to outline acme/tool, and it has been told to start now: https://x");
+  const message = sent.find((one) => one.url.endsWith("/messages"));
+  expect(message?.body.agentId).toBe("agent_outliner");
+  expect(message?.body.text).toContain("bun trails.js wanted");
+});
+
+test("an ask the site did not take, or with no Bot named, starts nothing", async () => {
+  const had = await askForOutline("acme/tool has an outline: 14 areas.", "agent_outliner");
+  expect(had.sent).toHaveLength(0);
+  expect(had.text).toBe("acme/tool has an outline: 14 areas.");
+  const unnamed = await askForOutline("A Bot has been asked to outline acme/tool, which starts within 15 minutes: https://x", undefined);
+  expect(unnamed.sent).toHaveLength(0);
+  expect(unnamed.text).toContain("within 15 minutes");
+});
