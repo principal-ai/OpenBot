@@ -317,7 +317,7 @@ test("a proposal says which page the person answers it on", async () => {
     },
   });
   const text = JSON.stringify(answer.result);
-  expect(text).toContain("https://openbot.test/settings/api-tokens");
+  expect(text).toContain("https://openbot.test/settings/proposals");
 });
 
 test("a proxy told which tools to pass through offers only those, and sends the deployment's key", async () => {

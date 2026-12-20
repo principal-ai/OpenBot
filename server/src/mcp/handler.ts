@@ -106,7 +106,7 @@ export function createMcpHandler(deps: McpHandlerDeps) {
           name.startsWith("propose_") && deps.appUrl && result
             ? {
                 ...(result as object),
-                review_url: `${deps.appUrl.replace(/\/+$/, "")}/settings/api-tokens`,
+                review_url: `${deps.appUrl.replace(/\/+$/, "")}/settings/proposals`,
               }
             : result;
         return toolText(JSON.stringify(answer, null, 2));

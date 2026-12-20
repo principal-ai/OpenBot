@@ -3,6 +3,7 @@ import {
   IconBell,
   IconKey,
   IconLayoutGrid,
+  IconInbox,
   IconListCheck,
   IconSettings,
 } from "@tabler/icons-react";
@@ -98,6 +99,13 @@ export const SETTINGS_SIDEBAR_ITEMS: SettingsSidebarItem[] = [
     title: "API tokens",
     icon: IconKey,
     linkOptions: { to: "/settings/api-tokens" },
+  },
+  {
+    /* What a token has asked your Bots to create or change, waiting for your answer. */
+    group: "you",
+    title: "Proposals",
+    icon: IconInbox,
+    linkOptions: { to: "/settings/proposals" },
   },
   {
     /* The computer Bots work on, folders, what Principal AI runs here, and your Recorder browsers. */
