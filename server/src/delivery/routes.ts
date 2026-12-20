@@ -207,6 +207,17 @@ export function createDeliveryRoutes(deps: {
     cursor?: string,
   ): Promise<{ channels: unknown[]; nextCursor: string | null }>;
   history(scope: DeliveryScope): Promise<unknown>;
+  /**
+   * Delete one of the person's conversations, as the app's own delete does: hidden for everyone
+   * in it, the thread kept. `reach` is a token's Bots, and a conversation none of them is in is
+   * not the token's to delete. False when there is no such conversation for them. Absent: nothing
+   * is deleted from here.
+   */
+  deleteConversation?(
+    owner: string,
+    channelId: string,
+    reach?: string[],
+  ): Promise<boolean>;
   /** The OpenTag pairing. Named `slack` for the existing assembly; it serves Slack and Teams. */
   slack?: OpenTagTransport;
   twilio?: TwilioTransport;
@@ -252,6 +263,13 @@ export function createDeliveryRoutes(deps: {
         },
         403,
       );
+    // Nor may it delete: the page it sits behind lets strangers talk, not clear what was said.
+    if (
+      grant.namedBotsOnly &&
+      c.req.method === "DELETE" &&
+      /\/conversations\/[^/]+$/.test(path)
+    )
+      return c.json({ error: "This token can only chat." }, 403);
     if (!grant.review) return next();
     if (
       c.req.method === "POST" &&
@@ -898,6 +916,18 @@ export function createDeliveryRoutes(deps: {
       nextCursor: page.nextCursor,
     });
   });
+  const deleteConversation = deps.deleteConversation;
+  if (deleteConversation)
+    routes.delete("/conversations/:id", async (c) => {
+      const deleted = await deleteConversation(
+        c.var.actor.id,
+        c.req.param("id"),
+        c.var.apiToken?.agentIds,
+      );
+      // One the token's Bots are not in is answered as one that is not there.
+      if (!deleted) throw new DeliveryNotFoundError("No such conversation.");
+      return c.body(null, 204);
+    });
   routes.get("/conversations/:id/history", async (c) => {
     const agentId = z.string().min(1).parse(c.req.query("agentId"));
     if (!reaches(c, agentId)) return c.json({ error: OTHER_BOT }, 403);

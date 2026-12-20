@@ -124,7 +124,12 @@ import {
   groupSourceForRun,
 } from "./channels/group";
 import { createModelChoices } from "./channels/model-choice";
-import { type ChannelStore, createChannelStore } from "./channels/routes";
+import {
+  ChannelNotFoundError,
+  ChannelPackageOwnedError,
+  type ChannelStore,
+  createChannelStore,
+} from "./channels/routes";
 import { createStallGuard } from "./channels/stall-guard";
 import {
   forgetSettledSummaries,
@@ -3725,6 +3730,41 @@ const app = createApp(
         scopeFor: deliveryScopeFor,
         listConversations: async (owner, cursor) =>
           channelStore.list(await actorFor(owner), { cursor, limit: 100 }),
+        deleteConversation: async (owner, channelId, reach) => {
+          const actor = await actorFor(owner);
+          const channel = await channelStore.get(actor, channelId);
+          if (
+            !channel ||
+            (reach && !channel.agentIds.some((id) => reach.includes(id)))
+          )
+            return false;
+          try {
+            // A repeat deletes nothing, and the trail records acts, not attempts.
+            if (await channelStore.softDelete(actor, channelId))
+              await recordAuditEvent(bootAuditStore, {
+                eventType: "channel.deleted",
+                targetType: "channel",
+                targetId: channelId,
+                actorUserId: actor.id,
+                payload: { mechanism: "soft" },
+              }).catch((error: unknown) =>
+                console.error(
+                  JSON.stringify({
+                    type: "channel-delete-audit-error",
+                    errorType: error instanceof Error ? error.name : "unknown",
+                  }),
+                ),
+              );
+          } catch (error) {
+            if (error instanceof ChannelNotFoundError) return false;
+            if (error instanceof ChannelPackageOwnedError)
+              throw new DeliveryRefusedError(
+                "This conversation is built in and can't be deleted.",
+              );
+            throw error;
+          }
+          return true;
+        },
         // Offered where Better Auth signs people in: a token stands in for that sign-in, and an
         // organization's sign-in server is asked about every session, which a token has none of.
         ...(config.auth && !config.singleUser && !organizationAuth

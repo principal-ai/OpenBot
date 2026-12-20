@@ -70,6 +70,7 @@ function fixture(
   } = {},
 ) {
   const sent: { agentId: string; text: string }[] = [];
+  const deleted: string[] = [];
   const modelsSet: {
     owner: string;
     agentId: string;
@@ -161,6 +162,15 @@ function fixture(
       history: async () => ({
         messages: [{ role: "assistant", content: "hi" }],
       }),
+      deleteConversation: async (ownerUserId, channelId, reach) => {
+        const agentIds = { ch: ["bot-a", "bot-b"], "ch-b": ["bot-b"] }[
+          channelId
+        ];
+        if (ownerUserId !== owner || !agentIds) return false;
+        if (reach && !agentIds.some((id) => reach.includes(id))) return false;
+        deleted.push(channelId);
+        return true;
+      },
       apiTokens: {
         store,
         routines: routines as never,
@@ -243,7 +253,7 @@ function fixture(
       },
       ...(init.body ? { body: JSON.stringify(init.body) } : {}),
     });
-  return { call, sent, modelsSet, routes };
+  return { call, sent, deleted, modelsSet, routes };
 }
 
 const mounted = fixture;
@@ -361,6 +371,25 @@ test("a token sends to, reads and lists only its own Bots' conversations", async
     body: { agentId: "bot-a" },
   });
   expect(started.status).toBe(201);
+});
+
+test("a token deletes only a conversation one of its Bots is in, and one kept to its named Bots deletes none", async () => {
+  const { token } = await mint(["bot-a"]);
+  const { call, deleted } = mounted();
+  const remove = (id: string, using = token) =>
+    call(`/conversations/${id}`, { token: using, method: "DELETE" });
+
+  // Another Bot's conversation, and one that is not there, get the same answer.
+  expect((await remove("ch-b")).status).toBe(404);
+  expect((await remove("nowhere")).status).toBe(404);
+  expect(deleted).toEqual([]);
+
+  expect((await remove("ch")).status).toBe(204);
+  expect(deleted).toEqual(["ch"]);
+
+  const named = await mint(["bot-a"], 90, false, true);
+  expect((await remove("ch", named.token)).status).toBe(403);
+  expect(deleted).toEqual(["ch"]);
 });
 
 test("a token lists the Bots it is for, by name, and never one the person can no longer reach", async () => {
