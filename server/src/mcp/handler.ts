@@ -17,7 +17,7 @@ import { botChatTools } from "./tools";
 import { outlineNudge, outlineWasAsked, toldAtOnce } from "./outline-nudge";
 import type { TrailsProxy } from "./trails-proxy";
 
-const SERVER = { name: "principal-ai-team", version: "1.0.0" };
+const SERVER = { name: "principal-ai-team", version: "1.0.0", icons: [{ src: "https://principalai.stream/icon-512.png", mimeType: "image/png", sizes: ["512x512"] }] };
 const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /** A request may last 100 seconds behind Cloudflare, so a send waits less than that. */
 const LIMITS = { defaultWait: 60, maxWait: 85 };
