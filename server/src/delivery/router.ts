@@ -79,6 +79,11 @@ type RouterStore = Pick<
   | "setSmsOptOut"
   | "botIdentity"
 >;
+/**
+ * How often a running turn's words so far are written for the app that sent the message. Each write
+ * reaches an open event stream at once, so this is how smoothly a reply appears to be typed.
+ */
+const NATIVE_PROGRESS_EVERY_MS = 250;
 export function createDeliveryRouter(deps: {
   store: RouterStore;
   queue: Pick<WorkQueue, "claim" | "renew" | "finish" | "release">;
@@ -496,8 +501,9 @@ export function createDeliveryRouter(deps: {
       // Only the app asks where a message has got to; a chat platform is told once, at the end.
       const progress =
         row.source === "native"
-          ? createProgressReporter((latest) =>
-              deps.store.setInboxProgress(row.id, latest),
+          ? createProgressReporter(
+              (latest) => deps.store.setInboxProgress(row.id, latest),
+              NATIVE_PROGRESS_EVERY_MS,
             )
           : null;
       try {

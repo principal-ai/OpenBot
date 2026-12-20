@@ -16,6 +16,7 @@ import {
   proactiveSuggestions,
 } from "../db/schema/proactive";
 import { workItems } from "../db/schema/work";
+import { announceMessageChanged } from "./message-watch";
 import {
   type BindingTransport,
   type DeliveryBinding,
@@ -410,6 +411,7 @@ export function createDeliveryStore(database: Database) {
         .update(deliveryInbox)
         .set({ state, error, progress: null })
         .where(eq(deliveryInbox.id, id));
+      await announceMessageChanged(database, id);
     },
     /** Only while the message is running: a late write must not outlive the turn's outcome. */
     async setInboxProgress(id: string, progress: DeliveryProgress) {
@@ -419,6 +421,7 @@ export function createDeliveryStore(database: Database) {
         .where(
           and(eq(deliveryInbox.id, id), eq(deliveryInbox.state, "running")),
         );
+      await announceMessageChanged(database, id);
     },
     async outbox(id: string) {
       return (

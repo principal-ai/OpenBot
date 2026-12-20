@@ -196,6 +196,7 @@ import {
   applyMachineAccount,
   machineAccountFrom,
 } from "./delivery/machine-account";
+import { createMessageWatch } from "./delivery/message-watch";
 import { createProposalStore } from "./delivery/proposals";
 import { createDeliveryRouter, DELIVERY_WORK_KINDS } from "./delivery/router";
 import { configuredDeliveryProviders } from "./delivery/routes";
@@ -1607,6 +1608,9 @@ const responsibilityBindings = createResponsibilityBindingStore(database, {
   encryptionKey: config.keyEncryptionKey,
 });
 const deliveryStore = createDeliveryStore(database);
+// Its own connection is held for the life of the process; a message changed on any instance is
+// heard here by the event streams apps hold open.
+const deliveryMessageWatch = createMessageWatch(config.databaseUrl);
 
 /*
  * Event triggers. Every kind authenticates with its vendor's own scheme and then goes through the
@@ -3728,6 +3732,7 @@ const app = createApp(
         store: deliveryStore,
         router: deliveryRouter,
         scopeFor: deliveryScopeFor,
+        watchMessage: deliveryMessageWatch.watch,
         listConversations: async (owner, cursor) =>
           channelStore.list(await actorFor(owner), { cursor, limit: 100 }),
         deleteConversation: async (owner, channelId, reach) => {
@@ -4232,6 +4237,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     void Promise.allSettled([
       productTelemetry.flush(),
       channelActivityListener.stop(),
+      deliveryMessageWatch.stop(),
       policyListener.stop(),
       // Started only where handing work between Bots is switched on, so it is often not there.
       workOfferedListener?.stop() ?? Promise.resolve(),

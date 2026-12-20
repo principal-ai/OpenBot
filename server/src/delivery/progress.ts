@@ -1,9 +1,10 @@
 /**
- * What a turn in progress is doing, for an app that polls a message's state while it waits.
+ * What a turn in progress is doing, for an app that follows a message it sent while it waits.
  *
- * An app has no stream: it sends a message and asks where it has got to. Without this, "running" is
- * all it can be told until the reply lands. This is never a source of truth. It is written at most
- * once a second, a write that fails is dropped, and the thread's history is what the turn did.
+ * An app is not on the connection the turn runs on: it sends a message and asks where it has got
+ * to, by polling or over the message's event stream. Without this, "running" is all it can be told
+ * until the reply lands. This is never a source of truth. It is written at most once every
+ * `everyMs`, a write that fails is dropped, and the thread's history is what the turn did.
  */
 import type { DeliveryProgress } from "./types";
 

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { BOT_MODEL_MAX } from "../agents/bot-model";
 import {
@@ -196,6 +197,15 @@ export type BotModels = {
 };
 
 const OTHER_BOT = "This token is not for that Bot.";
+type SentMessage = NonNullable<Awaited<ReturnType<DeliveryStore["inbox"]>>>;
+/** How often a message's event stream reads its row with nothing to tell it of a change. */
+const EVENTS_POLL_MS = 500;
+/** And with something to tell it, where this only covers a notification that was lost. */
+const EVENTS_WATCHED_POLL_MS = 3_000;
+/** Under the 10 s after which the server closes a response that has sent nothing. */
+const EVENTS_BEAT_MS = 5_000;
+/** A stream is closed after this long whatever the turn is doing; the app opens another. */
+const EVENTS_MAX_MS = 10 * 60_000;
 export function createDeliveryRoutes(deps: {
   store: DeliveryStore;
   router: Pick<DeliveryRouter, "receiveNative">;
@@ -207,6 +217,11 @@ export function createDeliveryRoutes(deps: {
     cursor?: string,
   ): Promise<{ channels: unknown[]; nextCursor: string | null }>;
   history(scope: DeliveryScope): Promise<unknown>;
+  /**
+   * Hear that a message may have changed, from whichever instance changed it, until the returned
+   * function is called. Absent: a message's event stream follows it by polling alone.
+   */
+  watchMessage?(id: string, onChange: () => void): () => void;
   /**
    * Delete one of the person's conversations, as the app's own delete does: hidden for everyone
    * in it, the thread kept. `reach` is a token's Bots, and a conversation none of them is in is
@@ -937,25 +952,102 @@ export function createDeliveryRoutes(deps: {
     });
     return c.json({ history: await deps.history(scope) });
   });
+  /** A message this request may ask about: the person's own, in this conversation, to a Bot it reaches. */
+  const sentMessage = async (
+    c: Context<{ Variables: ApiTokenVariables }>,
+    channelId: string,
+    messageId: string,
+  ) => {
+    const row = await deps.store.inbox(messageId);
+    return row &&
+      row.ownerUserId === c.var.actor.id &&
+      row.channelId === channelId &&
+      reaches(c, row.agentId)
+      ? row
+      : null;
+  };
+  const messageState = (row: SentMessage) => ({
+    id: row.id,
+    agentId: row.agentId,
+    state: row.state,
+    error: row.error,
+    // What the Bot is doing, while it is doing it. The reply itself is read from the history.
+    ...(row.state === "running" && row.progress
+      ? { progress: row.progress }
+      : {}),
+  });
   /** Where a message sent below has got to: `sent` once the Bot has replied, `failed` with why. */
   routes.get("/conversations/:id/messages/:messageId", async (c) => {
-    const row = await deps.store.inbox(c.req.param("messageId"));
-    if (
-      !row ||
-      row.ownerUserId !== c.var.actor.id ||
-      row.channelId !== c.req.param("id") ||
-      !reaches(c, row.agentId)
-    )
-      throw new DeliveryNotFoundError("No such message.");
-    return c.json({
-      id: row.id,
-      agentId: row.agentId,
-      state: row.state,
-      error: row.error,
-      // What the Bot is doing, while it is doing it. The reply itself is read from the history.
-      ...(row.state === "running" && row.progress
-        ? { progress: row.progress }
-        : {}),
+    const row = await sentMessage(
+      c,
+      c.req.param("id"),
+      c.req.param("messageId"),
+    );
+    if (!row) throw new DeliveryNotFoundError("No such message.");
+    return c.json(messageState(row));
+  });
+  /**
+   * The same answer as the route above, sent again each time it changes, until the turn is over.
+   *
+   * Server-sent events named `state`, each carrying the whole answer, so one that is missed costs
+   * nothing: the next says everything. The stream ends after the first state that is neither
+   * `queued` nor `running`, and the reply is then read from the history, as it is after polling.
+   * A stream that ends before that (a long turn, a dropped connection) is opened again.
+   */
+  routes.get("/conversations/:id/messages/:messageId/events", async (c) => {
+    const channelId = c.req.param("id");
+    const messageId = c.req.param("messageId");
+    const first = await sentMessage(c, channelId, messageId);
+    if (!first) throw new DeliveryNotFoundError("No such message.");
+    return streamSSE(c, async (stream) => {
+      // A change heard while the row is being read must not be slept through.
+      let heard = false;
+      let wake: (() => void) | undefined;
+      const nudge = () => {
+        heard = true;
+        wake?.();
+      };
+      const unwatch = deps.watchMessage?.(messageId, nudge);
+      stream.onAbort(nudge);
+      const pollMs = unwatch ? EVENTS_WATCHED_POLL_MS : EVENTS_POLL_MS;
+      const closeAt = Date.now() + EVENTS_MAX_MS;
+      let last = "";
+      let wroteAt = 0;
+      try {
+        for (
+          let row: SentMessage | null = first;
+          row && !stream.aborted;
+          row = await sentMessage(c, channelId, messageId)
+        ) {
+          const data = JSON.stringify(messageState(row));
+          if (data !== last) {
+            last = data;
+            wroteAt = Date.now();
+            await stream.writeSSE({ event: "state", data });
+          } else if (Date.now() - wroteAt >= EVENTS_BEAT_MS) {
+            // A comment, which a client ignores: the server closes a response that says nothing.
+            wroteAt = Date.now();
+            await stream.write(": waiting\n\n");
+          }
+          if (
+            (row.state !== "queued" && row.state !== "running") ||
+            Date.now() >= closeAt
+          )
+            break;
+          if (!heard) {
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            await new Promise<void>((resolve) => {
+              wake = resolve;
+              timer = setTimeout(resolve, pollMs);
+            });
+            clearTimeout(timer);
+            wake = undefined;
+          }
+          heard = false;
+        }
+      } finally {
+        unwatch?.();
+      }
     });
   });
   routes.post("/conversations/:id/messages", async (c) => {
