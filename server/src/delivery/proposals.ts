@@ -26,6 +26,7 @@ export type ProposalKind =
   | "bot_edit"
   | "bot_tools"
   | "bot_model"
+  | "bot_delete"
   | "bot_audience";
 export type ProposalStatus = "pending" | "approved" | "declined" | "expired";
 

@@ -73,6 +73,7 @@ export const tokenProposals = pgTable(
         | "bot_edit"
         | "bot_tools"
         | "bot_model"
+        | "bot_delete"
         | "bot_audience"
       >()
       .notNull(),

@@ -138,6 +138,7 @@ test("it initializes, lists its own tools with schemas, and adds the trails tool
       "propose_bot_tools",
       "set_bot_model",
       "propose_bot_model",
+      "propose_bot_delete",
       "propose_bot_audience",
       "proposal_status",
       "search_trails",

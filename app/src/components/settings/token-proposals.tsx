@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AgentFormValues } from "@/lib/agents/form";
 import { profileUpdateInput, ROLE_DESCRIPTION_MAX } from "@/lib/agents/form";
-import { updateAgentMutationOptions } from "@/lib/agents/mutations";
+import {
+  deleteAgentMutationOptions,
+  updateAgentMutationOptions,
+} from "@/lib/agents/mutations";
 import { createdBotIdIn, wasCreated } from "@/lib/agents/proposal";
 import { agentQueryOptions } from "@/lib/agents/queries";
 import { useCreateBot } from "@/lib/agents/use-create-bot";
@@ -95,6 +98,13 @@ export function TokenProposals() {
             />
           ) : proposal.kind === "bot_model" ? (
             <BotModelProposal
+              answer={answers[proposal.id]}
+              key={proposal.id}
+              onAnswered={(text) => answer(proposal.id, text)}
+              proposal={proposal}
+            />
+          ) : proposal.kind === "bot_delete" ? (
+            <BotDeleteProposal
               answer={answers[proposal.id]}
               key={proposal.id}
               onAnswered={(text) => answer(proposal.id, text)}
@@ -676,6 +686,117 @@ function BotModelProposal({
       ) : bot.data && bot.data.runsOnOpenBotModel !== true ? (
         <p className="mt-2 text-muted-foreground text-sm">
           This Bot runs somewhere else and chooses its own model.
+        </p>
+      ) : null}
+    </GalleryFrame>
+  );
+}
+
+/**
+ * An ask to delete a Bot, drawn as a card whose one action deletes it.
+ *
+ * The Bot is named, with what it does, so the person sees what goes before agreeing. Deleting is
+ * the Bot page's own delete, so somebody who could not delete it there cannot here, and the words
+ * about what is lost are the ones that page uses. A Bot that is already gone has nothing left to
+ * delete, and the card says so and can only be put away.
+ */
+function BotDeleteProposal({
+  proposal,
+  answer,
+  onAnswered,
+}: {
+  proposal: Extract<TokenProposal, { kind: "bot_delete" }>;
+  answer: string | undefined;
+  onAnswered(text: string): void;
+}) {
+  const { agentId } = proposal.payload;
+  const bot = useQuery({ ...agentQueryOptions(agentId), retry: false });
+  const personal =
+    useQuery(deploymentCapabilitiesQueryOptions()).data?.edition === "personal";
+  const remove = useMutation(deleteAgentMutationOptions(queryClient));
+  const resolve = useMutation(resolveProposalMutationOptions(queryClient));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const name = bot.data?.name ?? "a Bot";
+  const finish = async (status: "approved" | "declined", message: string) => {
+    await resolve.mutateAsync({
+      id: proposal.id,
+      status,
+      result: { message, agentId },
+    });
+    onAnswered(message);
+  };
+  const deleteIt = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await remove.mutateAsync(agentId);
+      await finish("approved", `Deleted ${name}.`);
+    } catch (cause) {
+      setProblem(
+        cause instanceof Error ? cause.message : "Couldn't delete it.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (answer !== undefined)
+    return (
+      <GalleryFrame
+        action={<Badge tone="neutral">Done</Badge>}
+        title={`Delete ${name}`}
+      >
+        <p className="text-sm">{answer}</p>
+      </GalleryFrame>
+    );
+  return (
+    <GalleryFrame
+      caption="Something asked to delete this Bot."
+      title={`Delete ${name}?`}
+    >
+      {bot.isError ? (
+        <p className="text-muted-foreground text-sm">
+          This Bot could not be loaded. It may already be deleted, so there is
+          nothing to delete from here.
+        </p>
+      ) : (
+        <>
+          {bot.data?.roleDescription ? (
+            <p className="text-sm">{bot.data.roleDescription}</p>
+          ) : null}
+          <p className="mt-2 text-muted-foreground text-sm">
+            {personal
+              ? "You can still read your conversations with it, but it can't reply. You can't undo this."
+              : "It's deleted for everyone. You can't undo this."}
+          </p>
+        </>
+      )}
+      {problem ? (
+        <p className="mt-2 text-destructive text-sm" role="alert">
+          {problem}
+        </p>
+      ) : null}
+      <div className="mt-3 flex gap-2">
+        <Button
+          disabled={busy || !bot.data?.canManage}
+          size="sm"
+          variant="destructive"
+          onClick={deleteIt}
+        >
+          {busy ? "Deleting…" : "Delete Bot"}
+        </Button>
+        <Button
+          disabled={busy}
+          size="sm"
+          variant="ghost"
+          onClick={() => void finish("declined", "You kept this Bot.")}
+        >
+          {bot.isError ? "Dismiss" : "Decline"}
+        </Button>
+      </div>
+      {bot.data && !bot.data.canManage ? (
+        <p className="mt-2 text-muted-foreground text-sm">
+          You can't delete this Bot, so there is nothing to do here.
         </p>
       ) : null}
     </GalleryFrame>

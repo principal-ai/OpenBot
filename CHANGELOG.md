@@ -377,6 +377,11 @@ every deployment:
   scheduled keeps running, and a person can still give any Bot a routine on the Routines page. The
   app itself still can't be turned off, and the personal edition is unchanged: every Bot there has
   every app.
+- **A connector can ask to delete a Bot.** The MCP connector has a new tool, `propose_bot_delete`:
+  it names a Bot the token reaches. Like every propose tool, nothing happens until the person
+  approves it in Settings, API tokens, on a card that names the Bot, says it cannot be undone, and
+  deletes through the Bot page's own delete, so somebody who could not delete the Bot there is
+  offered no delete on the card. Until now a connector could make a Bot and not ask to remove one.
 - **A connector can set a Bot's model at once.** The new `set_bot_model` tool
   (`PUT /api/delivery/bots/<id>/model`) changes the model a Bot runs on with no approval card, for a
   token made with "can propose". It is the one change such a token makes without the person's

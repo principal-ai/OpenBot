@@ -366,6 +366,15 @@ export function botChatTools(
         }),
     }),
     tool({
+      name: "propose_bot_delete",
+      title: "Propose deleting a Bot",
+      description:
+        "Ask the token's person to delete a Bot this token reaches. Nothing is deleted until they approve it in Principal AI, where they see the Bot named and are told it cannot be undone. Deleting removes the Bot for everyone who uses it; conversations with it stay readable. Use it for a Bot that is no longer wanted, never to change one: propose_bot_instructions, propose_bot_tools and propose_bot_model change a Bot and keep it. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+      input: z.object({ bot }),
+      run: (chat, { bot }) =>
+        chat.propose({ kind: "bot_delete", payload: { agentId: bot } }),
+    }),
+    tool({
       name: "propose_bot_audience",
       title: "Propose who a Bot is published to",
       description:

@@ -73,6 +73,13 @@ export type TokenProposal =
       kind: "bot_model";
       payload: { agentId: string; model: string | null };
       createdAt: string;
+    }
+  | {
+      id: string;
+      /** Deleting a Bot that exists. */
+      kind: "bot_delete";
+      payload: { agentId: string };
+      createdAt: string;
     };
 
 const PATH = "/api/delivery/proposals";

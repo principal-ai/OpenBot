@@ -525,6 +525,15 @@ export function createDeliveryRoutes(deps: {
             model: z.string().trim().min(1).max(BOT_MODEL_MAX).nullable(),
           }),
         }),
+        // Deleting a Bot that exists. The card names the Bot and calls the Bot page's own delete,
+        // so who may delete it is decided where a person's click is, and nothing is deleted by
+        // the ask itself.
+        z.strictObject({
+          kind: z.literal("bot_delete"),
+          payload: z.strictObject({
+            agentId: z.string().min(1).max(200),
+          }),
+        }),
         // Who a Bot that exists is published to: the whole team, or named people and groups. The
         // card shows every name and calls the Bot page's own publish, so the rules about who may
         // publish, and about a shared account the Bot uses, are the ones a person's click meets.
@@ -570,6 +579,7 @@ export function createDeliveryRoutes(deps: {
           input.kind === "bot_edit" ||
           input.kind === "bot_tools" ||
           input.kind === "bot_model" ||
+          input.kind === "bot_delete" ||
           input.kind === "bot_audience"
         ) {
           if (!reaches(c, input.payload.agentId))

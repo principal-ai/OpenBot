@@ -972,6 +972,33 @@ test("only a proposing token reads a Bot in full, and only a Bot it is for", asy
   expect((await call("/bots/bot-a")).status).toBe(404);
 });
 
+test("a token asks to delete only a Bot it reaches, and the ask waits for the person", async () => {
+  const proposer = await mint(["bot-a"], 90, true);
+  const { call } = fixture({ signedIn: owner });
+  const ask = (payload: Record<string, unknown>) =>
+    call("/proposals", {
+      token: proposer.token,
+      body: { kind: "bot_delete", payload },
+    });
+  const made = await ask({ agentId: "bot-a" });
+  expect(made.status).toBe(201);
+  expect(
+    (
+      (await made.json()) as {
+        proposal: { kind: string; payload: unknown; status: string };
+      }
+    ).proposal,
+  ).toMatchObject({
+    kind: "bot_delete",
+    payload: { agentId: "bot-a" },
+    status: "pending",
+  });
+  // Another of the person's Bots, and anything beside the Bot's id.
+  expect((await ask({ agentId: "bot-b" })).status).toBe(403);
+  expect((await ask({ agentId: "bot-a", force: true })).status).toBe(400);
+  expect((await ask({})).status).toBe(400);
+});
+
 test("a token proposes a model only for a Bot it reaches, and only one that is offered", async () => {
   const proposer = await mint(["bot-a"], 90, true);
   const { call } = fixture({ signedIn: owner });
