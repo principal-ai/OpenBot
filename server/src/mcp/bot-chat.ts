@@ -179,6 +179,7 @@ export function createBotChat(options: {
       title?: string;
       timezone?: string;
       conversation?: string;
+      maxMinutes?: number;
     }) {
       const conversation =
         input.conversation ??
@@ -195,6 +196,7 @@ export function createBotChat(options: {
           instruction: input.instruction,
           ...(input.title ? { title: input.title } : {}),
           ...(input.timezone ? { timezone: input.timezone } : {}),
+          ...(input.maxMinutes ? { maxMinutes: input.maxMinutes } : {}),
         },
       );
       return { conversation, routine };
@@ -212,6 +214,18 @@ export function createBotChat(options: {
       return call(
         `${at(conversation)}/routines${at(routine)}/enabled`,
         { enabled },
+        "PUT",
+      );
+    },
+    /** How many minutes one firing of a routine may take; null puts the default back. */
+    async setRoutineTimeLimit(
+      conversation: string,
+      routine: string,
+      maxMinutes: number | null,
+    ) {
+      return call(
+        `${at(conversation)}/routines${at(routine)}/time-limit`,
+        { maxMinutes },
         "PUT",
       );
     },

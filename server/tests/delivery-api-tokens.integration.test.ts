@@ -93,6 +93,7 @@ function fixture(
         schedule: String(input.cron),
         timezone: input.timezone ?? "UTC",
         enabled: true,
+        maxMinutes: input.maxMinutes ?? null,
         nextRunAt: new Date("2026-12-01T00:15:00Z"),
         lastRun: null,
         ownerUserId: input.ownerUserId,
@@ -106,6 +107,16 @@ function fixture(
       const row = rows.find((candidate) => candidate.id === id);
       if (!row) throw new RoutineNotFoundError();
       row.enabled = enabled;
+    },
+    update: async (
+      _owner: string,
+      id: string,
+      patch: Record<string, unknown>,
+    ) => {
+      const row = rows.find((candidate) => candidate.id === id);
+      if (!row) throw new RoutineNotFoundError();
+      Object.assign(row, patch);
+      return row;
     },
     remove: async (_owner: string, id: string) => {
       const at = rows.findIndex((candidate) => candidate.id === id);
@@ -842,6 +853,65 @@ test("a token sets, lists, stops and deletes routines for its own Bots only", as
       })
     ).status,
   ).toBe(204);
+});
+
+test("a token gives a routine longer to run, when it is made and afterwards", async () => {
+  const { token } = await mint(["bot-a"]);
+  const { call } = mounted();
+  const body = { agentId: "bot-a", cron: "*/15 * * * *", instruction: "x" };
+  const limitOf = async (id: string) =>
+    (
+      (await (await call("/conversations/ch/routines", { token })).json()) as {
+        routines: { id: string; maxMinutes: number | null }[];
+      }
+    ).routines.find((row) => row.id === id)?.maxMinutes;
+
+  // Made with none, it has the default, which is said as null.
+  const plain = (
+    (await (
+      await call("/conversations/ch/routines", { token, body })
+    ).json()) as { routine: { id: string; maxMinutes: number | null } }
+  ).routine;
+  expect(plain.maxMinutes).toBeNull();
+  const long = (
+    (await (
+      await call("/conversations/ch/routines", {
+        token,
+        body: { ...body, maxMinutes: 10 },
+      })
+    ).json()) as { routine: { id: string; maxMinutes: number | null } }
+  ).routine;
+  expect(long.maxMinutes).toBe(10);
+
+  const limit = (id: string, maxMinutes: unknown, conversation = "ch") =>
+    call(`/conversations/${conversation}/routines/${id}/time-limit`, {
+      token,
+      method: "PUT",
+      body: { maxMinutes },
+    });
+  const raised = await limit(plain.id, 12);
+  expect(raised.status).toBe(200);
+  expect(await raised.json()).toEqual({ maxMinutes: 12 });
+  expect(await limitOf(plain.id)).toBe(12);
+  // Null puts the default back.
+  expect((await limit(long.id, null)).status).toBe(200);
+  expect(await limitOf(long.id)).toBeNull();
+
+  // Past the ceiling, below one, not whole, and at making: all refused, and nothing changes.
+  for (const bad of [31, 0, 2.5, "10"])
+    expect((await limit(plain.id, bad)).status).toBe(400);
+  expect(
+    (
+      await call("/conversations/ch/routines", {
+        token,
+        body: { ...body, maxMinutes: 31 },
+      })
+    ).status,
+  ).toBe(400);
+  expect(await limitOf(plain.id)).toBe(12);
+  // A routine is reached only through its own conversation.
+  expect((await limit(plain.id, 10, "other")).status).toBe(404);
+  expect((await limit("nope", 10)).status).toBe(404);
 });
 
 test("routines cannot be reached with a token on any other path", async () => {

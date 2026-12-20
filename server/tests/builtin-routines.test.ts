@@ -65,6 +65,7 @@ const SUMMARY: RoutineSummary = {
   channelName: "General Assistant",
   channelTitle: "Standup",
   channelDeleted: false,
+  maxMinutes: null,
   lastRun: {
     status: "succeeded",
     finishedAt: new Date("2026-01-02T08:00:03.000Z"),

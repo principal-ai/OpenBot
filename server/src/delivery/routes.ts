@@ -9,6 +9,7 @@ import {
   ROLE_DESCRIPTION_MAX,
 } from "../agents/profile-types";
 import type { AppVariables } from "../auth/guards";
+import { ROUTINE_MAX_MINUTES } from "../routines/limits";
 import {
   RoutineNotFoundError,
   RoutineRefusedError,
@@ -747,9 +748,12 @@ export function createDeliveryRoutes(deps: {
         timezone: routine.timezone,
         instruction: routine.instruction,
         enabled: routine.enabled,
+        // Null is the default of 5.
+        maxMinutes: routine.maxMinutes,
         nextRunAt: routine.nextRunAt,
         lastRun: routine.lastRun,
       });
+      const minutes = z.number().int().min(1).max(ROUTINE_MAX_MINUTES);
       routes.get("/conversations/:id/routines", async (c) =>
         c.json({
           routines: (await mine(c, c.req.param("id"))).map(routineView),
@@ -763,6 +767,7 @@ export function createDeliveryRoutes(deps: {
             instruction: z.string().min(1),
             title: z.string().optional(),
             timezone: z.string().max(100).optional(),
+            maxMinutes: minutes.optional(),
           })
           .parse(await c.req.json());
         if (!reaches(c, input.agentId))
@@ -776,6 +781,7 @@ export function createDeliveryRoutes(deps: {
             cron: input.cron,
             title: input.title,
             timezone: input.timezone,
+            maxMinutes: input.maxMinutes,
           }),
         );
         const found = (await mine(c, c.req.param("id"))).find(
@@ -797,6 +803,26 @@ export function createDeliveryRoutes(deps: {
             throw new DeliveryNotFoundError("No such routine.");
           await asRefusal(routineStore.setEnabled(c.var.actor.id, id, enabled));
           return c.json({ enabled });
+        },
+      );
+      /*
+       * How long one firing may take. It is the one limit a token may change: work that is long on
+       * purpose is cut off at the default, and nothing else about a routine made from outside can
+       * be put right without it. Null puts the default back.
+       */
+      routes.put(
+        "/conversations/:id/routines/:routineId/time-limit",
+        async (c) => {
+          const { maxMinutes } = z
+            .strictObject({ maxMinutes: minutes.nullable() })
+            .parse(await c.req.json());
+          const id = c.req.param("routineId");
+          if (!(await mine(c, c.req.param("id"))).some((row) => row.id === id))
+            throw new DeliveryNotFoundError("No such routine.");
+          await asRefusal(
+            routineStore.update(c.var.actor.id, id, { maxMinutes }),
+          );
+          return c.json({ maxMinutes });
         },
       );
       routes.delete("/conversations/:id/routines/:routineId", async (c) => {

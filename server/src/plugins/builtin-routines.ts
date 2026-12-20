@@ -16,6 +16,7 @@ import {
   ResponsibilityNotFoundError,
   ResponsibilityRefusedError,
 } from "../responsibilities/types";
+import { ROUTINE_MAX_MINUTES } from "../routines/limits";
 import {
   MAX_RUN_ERROR,
   type Routine,
@@ -398,7 +399,7 @@ const toolCallLimit = (value: unknown): number | undefined =>
     : undefined;
 
 /** The most minutes a routine may be given. The default is the turn engine's own five. */
-const MAX_MINUTES_LIMIT = 30;
+const MAX_MINUTES_LIMIT = ROUTINE_MAX_MINUTES;
 
 const minutesLimit = (value: unknown): number | undefined =>
   Number.isInteger(value) &&

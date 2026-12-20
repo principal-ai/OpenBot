@@ -187,6 +187,31 @@ test("a routine with no conversation starts one for the Bot, then is listed, pau
     body: { enabled: false },
   });
   expect(await chat.deleteRoutine("new", "r1")).toEqual({ deleted: "r1" });
+
+  // The time limit goes with the routine when it is made, and to its own route afterwards.
+  await chat.createRoutine({
+    bot: "bot-a",
+    cron: "*/15 * * * *",
+    instruction: "Do it.",
+    conversation: "new",
+    maxMinutes: 10,
+  });
+  expect(calls.at(-1)).toEqual({
+    method: "POST",
+    path: "/new/routines",
+    body: {
+      agentId: "bot-a",
+      cron: "*/15 * * * *",
+      instruction: "Do it.",
+      maxMinutes: 10,
+    },
+  });
+  await chat.setRoutineTimeLimit("new", "r1", null);
+  expect(calls.at(-1)).toEqual({
+    method: "PUT",
+    path: "/new/routines/r1/time-limit",
+    body: { maxMinutes: null },
+  });
 });
 
 test("a proposal goes to the proposals route, says it is waiting, and is read back by id", async () => {

@@ -12,6 +12,7 @@ import {
   BOT_INSTRUCTIONS_MAX,
   ROLE_DESCRIPTION_MAX,
 } from "../agents/profile-types";
+import { ROUTINE_MAX_MINUTES } from "../routines/limits";
 import type { createBotChat } from "./bot-chat";
 
 export type BotChat = ReturnType<typeof createBotChat>;
@@ -31,6 +32,7 @@ const conversation = z
   .string()
   .describe("A conversation id, from list_conversations or send_message.");
 const bot = z.string().describe("The Bot's id.");
+const maxMinutes = z.number().int().min(1).max(ROUTINE_MAX_MINUTES);
 const needsKey = z
   .boolean()
   .optional()
@@ -139,8 +141,14 @@ export function botChatTools(
         title: z.string().optional(),
         timezone: z.string().optional().describe("IANA zone; UTC if omitted."),
         conversation: conversation.optional(),
+        max_minutes: maxMinutes
+          .optional()
+          .describe(
+            "How many minutes one run may take before it is stopped. Omit it for the default of 5. Raise it for work that is long on purpose.",
+          ),
       }),
-      run: (chat, args) => chat.createRoutine(args),
+      run: (chat, { max_minutes, ...args }) =>
+        chat.createRoutine({ ...args, maxMinutes: max_minutes }),
     }),
     tool({
       name: "list_routines",
@@ -162,6 +170,21 @@ export function botChatTools(
       }),
       run: (chat, { conversation, routine, enabled }) =>
         chat.setRoutineEnabled(conversation, routine, enabled),
+    }),
+    tool({
+      name: "set_routine_time_limit",
+      title: "Set how long a routine may run",
+      description:
+        "Set how many minutes one run of a routine may take before it is stopped. The default is 5; a run that is cut off reports that it was stopped after that long. list_routines gives each routine's limit as maxMinutes.",
+      input: z.object({
+        conversation,
+        routine: z.string().describe("A routine id from list_routines."),
+        max_minutes: maxMinutes
+          .nullable()
+          .describe("Minutes, 1 to 30. Null puts the default of 5 back."),
+      }),
+      run: (chat, { conversation, routine, max_minutes }) =>
+        chat.setRoutineTimeLimit(conversation, routine, max_minutes),
     }),
     tool({
       name: "delete_routine",
