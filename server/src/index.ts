@@ -9,7 +9,7 @@ import { computerGuidance } from "@principal-ai/shared/bot-prompt";
 import { isPersonBrowserId } from "@principal-ai/shared/openbot-browser";
 import { workOwner } from "@principal-ai/shared/work-owner";
 import { createTurnRunner } from "@principal-ai/toolkit/run-turn";
-import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { createActivityStore } from "./activity/activity";
 import {
@@ -184,6 +184,9 @@ import {
   channels,
   intelligenceChannelMappings,
   mcpServers,
+  routineRuns,
+  routineSweeps,
+  routines,
   modelCalls,
   recorderConnections,
   userRoles,
@@ -4120,6 +4123,41 @@ const app = createApp(
                       .from(mcpServers)
                       .where(inArray(mcpServers.id, ids)),
                 );
+              },
+              // Every owner's, as the deployment: the route adds up only the Bots the key reads.
+              routineRuns: async (since: Date) => {
+                const [listed, runs, swept] = await Promise.all([
+                  database
+                    .select({
+                      id: routines.id,
+                      title: routines.title,
+                      agentId: routines.agentId,
+                      enabled: routines.enabled,
+                      maxMinutes: routines.maxMinutes,
+                    })
+                    .from(routines),
+                  database
+                    .select({
+                      routineId: routineRuns.routineId,
+                      startedAt: routineRuns.startedAt,
+                      finishedAt: routineRuns.finishedAt,
+                      status: routineRuns.status,
+                      error: routineRuns.error,
+                      usage: routineRuns.usage,
+                    })
+                    .from(routineRuns)
+                    .where(gte(routineRuns.startedAt, since)),
+                  database
+                    .select({ sweptAt: routineSweeps.sweptAt })
+                    .from(routineSweeps)
+                    .orderBy(desc(routineSweeps.sweptAt))
+                    .limit(1),
+                ]);
+                return {
+                  routines: listed,
+                  runs,
+                  sweptAt: swept[0]?.sweptAt ?? null,
+                };
               },
             },
           }

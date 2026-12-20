@@ -1,5 +1,13 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
+import {
+  REPORT_DEFAULT_HOURS,
+  REPORT_MAX_HOURS,
+  type ReportRoutine,
+  type ReportRun,
+  reportSince,
+  routineReport,
+} from "./routine-report";
 import type { BotDetail, BotModels } from "./routes";
 
 /**
@@ -11,10 +19,14 @@ import type { BotDetail, BotModels } from "./routes";
  * one that may propose, which is far more than a page that only shows text should hold.
  *
  * WHAT IT IS. A key the deployment names, with the Bots it may read. It belongs to nobody, so it
- * has no conversations, no Bots of its own and nothing to act as. It is read on the two routes
- * below and nowhere else: it is not an API token (`obt_`), the token guard refuses it, and it
+ * has no conversations, no Bots of its own and nothing to act as. It is read on the routes below
+ * and nowhere else: it is not an API token (`obt_`), the token guard refuses it, and it
  * cannot chat, propose, change a Bot or learn of a Bot it was not given. The list is those same
  * Bots by name with the model each runs on, for a page that shows them side by side.
+ *
+ * ROUTINES. The same key reads how those Bots' routines ran, added up (routine-report.ts): counts,
+ * durations and tokens by Bot and hour and by routine. Figures and a routine's title, never a run's
+ * error, an instruction, an owner or a conversation.
  *
  * WHICH BOTS. The ones the deployment lists by id, or every Bot when it lists `*`. Whoever sets
  * the deployment's settings already reads every Bot's instructions, so naming a Bot here is theirs
@@ -91,7 +103,7 @@ export type ListedBot = {
 };
 
 /**
- * `GET /bots` and `GET /bots/:id`, and nothing else. Every refusal for a wrong or missing key is
+ * `GET /bots`, `GET /bots/:id` and `GET /routine-runs`, and nothing else. Every refusal for a wrong or missing key is
  * the same 401, so a caller without the key learns nothing about which Bots exist.
  */
 export function createBotReaderRoutes(deps: {
@@ -102,6 +114,18 @@ export function createBotReaderRoutes(deps: {
   list(): Promise<ListedBot[]>;
   /** The deployment's default model and the names of the ones offered, which a null model means. */
   models(): Promise<BotModels>;
+  /**
+   * Every routine there is, whoever owns it, with the runs that started at or after `since` and the
+   * scheduler's last pass. Only the routines of Bots the reader reads are added up. Absent where
+   * the deployment runs no routines: the route then answers 404.
+   */
+  routineRuns?(since: Date): Promise<{
+    routines: ReportRoutine[];
+    runs: ReportRun[];
+    sweptAt?: Date | null;
+  }>;
+  /** The time, for a test to hold still. */
+  now?(): Date;
 }) {
   const routes = new Hono();
   const refused = (authorization: string | undefined) => {
@@ -130,6 +154,41 @@ export function createBotReaderRoutes(deps: {
     // Read only: what the model may be set to is for a token that can ask to set it.
     const { models: _models, ...bot } = found;
     return c.json({ bot }, 200, { "cache-control": "no-store" });
+  });
+  // `?hours=`: how far back, a day when not said and a week at most.
+  routes.get("/routine-runs", async (c) => {
+    if (refused(c.req.header("authorization")))
+      return c.json({ error: "This key is not accepted." }, 401);
+    if (!deps.routineRuns)
+      return c.json({ error: "This deployment runs no routines." }, 404);
+    const asked = c.req.query("hours");
+    const hours = asked === undefined ? REPORT_DEFAULT_HOURS : Number(asked);
+    if (!Number.isInteger(hours) || hours < 1 || hours > REPORT_MAX_HOURS)
+      return c.json(
+        { error: `hours is a whole number from 1 to ${REPORT_MAX_HOURS}.` },
+        400,
+      );
+    const now = deps.now?.() ?? new Date();
+    const since = reportSince(now, hours);
+    const [read, bots] = await Promise.all([
+      deps.routineRuns(since),
+      deps.list(),
+    ]);
+    const routines = read.routines.filter((routine) =>
+      botReaderReads(deps.reader, routine.agentId),
+    );
+    return c.json(
+      routineReport({
+        routines,
+        runs: read.runs,
+        bots,
+        since,
+        now,
+        sweptAt: read.sweptAt,
+      }),
+      200,
+      { "cache-control": "no-store" },
+    );
   });
   return routes;
 }
