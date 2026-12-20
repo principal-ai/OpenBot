@@ -380,7 +380,7 @@ test("a new ask for an outline starts the Bot that outlines, and says so", async
   expect(text).toBe("A Bot has been asked to outline acme/tool, and it has been told to start now: https://x");
   const message = sent.find((one) => one.url.endsWith("/messages"));
   expect(message?.body.agentId).toBe("agent_outliner");
-  expect(message?.body.text).toContain("bun trails.js wanted");
+  expect(message?.body.text).toContain("bun trails.js wanted acme/tool");
 });
 
 test("an ask the site did not take, or with no Bot named, starts nothing", async () => {

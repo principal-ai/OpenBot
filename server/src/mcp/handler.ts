@@ -14,7 +14,7 @@
 import { z } from "zod";
 import { createBotChat } from "./bot-chat";
 import { botChatTools } from "./tools";
-import { OUTLINE_NUDGE, outlineWasAsked, toldAtOnce } from "./outline-nudge";
+import { outlineNudge, outlineWasAsked, toldAtOnce } from "./outline-nudge";
 import type { TrailsProxy } from "./trails-proxy";
 
 const SERVER = { name: "principal-ai-team", version: "1.0.0" };
@@ -127,7 +127,7 @@ export function createMcpHandler(deps: McpHandlerDeps) {
             url: INTERNAL,
             token,
             fetch: async (url, init) => deps.dispatch(new Request(url, init)),
-          }).sendMessage({ bot: deps.outlineBot, text: OUTLINE_NUDGE, waitSeconds: 0 });
+          }).sendMessage({ bot: deps.outlineBot, text: outlineNudge((args as { repo?: unknown } | null)?.repo), waitSeconds: 0 });
           return toldAtOnce(result);
         } catch {
           return result;

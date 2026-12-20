@@ -17,9 +17,17 @@ type ToolResult = { content?: Array<{ type?: string; text?: string }>; isError?:
 const ASKED = /has been asked to outline/;
 const WITHIN = /, which starts within 15 minutes/;
 
-/** What the Bot is told: the same as its routine is, so the run is the same run. */
-export const OUTLINE_NUDGE =
-  "Outline what is wanted. Read your instructions and do the set up, then do Job 1 once: run `bun trails.js wanted`. If it names a repository, outline that one as Job 1 says, and do nothing else in this run. If it says no outline is wanted, say so and stop.";
+const REPO = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
+
+/**
+ * What the Bot is told: what its routine is, with the repository that was asked for. Many asks may
+ * be waiting, oldest first, and the site gives the named one ahead of them. A name that is not a
+ * plain org/name is left out, since it would be read as part of the instruction.
+ */
+export function outlineNudge(repo: unknown): string {
+  const named = typeof repo === "string" && REPO.test(repo) ? ` ${repo}` : "";
+  return `Outline what is wanted. Read your instructions and do the set up, then do Job 1 once: run \`bun trails.js wanted${named}\`. If it names a repository, outline that one as Job 1 says, and do nothing else in this run. If it says no outline is wanted, say so and stop.`;
+}
 
 /** Whether the site's answer says a new ask was taken, which is the only time the Bot is started. */
 export function outlineWasAsked(result: unknown): boolean {
