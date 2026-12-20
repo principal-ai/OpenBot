@@ -54,6 +54,7 @@ function boundary(id: string, refusal?: "unauthenticated" | "forbidden") {
     hasAuth: false,
     hasCallbackToken: false,
     isolated: false,
+    browser: true,
   };
   const record = (operation: string, receivedId: string, value?: unknown) => {
     expect(receivedId).toBe(id);

@@ -9,6 +9,7 @@ import {
   IconShieldCheck,
   IconTag,
   IconTextCaption,
+  IconWorld,
 } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
@@ -51,6 +52,7 @@ import {
   profileUpdateInput,
   ROLE_DESCRIPTION_MAX,
 } from "@/lib/agents/form";
+import { BROWSER_OFF, BROWSER_ON } from "@/lib/agents/browser";
 import {
   ISOLATED_MAKING_PUBLIC,
   ISOLATED_PUBLIC_SHARES_LOGINS,
@@ -201,6 +203,11 @@ export function SetupSections({ agent }: { agent: AgentProfile }) {
               <IsolatedRow
                 agent={agent}
                 onSave={(isolated) => save({ isolated })}
+              />
+              <Separator />
+              <BrowserRow
+                agent={agent}
+                onSave={(browser) => save({ browser })}
               />
             </>
           )}
@@ -495,6 +502,65 @@ function IsolatedRow({
         ) : (
           <span className="text-muted-foreground text-sm">
             {agent.isolated ? "On" : "Off"}
+          </span>
+        )}
+      </ItemActions>
+    </Item>
+  );
+}
+
+/**
+ * Whether the Bot is given the browser on its computer.
+ *
+ * On for every Bot unless somebody turns it off. A Bot that only reads code and runs commands has
+ * no use for one, and without it the Bot is never offered a page to open, read or act on.
+ */
+function BrowserRow({
+  agent,
+  onSave,
+}: {
+  agent: AgentProfile;
+  onSave: (browser: boolean) => Promise<unknown>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const editable = agent.canManage && !agent.systemOwned;
+  return (
+    <Item size="sm">
+      <ItemMedia variant="icon">
+        <IconWorld />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle id={`browser-${agent.id}`}>Browser</ItemTitle>
+        <ItemDescription className="line-clamp-none">
+          {error ?? (agent.browser ? BROWSER_ON : BROWSER_OFF)}
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        {editable ? (
+          <Switch
+            aria-labelledby={`browser-${agent.id}`}
+            checked={agent.browser}
+            disabled={saving}
+            onCheckedChange={async (next) => {
+              setError(null);
+              setSaving(true);
+              try {
+                await onSave(next);
+              } catch (failure) {
+                setError(
+                  failure instanceof Error
+                    ? failure.message
+                    : "Couldn't save. Try again.",
+                );
+              } finally {
+                setSaving(false);
+              }
+            }}
+          />
+        ) : (
+          <span className="text-muted-foreground text-sm">
+            {agent.browser ? "On" : "Off"}
           </span>
         )}
       </ItemActions>

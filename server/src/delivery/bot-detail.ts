@@ -38,6 +38,8 @@ export async function botDetailOf(
     runsOnOpenBotModel?: boolean;
     /** Whether its owner asked for a computer of its own. */
     isolated?: boolean;
+    /** Whether it is given the browser on its computer. Absent is yes. */
+    browser?: boolean;
   },
   refs: string[],
   serversById: (
@@ -70,6 +72,7 @@ export async function botDetailOf(
       }))
       .sort((a, b) => a.title.localeCompare(b.title)),
     isolated: profile.isolated === true,
+    browser: profile.browser !== false,
     // Only for a Bot that runs on this deployment's model: any other chooses its own.
     ...(profile.runsOnOpenBotModel
       ? { model: profile.model ?? null, ...(models ? { models } : {}) }

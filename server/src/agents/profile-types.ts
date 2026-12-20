@@ -50,6 +50,11 @@ export type AgentProfile = {
    */
   isolated: boolean;
   /**
+   * Whether it is given the browser on its computer. Off, it keeps its files and shell and is not
+   * offered a page to open, read or act on. See `agent_profiles.browser`.
+   */
+  browser: boolean;
+  /**
    * Set on the one Bot its owner is always talking to, and left off every other. See
    * `agent_profiles.principal`.
    */
@@ -106,6 +111,11 @@ export type CreateAgentInput = Pick<
    * "Isolated Bots" switch for whoever sends it; false is always allowed.
    */
   isolated?: boolean;
+  /**
+   * Whether this Bot is given the browser on its computer. Absent on an update leaves it as it is,
+   * and absent on a create means yes, as every Bot had one before this could be said.
+   */
+  browser?: boolean;
   /**
    * The Bot's instructions, kept apart from what it does. Absent leaves them as they are. Empty
    * removes them, and the Bot runs on its role description alone; the personal starter is the

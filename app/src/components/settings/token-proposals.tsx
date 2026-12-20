@@ -7,6 +7,7 @@ import { PageSection } from "@/components/layout/page-shell";
 import { SharedAppNotice } from "@/components/plugins/shared-app-notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { BROWSER_OFF, BROWSER_ON } from "@/lib/agents/browser";
 import type { AgentFormValues } from "@/lib/agents/form";
 import { profileUpdateInput, ROLE_DESCRIPTION_MAX } from "@/lib/agents/form";
 import {
@@ -114,6 +115,13 @@ export function TokenProposals() {
             />
           ) : proposal.kind === "bot_isolated" ? (
             <BotIsolatedProposal
+              answer={answers[proposal.id]}
+              key={proposal.id}
+              onAnswered={(text) => answer(proposal.id, text)}
+              proposal={proposal}
+            />
+          ) : proposal.kind === "bot_browser" ? (
+            <BotBrowserProposal
               answer={answers[proposal.id]}
               key={proposal.id}
               onAnswered={(text) => answer(proposal.id, text)}
@@ -859,6 +867,141 @@ function BotIsolatedProposal({
           variant="ghost"
           onClick={() =>
             void finish("declined", "You didn't change where this Bot runs.")
+          }
+        >
+          Decline
+        </Button>
+      </div>
+    </GalleryFrame>
+  );
+}
+
+/**
+ * A token asked to take the browser away from a Bot, or to give it back.
+ *
+ * What the Bot has now is shown beside what was asked, in the words its Setup row uses. Saving is
+ * the Bot's own save, sent only the switch, so somebody who could not change the Bot there cannot
+ * here, and nothing else about the Bot moves.
+ */
+function BotBrowserProposal({
+  proposal,
+  answer,
+  onAnswered,
+}: {
+  proposal: Extract<TokenProposal, { kind: "bot_browser" }>;
+  answer: string | undefined;
+  onAnswered(text: string): void;
+}) {
+  const { agentId, browser } = proposal.payload;
+  const bot = useQuery({ ...agentQueryOptions(agentId), retry: false });
+  const update = useMutation(updateAgentMutationOptions(queryClient));
+  const resolve = useMutation(resolveProposalMutationOptions(queryClient));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const name = bot.data?.name ?? "a Bot";
+  const same = bot.data ? bot.data.browser === browser : false;
+  const finish = async (status: "approved" | "declined", message: string) => {
+    await resolve.mutateAsync({
+      id: proposal.id,
+      status,
+      result: { message, agentId },
+    });
+    onAnswered(message);
+  };
+  const save = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const current = await queryClient.fetchQuery({
+        ...agentQueryOptions(agentId),
+        staleTime: 0,
+      });
+      await update.mutateAsync({
+        agentId,
+        input: profileUpdateInput(current, { browser }),
+      });
+      await finish(
+        "approved",
+        browser
+          ? `Saved. ${current.name} has its browser.`
+          : `Saved. ${current.name} has no browser.`,
+      );
+    } catch (cause) {
+      setProblem(cause instanceof Error ? cause.message : "Couldn't save it.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (answer !== undefined)
+    return (
+      <GalleryFrame
+        action={<Badge tone="neutral">Done</Badge>}
+        title={`Browser for ${name}`}
+      >
+        <p className="text-sm">{answer}</p>
+        <Link
+          className="mt-2 inline-block text-sm underline"
+          params={{ agentId }}
+          to="/bots/$agentId"
+        >
+          Open the Bot
+        </Link>
+      </GalleryFrame>
+    );
+  // A Bot that comes with Principal AI belongs to nobody, so nobody changes it.
+  const mayChange = !!bot.data && bot.data.canManage && !bot.data.systemOwned;
+  const why = !bot.data
+    ? null
+    : !mayChange
+      ? "You can't change this Bot, so there is nothing to save."
+      : same
+        ? browser
+          ? "It already has its browser."
+          : "It already has no browser."
+        : null;
+  return (
+    <GalleryFrame
+      caption={
+        browser
+          ? "Something asked to give this Bot its browser back."
+          : "Something asked to take this Bot's browser away."
+      }
+      title={`Turn ${browser ? "on" : "off"} Browser for ${name}?`}
+    >
+      {bot.isError ? (
+        <p className="text-destructive text-sm" role="alert">
+          This Bot could not be loaded, so its browser cannot be changed from
+          here.
+        </p>
+      ) : (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt className="text-muted-foreground">Now</dt>
+          <dd>
+            {bot.data ? (bot.data.browser ? BROWSER_ON : BROWSER_OFF) : "…"}
+          </dd>
+          <dt className="text-muted-foreground">Asked for</dt>
+          <dd>{browser ? BROWSER_ON : BROWSER_OFF}</dd>
+        </dl>
+      )}
+      <p className="mt-2 text-muted-foreground text-sm">
+        A run that has already started keeps the tools it started with.
+      </p>
+      {why ? <p className="mt-2 text-muted-foreground text-sm">{why}</p> : null}
+      {problem ? (
+        <p className="mt-2 text-destructive text-sm" role="alert">
+          {problem}
+        </p>
+      ) : null}
+      <div className="mt-3 flex gap-2">
+        <Button disabled={busy || !mayChange || same} size="sm" onClick={save}>
+          {busy ? "Saving…" : `Turn ${browser ? "on" : "off"} Browser`}
+        </Button>
+        <Button
+          disabled={busy}
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            void finish("declined", "You didn't change this Bot's browser.")
           }
         >
           Decline

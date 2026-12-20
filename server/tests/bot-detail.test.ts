@@ -43,7 +43,16 @@ test("a Bot's grants are grouped by server, with each server's address and tool 
       },
     ],
     isolated: false,
+    browser: true,
   });
+});
+
+test("a Bot says whether it is given its browser, and one that never said has it", async () => {
+  const read = (profile: Parameters<typeof botDetailOf>[0]) =>
+    botDetailOf(profile, [], async () => []);
+  expect((await read({ ...BOT, browser: false })).browser).toBe(false);
+  expect((await read({ ...BOT, browser: true })).browser).toBe(true);
+  expect((await read(BOT)).browser).toBe(true);
 });
 
 test("a Bot says whether it was given a computer of its own", async () => {

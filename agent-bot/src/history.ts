@@ -8,6 +8,7 @@
 import type { RunAgentInput } from "@ag-ui/core";
 import type OpenAI from "openai";
 import { computerGuidance, NO_ANSWER_CAME } from "../../shared/bot-prompt";
+import { holdsBrowser } from "../../shared/computer-control";
 import { researchRoleOfToolName } from "../../shared/research";
 import { userContent } from "../../shared/user-content";
 
@@ -29,6 +30,7 @@ export function toProviderMessages(
         search: (input.tools ?? []).some(
           (tool) => researchRoleOfToolName(tool.name) === "search",
         ),
+        browser: holdsBrowser((input.tools ?? []).map((tool) => tool.name)),
       }),
     },
     // AG-UI application context is separate from history. The A2UI catalog and tool instructions

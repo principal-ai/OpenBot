@@ -1,3 +1,4 @@
+import { BROWSER_OFF, BROWSER_ON } from "@/lib/agents/browser";
 import {
   afterAll,
   afterEach,
@@ -106,6 +107,7 @@ function serve(
   ownerUserId = actor.id,
   options: {
     isolated?: boolean;
+    browser?: boolean;
     isolationAvailable?: boolean;
     visibility?: AgentProfile["visibility"];
     instructions?: string;
@@ -129,6 +131,7 @@ function serve(
     hasAuth: false,
     hasCallbackToken: false,
     isolated: options.isolated ?? false,
+    browser: options.browser ?? true,
     ...(options.instructions === undefined
       ? {}
       : { instructions: options.instructions }),
@@ -404,6 +407,31 @@ test("the Isolated row gives a Bot a computer of its own through the real route"
   );
 });
 
+test("the Browser row takes a Bot's browser away through the real route, and says what it is left with", async () => {
+  serve(MANAGED);
+  const view = draw();
+  const toggle = await view.findByRole("switch", { name: "Browser" });
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  expect(view.getByText(BROWSER_ON)).toBeTruthy();
+
+  const user = userEvent.setup({ document: view.baseElement.ownerDocument });
+  await user.click(toggle);
+
+  await waitFor(() => expect(updates).toHaveLength(1));
+  expect(updates[0]).toMatchObject({ browser: false });
+  // Only the switch moved: the Bot stays on the computer it was on.
+  expect(updates[0]).not.toHaveProperty("isolated");
+
+  cleanup();
+  const reloaded = draw();
+  expect(await reloaded.findByText(BROWSER_OFF)).toBeTruthy();
+  expect(
+    (await reloaded.findByRole("switch", { name: "Browser" })).getAttribute(
+      "aria-checked",
+    ),
+  ).toBe("false");
+});
+
 test("an isolated Bot's Visibility row says, before it is made public and while it is, that everyone who uses it shares its computer", async () => {
   serve(MANAGED, actor.id, { isolated: true });
   const view = draw();
@@ -479,6 +507,7 @@ test("an isolated Bot whose owner lost the switch says the admin turned it off, 
     hasAuth: false,
     hasCallbackToken: false,
     isolated: true,
+    browser: true,
     canManage: true,
     mine: true,
     assignedToMe: false,

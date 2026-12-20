@@ -83,6 +83,13 @@ export type TokenProposal =
     }
   | {
       id: string;
+      /** Whether a Bot that exists is given the browser on its computer. */
+      kind: "bot_browser";
+      payload: { agentId: string; browser: boolean };
+      createdAt: string;
+    }
+  | {
+      id: string;
       /** Deleting a Bot that exists. */
       kind: "bot_delete";
       payload: { agentId: string };

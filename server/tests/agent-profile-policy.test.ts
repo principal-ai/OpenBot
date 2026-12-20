@@ -27,6 +27,7 @@ function profile(overrides: Partial<AgentProfile> = {}): AgentProfile {
     hasAuth: false,
     hasCallbackToken: false,
     isolated: false,
+    browser: true,
     ...overrides,
   };
 }

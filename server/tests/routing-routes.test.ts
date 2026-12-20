@@ -73,6 +73,7 @@ function profile(input: {
     hidden: false,
     pinned: false,
     isolated: false,
+    browser: true,
     id: input.id,
     name: input.name,
     ownerUserId: ACTOR.id,

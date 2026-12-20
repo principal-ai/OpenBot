@@ -16,7 +16,7 @@ import {
   ComputerStillStartingError,
   HumanHasControlError,
 } from "./gateway";
-import type { ControlState } from "./schema";
+import { type ControlState, isBrowserTool } from "./schema";
 
 /** What the headless sign-in tool needs from the passwords module. See passwords/service.ts. */
 export type HeadlessSignInRequester = {
@@ -51,6 +51,12 @@ export function createHeadlessComputerTools(options: {
   auditStore?: AuditStore;
   /** The private sign-in request. Absent leaves the Bot with help and secret requests only. */
   signIn?: HeadlessSignInRequester;
+  /**
+   * False for a Bot set up without a browser (`gateway.hasBrowser`): it is given its files and its
+   * shell and none of the browser's tools. A tool a Bot holds is a tool it reaches for, so they are
+   * left out rather than refused one call at a time.
+   */
+  browser?: boolean;
 }): HeadlessTool[] {
   const { gateway, seat, actor, auditStore, signIn } = options;
   const botId = seat.botId;
@@ -339,5 +345,7 @@ export function createHeadlessComputerTools(options: {
         },
       ),
     );
-  return tools;
+  return options.browser === false
+    ? tools.filter((held) => !isBrowserTool(held.definition.name))
+    : tools;
 }

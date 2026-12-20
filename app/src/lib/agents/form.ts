@@ -53,6 +53,8 @@ export const agentFormSchema = z.object({
    * other form leaves it out, and the server reads absent as "leave it as it is".
    */
   isolated: z.boolean().optional(),
+  /** Whether the Bot is given the browser on its computer. Absent leaves it as it is. */
+  browser: z.boolean().optional(),
   /**
    * What the Bot is told beyond what it does. Absent leaves them as they are, and empty removes
    * them: the server refuses that for the starter Bot, which works from them.
@@ -95,6 +97,7 @@ export function agentInputFrom(values: AgentFormValues) {
       ? { auth: { header: "Authorization", value: values.authValue.trim() } }
       : {}),
     ...(values.isolated === undefined ? {} : { isolated: values.isolated }),
+    ...(values.browser === undefined ? {} : { browser: values.browser }),
     ...(values.instructions === undefined
       ? {}
       : { instructions: values.instructions }),

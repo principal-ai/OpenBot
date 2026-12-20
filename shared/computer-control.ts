@@ -106,3 +106,36 @@ export function withFinishedAt(answer: unknown): unknown {
     return answer;
   return { ...answer, finishedAt: new Date().toISOString() };
 }
+
+/**
+ * The tools that work the computer behind the screen: its folder and its shell.
+ *
+ * Every other `computer_` tool is the browser's: opening a page, reading it, acting on it, and
+ * asking a person to sign in to it or take it over. A Bot set up without a browser
+ * (`agent_profiles.browser`) keeps these and is offered none of the others.
+ */
+export const COMPUTER_WORKSPACE_TOOLS: readonly string[] = [
+  "computer_read_file",
+  "computer_download_file",
+  "computer_write_file",
+  "computer_list_files",
+  "computer_run_command",
+];
+
+/** Whether a tool is the browser's, and so not for a Bot set up without one. */
+export function isBrowserTool(name: string): boolean {
+  return (
+    name.startsWith("computer_") && !COMPUTER_WORKSPACE_TOOLS.includes(name)
+  );
+}
+
+/**
+ * Whether a run holding these tools has a browser to be told about.
+ *
+ * No: it holds the computer and none of what it holds is the browser's, which is a Bot set up
+ * without one. A run holding no computer tool at all is not that, and is worded as it always was.
+ */
+export function holdsBrowser(toolNames: readonly string[]): boolean {
+  const computer = toolNames.filter((name) => name.startsWith("computer_"));
+  return computer.length === 0 || computer.some(isBrowserTool);
+}

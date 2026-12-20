@@ -96,6 +96,11 @@ export const ListBotsResponse = zod.object({
           .describe(
             "Whether its owner asked for it to have a computer of its own. isolationActive says whether it has one now.",
           ),
+        browser: zod
+          .boolean()
+          .describe(
+            "Whether it is given the browser on its computer. False leaves it its files and shell, and no page to open, read or act on.",
+          ),
         instructions: zod
           .string()
           .optional()
@@ -254,6 +259,12 @@ export const CreateBotBody = zod
       .describe(
         "Whether it gets a computer of its own. Absent leaves it as it is. True needs the owner's Isolated Bots switch.",
       ),
+    browser: zod
+      .boolean()
+      .optional()
+      .describe(
+        "Whether it is given the browser on its computer. Absent on a change leaves it as it is, and absent on create means it is.",
+      ),
     instructions: zod
       .string()
       .max(createBotBodyOneInstructionsMax)
@@ -325,6 +336,11 @@ export const CreateBotResponse = zod.object({
         .boolean()
         .describe(
           "Whether its owner asked for it to have a computer of its own. isolationActive says whether it has one now.",
+        ),
+      browser: zod
+        .boolean()
+        .describe(
+          "Whether it is given the browser on its computer. False leaves it its files and shell, and no page to open, read or act on.",
         ),
       instructions: zod
         .string()
@@ -455,6 +471,11 @@ export const GetBotResponse = zod.object({
         .describe(
           "Whether its owner asked for it to have a computer of its own. isolationActive says whether it has one now.",
         ),
+      browser: zod
+        .boolean()
+        .describe(
+          "Whether it is given the browser on its computer. False leaves it its files and shell, and no page to open, read or act on.",
+        ),
       instructions: zod
         .string()
         .optional()
@@ -519,7 +540,7 @@ export const GetBotResponse = zod.object({
 });
 
 /**
- * Replace a Bot's name, title, role description and visibility, which are all required, and change any optional field that is present. An absent endpoint, key or isolated leaves that setting as it is, so an edit to a name never drops a key or moves a Bot between computers. Only whoever may manage the Bot may change it, and a Bot that comes with Principal AI cannot be changed. Making a Bot public reports what that means for the shared app accounts it uses.
+ * Replace a Bot's name, title, role description and visibility, which are all required, and change any optional field that is present. An absent endpoint, key, isolated or browser leaves that setting as it is, so an edit to a name never drops a key or moves a Bot between computers. Only whoever may manage the Bot may change it, and a Bot that comes with Principal AI cannot be changed. Making a Bot public reports what that means for the shared app accounts it uses.
  * @summary Change a Bot
  */
 
@@ -612,6 +633,12 @@ export const UpdateBotBody = zod
       .describe(
         "Whether it gets a computer of its own. Absent leaves it as it is. True needs the owner's Isolated Bots switch.",
       ),
+    browser: zod
+      .boolean()
+      .optional()
+      .describe(
+        "Whether it is given the browser on its computer. Absent on a change leaves it as it is, and absent on create means it is.",
+      ),
     instructions: zod
       .string()
       .max(updateBotBodyOneInstructionsMax)
@@ -673,6 +700,11 @@ export const UpdateBotResponse = zod.object({
         .boolean()
         .describe(
           "Whether its owner asked for it to have a computer of its own. isolationActive says whether it has one now.",
+        ),
+      browser: zod
+        .boolean()
+        .describe(
+          "Whether it is given the browser on its computer. False leaves it its files and shell, and no page to open, read or act on.",
         ),
       instructions: zod
         .string()

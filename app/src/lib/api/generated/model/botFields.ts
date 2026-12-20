@@ -28,6 +28,8 @@ export interface BotFields {
   auth?: BotKey;
   /** Whether it gets a computer of its own. Absent leaves it as it is. True needs the owner's Isolated Bots switch. */
   isolated?: boolean;
+  /** Whether it is given the browser on its computer. Absent on a change leaves it as it is, and absent on create means it is. */
+  browser?: boolean;
   /**
    * What the Bot is told beyond what it does, up to 20000 characters once trimmed. Absent leaves them as they are. Empty removes them, except from the starter Bot, which is refused.
    * @maxLength 20000

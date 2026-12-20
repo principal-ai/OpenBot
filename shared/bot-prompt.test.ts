@@ -10,6 +10,7 @@ import {
   promptSection,
   runModeGuidance,
 } from "./bot-prompt";
+import { holdsBrowser } from "./computer-control";
 import { RESEARCH_APP_NAMES } from "./research";
 
 const WITH_SEARCH = computerGuidance({ search: true });
@@ -253,4 +254,39 @@ describe("how a Bot asks, and how an unattended run ends", () => {
         ),
       ).toEqual([]);
   });
+});
+
+test("a Bot set up without a browser is told what it has, and nothing about a page to act on", () => {
+  const without = computerGuidance({ search: false, browser: false });
+  expect(without).toContain("no web browser");
+  expect(without).toContain("computer_run_command");
+  expect(without).toContain("computer_write_file");
+  expect(without).toContain("refused by this deployment's policy");
+  for (const gone of [
+    "computer_navigate",
+    "computer_snapshot",
+    "computer_click",
+    "computer_request_help",
+    "a real web browser",
+  ])
+    expect(without).not.toContain(gone);
+
+  // Every other Bot reads what it always read.
+  const withOne = computerGuidance({ search: false });
+  expect(computerGuidance({ search: false, browser: true })).toBe(withOne);
+  expect(withOne).toContain("computer_navigate");
+  expect(withOne).toContain("computer_request_help");
+});
+
+test("a run has a browser to be told about unless it holds the computer and none of the browser's tools", () => {
+  expect(holdsBrowser([])).toBe(true);
+  expect(holdsBrowser(["search_trails"])).toBe(true);
+  expect(holdsBrowser(["computer_run_command", "computer_click"])).toBe(true);
+  expect(
+    holdsBrowser([
+      "computer_run_command",
+      "computer_read_file",
+      "report_refusal",
+    ]),
+  ).toBe(false);
 });

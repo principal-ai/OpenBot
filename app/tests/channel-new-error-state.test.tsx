@@ -88,6 +88,7 @@ function agent(
     hasAuth: false,
     hasCallbackToken: false,
     isolated: false,
+    browser: true,
     isolationActive: false,
     isolationOffReason: null,
     hidden: false,

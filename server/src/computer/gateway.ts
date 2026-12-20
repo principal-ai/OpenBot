@@ -119,11 +119,16 @@ import type {
   WriteFileInput,
   WriteFileResult,
 } from "./schema";
+import { isBrowserTool } from "./schema";
 import {
   createInMemorySnapshotStore,
   type SnapshotStore,
   type StoredSnapshot,
 } from "./snapshot-store";
+
+/** What a Bot set up without a browser is told when it reaches for one. */
+export const NO_BROWSER =
+  "This Bot was set up without a browser, so it can't open, read or act on a web page. Use its files and shell instead.";
 
 export class ActionRefusedError extends Error {
   /** The rule that refused it, so the surface can show which one and an operator can find it. */
@@ -193,6 +198,13 @@ export type ComputerGatewayOptions = {
    * is a computer of its own named by a hash, so without this the admin screen cannot say whose it is.
    */
   browserOwners?: (computerIds: string[]) => Promise<Map<string, string>>;
+  /**
+   * Whether this Bot is given the browser on its computer (`agent_profiles.browser`).
+   *
+   * Absent, every Bot is: the answer for a gateway with no database to read a Bot from, and what
+   * every Bot had before one could be set up without.
+   */
+  hasBrowser?: (botId: string) => Promise<boolean>;
 };
 
 /** One computer, or one seat on the shared computer, as the admin screen lists it. */
@@ -218,6 +230,11 @@ export interface ComputerGateway {
   readonly seats: ComputerSeatResolver;
   /** The seat a Bot takes when it acts for this person. Every call below is made for one. */
   seatFor(botId: string, personId: string): Promise<ComputerSeat>;
+  /**
+   * Whether this Bot is given the browser on its computer. A run asks once, as it is handed its
+   * tools, and every browser action is checked against the same answer again as it is made.
+   */
+  hasBrowser(botId: string): Promise<boolean>;
   /** What names this seat to the computer, for the live screen's socket. */
   addressOf(seat: ComputerSeat): { botId: string; personId?: string };
   /**
@@ -688,6 +705,11 @@ export function createComputerGateway(
    * show that sequence. It is written after the person is asked, where they are: until they answer,
    * the action has not been attempted.
    */
+  /** Asked of whoever holds the Bots; a gateway told nothing gives every Bot its browser. */
+  async function hasBrowser(botId: string): Promise<boolean> {
+    return options.hasBrowser ? options.hasBrowser(botId) : true;
+  }
+
   async function govern<T>(
     toolName: string,
     seat: ComputerSeat,
@@ -707,6 +729,13 @@ export function createComputerGateway(
     run: (address?: string) => Promise<T>,
   ): Promise<T> {
     const { ref, filePath, snapshotId } = subject;
+    /*
+     * A Bot set up without a browser is not offered these tools, so this is for a call that arrives
+     * anyway: a run that began before the switch was turned off, or a surface that offered one by
+     * mistake. Refused before anything is located or resolved, since there is no page to decide on.
+     */
+    if (isBrowserTool(toolName) && !(await hasBrowser(seat.botId)))
+      throw new ActionRefusedError(NO_BROWSER, null);
     // Loaded from the store, not this process's memory: the snapshot these refs belong to was very
     // likely taken by another replica, and resolving against a local map would find nothing there.
     const stored = await snapshots.load(seatText(seat));
@@ -1024,6 +1053,7 @@ export function createComputerGateway(
     seats,
     seatFor: (botId: string, personId: string) =>
       seats.seatFor(botId, personId),
+    hasBrowser,
     addressOf,
     tokenFor,
     locate,

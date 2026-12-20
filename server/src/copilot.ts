@@ -28,6 +28,7 @@ import {
   todayGuidance,
   workingGuidance,
 } from "@principal-ai/shared/bot-prompt";
+import { holdsBrowser } from "@principal-ai/shared/computer-control";
 import {
   defaultModelFor,
   requiresResponsesApi,
@@ -754,7 +755,7 @@ export function builtInAgentConfiguration(
    * nobody knows yet (a Bot built before its first request), and the computer guidance goes in
    * whenever the deployment has a computer, as it always did.
    */
-  run: { mode?: RunMode; usesComputer?: boolean } = {},
+  run: { mode?: RunMode; usesComputer?: boolean; browser?: boolean } = {},
 ): BuiltInAgentConfiguration {
   const unattended = isUnattended(run.mode);
   if (!apiKey && !planModel) {
@@ -863,6 +864,8 @@ export function builtInAgentConfiguration(
             computerGuidance({
               search: holdsWebSearch(tools),
               personal: currentEdition() === "personal",
+              // A Bot set up without a browser is not told it has one.
+              ...(run.browser === false ? { browser: false } : {}),
             }),
           )
         : []),
@@ -1777,7 +1780,12 @@ async function buildAgent(
          * the computer tools only to a Bot the person may drive, and a background turn only to one
          * whose owner's computer it may use. Unknown before the first request.
          */
-        ...(input ? { usesComputer: input.tools.some(isComputerTool) } : {}),
+        ...(input
+          ? {
+              usesComputer: input.tools.some(isComputerTool),
+              browser: holdsBrowser(input.tools.map((tool) => tool.name)),
+            }
+          : {}),
       },
     );
     // What really waits: nothing, when the model could not be wrapped and is sent every tool.

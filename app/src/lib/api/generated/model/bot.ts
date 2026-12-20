@@ -36,6 +36,8 @@ export interface Bot {
   hasCallbackToken: boolean;
   /** Whether its owner asked for it to have a computer of its own. isolationActive says whether it has one now. */
   isolated: boolean;
+  /** Whether it is given the browser on its computer. False leaves it its files and shell, and no page to open, read or act on. */
+  browser: boolean;
   /** What the Bot is told beyond what it does, kept apart from its role description. Empty when it has none. Present only when the caller may manage the Bot. */
   instructions?: string;
   /** What runs it, by the name a person reads ("LangChain", "Principal AI"). Absent when Principal AI doesn't know. */

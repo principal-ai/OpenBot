@@ -240,6 +240,7 @@ const joinedProjection = {
   pinnedAt: agentPreferences.pinnedAt,
   deletedAt: agentProfiles.deletedAt,
   isolated: agentProfiles.isolated,
+  browser: agentProfiles.browser,
   principal: agentProfiles.principal,
   /* The hash, only so a surface can say whether one exists. It never leaves this module. */
   callbackTokenHash: agentProfiles.callbackTokenHash,
@@ -301,6 +302,7 @@ function mapProfile(
     assignedToMe: Boolean(row.assignedToMe),
     deletedAt: row.deletedAt,
     isolated: row.isolated,
+    browser: row.browser,
     ...(row.principal === true ? { principal: true as const } : {}),
     endpoint: endpointOf(row.configuration),
     // Whether a key is set, never which. The form needs to show "a key is set" so a person does not
@@ -791,6 +793,7 @@ export function createAgentProfileStore(
           avatarSeed: id,
           visibility: input.visibility,
           isolated: input.isolated === true,
+          browser: input.browser !== false,
         });
 
         const profile = await findAccessibleProfile(transaction, actor, id);
@@ -955,6 +958,9 @@ export function createAgentProfileStore(
               ...(input.isolated === undefined
                 ? {}
                 : { isolated: input.isolated }),
+              ...(input.browser === undefined
+                ? {}
+                : { browser: input.browser }),
               updatedAt,
             })
             .where(eq(agentProfiles.agentId, id));
@@ -1016,6 +1022,7 @@ export function createAgentProfileStore(
           avatarSeed: source.avatarSeed,
           visibility: "private",
           isolated: source.isolated && mayKeepIsolated,
+          browser: source.browser,
         });
 
         const duplicate = await findAccessibleProfile(

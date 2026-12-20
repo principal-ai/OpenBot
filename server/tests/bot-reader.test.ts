@@ -22,6 +22,7 @@ const BOT = {
     { title: "Trails", url: "https://trails.test/mcp", tools: ["get_trail"] },
   ],
   isolated: false,
+  browser: true,
   model: null,
   models: { default: "m", available: [{ id: "m", label: "M" }] },
 };

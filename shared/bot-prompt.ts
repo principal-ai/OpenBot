@@ -79,6 +79,17 @@ const WITHOUT_SEARCH_PERSONAL_LINES = [
   ...WITHOUT_SEARCH_LINES.slice(-2),
 ];
 
+/** What a refusal by policy is, for any Bot with a computer. */
+const REFUSAL_LINES = [
+  "Some actions are refused by this deployment's policy. A policy refusal is a rule the person's",
+  "organisation set, not a fault, so trying that action again or another way would only get around",
+  "the rule. Say plainly what was blocked and why, leave that action undone, and carry on with the",
+  "rest of the task.",
+  "In the same reply as your first computer action in a turn, say in one sentence what you are doing",
+  "and where, because the first action can take a moment to start.",
+  "Say what you found or did in plain language, briefly.",
+];
+
 /**
  * The order of operations that makes the computer tools usable.
  *
@@ -95,7 +106,10 @@ const ACTING_LINES = [
   "and work from the new refs.",
   "After you submit a form, call computer_read to find out what the page now says, and tell the",
   "person what happened rather than only that you clicked something.",
-  "",
+];
+
+/** The folder, which a Bot has with or without a browser. */
+const WORKSPACE_LINES = [
   "You also have a workspace: your own folder of files that survives between conversations.",
   "Use computer_write_file to save notes, lists or data you will want later, and computer_read_file",
   "to read them back. Paths are relative to your workspace, such as notes.md, and you cannot reach",
@@ -105,7 +119,10 @@ const ACTING_LINES = [
   "there, and reporting an empty workspace on the strength of one missed guess is wrong.",
   "'There is no file at X' means that file does not exist. It is not a policy restriction, so do not",
   "describe it as one. List the workspace and work from what is really in it.",
-  "",
+];
+
+/** Handing the browser to a person, and what a refusal is. */
+const HELP_AND_REFUSAL_LINES = [
   "Some pages need a person: a sign-in, a password, a code sent to their phone, a CAPTCHA.",
   "When you hit one, call computer_request_help and say exactly what you need done. The person takes",
   "control of your browser, does that part, and hands it back, and you continue in the same session.",
@@ -124,13 +141,22 @@ const ACTING_LINES = [
   "While a person has control your actions are refused with 'A person has control'. That is not an",
   "error: wait, say you are waiting, and continue when it is handed back.",
   "",
-  "Some actions are refused by this deployment's policy. A policy refusal is a rule the person's",
-  "organisation set, not a fault, so trying that action again or another way would only get around",
-  "the rule. Say plainly what was blocked and why, leave that action undone, and carry on with the",
-  "rest of the task.",
-  "In the same reply as your first computer action in a turn, say in one sentence what you are doing",
-  "and where, because the first action can take a moment to start.",
-  "Say what you found or did in plain language, briefly.",
+  ...REFUSAL_LINES,
+];
+
+/**
+ * For a Bot set up without a browser (`agent_profiles.browser`).
+ *
+ * Told it had "a real web browser", a Bot holding only its files and shell reached for
+ * computer_navigate, found no such tool, and spent the turn on it. So it is told what it has, and
+ * how to read a page when its work needs one.
+ */
+const NO_BROWSER_LINES = [
+  "You are a Bot with your own computer: a folder of files and a shell, and no web browser.",
+  "You cannot open a page in a browser, click on one or sign in to one, so do not say you will.",
+  "When your work needs the text of a page or a file at an address, fetch it with a command such",
+  "as curl in computer_run_command and read what comes back.",
+  "Asked to do something that needs a browser, say plainly that you were set up without one.",
 ];
 
 /**
@@ -163,6 +189,11 @@ export type ComputerHolding = {
   search: boolean;
   /** The personal edition, which has no administrator to send anybody to. */
   personal?: boolean;
+  /**
+   * False for a run that holds the computer and no browser tool: a Bot set up without a browser.
+   * See `holdsBrowser`. Absent is a Bot with one, as every Bot was.
+   */
+  browser?: boolean;
 };
 
 /**
@@ -174,6 +205,16 @@ export type ComputerHolding = {
  * each run offers them.
  */
 export function computerGuidance(holding: ComputerHolding): string {
+  if (holding.browser === false)
+    return asParagraphs([
+      ...NO_BROWSER_LINES,
+      "",
+      ...WORKSPACE_LINES.map((line) =>
+        line.replace("You also have a workspace:", "Your workspace is"),
+      ),
+      "",
+      ...REFUSAL_LINES,
+    ]);
   return asParagraphs([
     ...OPENING_A_PAGE_LINES,
     "",
@@ -184,6 +225,10 @@ export function computerGuidance(holding: ComputerHolding): string {
         : WITHOUT_SEARCH_LINES),
     "",
     ...ACTING_LINES,
+    "",
+    ...WORKSPACE_LINES,
+    "",
+    ...HELP_AND_REFUSAL_LINES,
   ]);
 }
 

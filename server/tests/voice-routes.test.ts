@@ -26,6 +26,7 @@ const profile: AgentProfile = {
   hasAuth: false,
   hasCallbackToken: false,
   isolated: false,
+  browser: true,
 };
 function createVoiceRoutes(...args: Parameters<typeof voiceRoutes>) {
   return voiceRoutes(

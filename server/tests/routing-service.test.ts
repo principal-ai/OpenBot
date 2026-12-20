@@ -36,6 +36,7 @@ function profile(
     hasAuth: false,
     hasCallbackToken: false,
     isolated: false,
+    browser: true,
   };
 }
 

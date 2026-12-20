@@ -1,0 +1,1 @@
+ALTER TABLE "agent_profiles" ADD COLUMN "browser" boolean DEFAULT true NOT NULL;

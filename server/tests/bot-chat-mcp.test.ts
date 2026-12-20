@@ -291,6 +291,27 @@ test("propose_bot_model asks for the model by id, and for the deployment's own a
   ]);
 });
 
+test("propose_bot_browser asks to take a Bot's browser away, or to give it back, and takes no other word for it", async () => {
+  const tool = botChatTools().find((t) => t.name === "propose_bot_browser");
+  const asked: unknown[] = [];
+  const chat = {
+    propose: async (input: unknown) => {
+      asked.push(input);
+      return { id: "p1" };
+    },
+  };
+  for (const browser of [false, true])
+    await tool?.run(chat as never, { bot: "bot-a", browser } as never);
+  expect(asked).toEqual([
+    { kind: "bot_browser", payload: { agentId: "bot-a", browser: false } },
+    { kind: "bot_browser", payload: { agentId: "bot-a", browser: true } },
+  ]);
+  expect(tool?.input.safeParse({ bot: "bot-a", browser: "off" }).success).toBe(
+    false,
+  );
+  expect(tool?.input.safeParse({ bot: "bot-a" }).success).toBe(false);
+});
+
 test("propose_bot_isolated asks for a computer of its own, or to take it away, and takes no other word for it", async () => {
   const tool = botChatTools().find((t) => t.name === "propose_bot_isolated");
   const asked: unknown[] = [];

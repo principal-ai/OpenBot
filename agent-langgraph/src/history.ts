@@ -14,6 +14,7 @@ import {
   ToolMessage,
 } from "@langchain/core/messages";
 import { computerGuidance, NO_ANSWER_CAME } from "../../shared/bot-prompt";
+import { holdsBrowser } from "../../shared/computer-control";
 import { researchRoleOfToolName } from "../../shared/research";
 import { userContent } from "../../shared/user-content";
 
@@ -46,6 +47,7 @@ export function toLangChainMessages(
         search: (input.tools ?? []).some(
           (tool) => researchRoleOfToolName(tool.name) === "search",
         ),
+        browser: holdsBrowser((input.tools ?? []).map((tool) => tool.name)),
       }),
     ),
     // AG-UI carries application context separately from conversation history. CopilotKit puts

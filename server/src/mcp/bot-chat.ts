@@ -303,6 +303,10 @@ export function createBotChat(options: {
             payload: { agentId: string; isolated: boolean };
           }
         | {
+            kind: "bot_browser";
+            payload: { agentId: string; browser: boolean };
+          }
+        | {
             kind: "bot_delete";
             payload: { agentId: string };
           },

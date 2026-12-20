@@ -35,7 +35,9 @@ export function computerToolsOffered({
   capabilities,
 }: {
   /** Undefined when it could not be read, or the run names no Bot: then nothing is offered. */
-  profile: { visibility: string; canManage: boolean } | undefined;
+  profile:
+    | { visibility: string; canManage: boolean; browser?: boolean }
+    | undefined;
   capabilities: Partial<Record<CapabilityKey, boolean>> | undefined;
 }): ComputerToolsOffered {
   const mine = computerDrivable(profile);
@@ -43,7 +45,9 @@ export function computerToolsOffered({
   // boundary refuses on every call anyway.
   const allows = (capability: CapabilityKey) =>
     capabilities?.[capability] !== false;
-  const browser = mine && allows("cloudBrowser");
+  // A Bot set up without a browser keeps its files and shell. Only a stated false takes it away:
+  // every Bot had one before this could be said, and the server refuses the call either way.
+  const browser = mine && allows("cloudBrowser") && profile?.browser !== false;
   return {
     browser,
     navigate: browser && allows("cloudNetwork"),

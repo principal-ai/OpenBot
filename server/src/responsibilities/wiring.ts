@@ -128,6 +128,7 @@ export function createServerResponsibilityEngine(deps: {
                     actor: { id: actor.id, userId: actor.id, initiator },
                     auditStore: bootAuditStore,
                     ...(signInService ? { signIn: signInService } : {}),
+                    browser: await computerGateway.hasBrowser(context.agentId),
                   })
                 : [];
             return [

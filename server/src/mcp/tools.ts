@@ -202,7 +202,7 @@ export function botChatTools(
       name: "read_bot",
       title: "Read a Bot",
       description:
-        "What a Bot this token reaches is told and may use: its name, what it does, its instructions, each MCP server it uses with that server's address and the tools it may call, the model it runs on with the ones it may be given, and under isolated whether it was given a computer of its own. Read it before propose_bot_instructions, which replaces the instructions whole, before propose_bot_tools, which needs the server's address exactly as given here, and before propose_bot_model, which needs a model id from here. Needs a token made with 'can propose'.",
+        "What a Bot this token reaches is told and may use: its name, what it does, its instructions, each MCP server it uses with that server's address and the tools it may call, the model it runs on with the ones it may be given, under isolated whether it was given a computer of its own, and under browser whether it is given the browser on its computer. Read it before propose_bot_instructions, which replaces the instructions whole, before propose_bot_tools, which needs the server's address exactly as given here, and before propose_bot_model, which needs a model id from here. Needs a token made with 'can propose'.",
       input: z.object({ bot }),
       readOnly: true,
       run: (chat, { bot }) => chat.readBot(bot),
@@ -408,10 +408,27 @@ export function botChatTools(
         }),
     }),
     tool({
+      name: "propose_bot_browser",
+      title: "Propose taking or giving a Bot its browser",
+      description:
+        "Ask the token's person to take the browser away from a Bot this token reaches (browser false), or to give it back (browser true). Every Bot's computer has a browser, a folder and a shell. Without the browser the Bot is no longer offered a web page to open, read or act on, and a call to open or act on one is refused; its files and its shell stay, so it can still fetch a page's text with a command. Use it for a Bot that only reads code and runs commands. Read the Bot first: read_bot gives browser as it is now. Nothing changes until they approve it in Principal AI. A run already under way keeps the tools it started with. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+      input: z.object({
+        bot,
+        browser: z
+          .boolean()
+          .describe("false to take the browser away; true to give it back."),
+      }),
+      run: (chat, { bot, browser }) =>
+        chat.propose({
+          kind: "bot_browser",
+          payload: { agentId: bot, browser },
+        }),
+    }),
+    tool({
       name: "propose_bot_delete",
       title: "Propose deleting a Bot",
       description:
-        "Ask the token's person to delete a Bot this token reaches. Nothing is deleted until they approve it in Principal AI, where they see the Bot named and are told it cannot be undone. Deleting removes the Bot for everyone who uses it; conversations with it stay readable. Use it for a Bot that is no longer wanted, never to change one: propose_bot_instructions, propose_bot_tools, propose_bot_model and propose_bot_isolated change a Bot and keep it. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+        "Ask the token's person to delete a Bot this token reaches. Nothing is deleted until they approve it in Principal AI, where they see the Bot named and are told it cannot be undone. Deleting removes the Bot for everyone who uses it; conversations with it stay readable. Use it for a Bot that is no longer wanted, never to change one: propose_bot_instructions, propose_bot_tools, propose_bot_model, propose_bot_isolated and propose_bot_browser change a Bot and keep it. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
       input: z.object({ bot }),
       run: (chat, { bot }) =>
         chat.propose({ kind: "bot_delete", payload: { agentId: bot } }),

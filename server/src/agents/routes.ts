@@ -43,6 +43,7 @@ type AgentInputObject = {
   endpoint?: unknown;
   auth?: unknown;
   isolated?: unknown;
+  browser?: unknown;
   instructions?: unknown;
   harness?: unknown;
   model?: unknown;
@@ -147,6 +148,12 @@ export function parseAgentInput(
   }
   const isolated = input.isolated;
 
+  // The same rule: absent leaves it, and only true or false says which.
+  if (input.browser !== undefined && typeof input.browser !== "boolean") {
+    return { ok: false, error: "Browser must be true or false." };
+  }
+  const browser = input.browser;
+
   /*
    * The framework a person named for an agent they run themselves, by its id in the harness list.
    * Kept only with an address: a Bot with none runs here, on Principal AI. See `frameworkOf`.
@@ -207,6 +214,7 @@ export function parseAgentInput(
       endpoint,
       auth,
       ...(isolated === undefined ? {} : { isolated }),
+      ...(browser === undefined ? {} : { browser }),
       ...(instructions === undefined ? {} : { instructions }),
       ...(harness === undefined ? {} : { harness }),
       ...(model === undefined ? {} : { model }),
@@ -756,6 +764,8 @@ export function createAgentRoutes(
         hasKey: Boolean(parsed.value.auth),
         // Which computer it runs on is who it can reach, so a computer of its own is worth naming.
         ...(parsed.value.isolated ? { isolated: true } : {}),
+        // Every Bot has a browser unless it was made without one, so only that is worth naming.
+        ...(parsed.value.browser === false ? { browser: false } : {}),
       });
       return context.json(
         { agent: await dtoOf(context.var.actor, agent) },
@@ -843,6 +853,9 @@ export function createAgentRoutes(
         ...(parsed.value.isolated === undefined
           ? {}
           : { isolated: parsed.value.isolated }),
+        ...(parsed.value.browser === undefined
+          ? {}
+          : { browser: parsed.value.browser }),
         // The model it now answers on, null for the default. Only when the edit said.
         ...(parsed.value.model === undefined
           ? {}
@@ -1093,6 +1106,8 @@ function agentDto(actor: AgentActor, agent: AgentProfile) {
     hasCallbackToken: agent.hasCallbackToken,
     // What the owner asked for. Whether it is in effect is `isolationActive`, added by the route.
     isolated: agent.isolated,
+    // Whether it is given the browser on its computer.
+    browser: agent.browser,
     // What it is told beyond what it does, for its Setup page, and only for somebody who may change
     // it: a Bot other people can use does not show them how it was told to work. Empty when it has
     // none, so the page can tell "none yet" from "not yours to see".

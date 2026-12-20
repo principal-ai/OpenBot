@@ -238,6 +238,7 @@ function fixture(
                   },
                 ],
                 isolated: false,
+                browser: true,
               }
             : null,
         ...(options.canIsolate === undefined
@@ -1178,6 +1179,38 @@ test("a token asks for a computer of its own only for a Bot it reaches, and only
   // A deployment that never said is not asked: the Bot's own save decides.
   const unsaid = ask(fixture({ signedIn: owner }).call);
   expect((await unsaid(on)).status).toBe(201);
+  await putAway();
+});
+
+test("a token asks to take a Bot's browser away, or give it back, only for a Bot it reaches", async () => {
+  const proposer = await mint(["bot-a"], 90, true);
+  const { call } = fixture({ signedIn: owner });
+  const ask = (payload: Record<string, unknown>) =>
+    call("/proposals", {
+      token: proposer.token,
+      body: { kind: "bot_browser", payload },
+    });
+  // The same room as the test above: a person may have ten waiting.
+  const putAway = () =>
+    database.delete(tokenProposals).where(eq(tokenProposals.userId, owner));
+  await putAway();
+
+  const off = { agentId: "bot-a", browser: false };
+  const made = await ask(off);
+  expect(made.status).toBe(201);
+  expect(
+    (
+      (await made.json()) as {
+        proposal: { kind: string; payload: unknown; status: string };
+      }
+    ).proposal,
+  ).toMatchObject({ kind: "bot_browser", payload: off, status: "pending" });
+  expect((await ask({ ...off, browser: true })).status).toBe(201);
+  // Another of the person's Bots, a word for the switch, none at all, and anything beside it.
+  expect((await ask({ ...off, agentId: "bot-b" })).status).toBe(403);
+  expect((await ask({ ...off, browser: "off" })).status).toBe(400);
+  expect((await ask({ agentId: "bot-a" })).status).toBe(400);
+  expect((await ask({ ...off, tools: [] })).status).toBe(400);
   await putAway();
 });
 

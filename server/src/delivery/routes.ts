@@ -194,6 +194,11 @@ export type BotDetail = {
    */
   isolated: boolean;
   /**
+   * Whether it is given the browser on its computer (`propose_bot_browser`). False leaves it its
+   * files and shell.
+   */
+  browser: boolean;
+  /**
    * The model it runs on when nobody picked one for the conversation: its own, or null for the
    * deployment's default. Absent for a Bot that runs somewhere else and chooses its own.
    */
@@ -475,7 +480,7 @@ export function createDeliveryRoutes(deps: {
     });
     /*
      * Proposals. A token that may propose asks its person to create a Bot, add a server, or change
-     * the instructions, add to the tools, set the model, the audience or the computer of a Bot the token reaches. It does none of these: the person answers in the app, which calls the same endpoints a click would. These
+     * the instructions, add to the tools, set the model, the audience, the computer or the browser of a Bot the token reaches. It does none of these: the person answers in the app, which calls the same endpoints a click would. These
      * routes only keep the question and the answer.
      */
     const proposals = tokens.proposals;
@@ -580,6 +585,15 @@ export function createDeliveryRoutes(deps: {
             isolated: z.boolean(),
           }),
         }),
+        // Whether a Bot that exists is given the browser on its computer. The card calls the Bot's
+        // own save, so who may change the Bot is decided where a person's click is.
+        z.strictObject({
+          kind: z.literal("bot_browser"),
+          payload: z.strictObject({
+            agentId: z.string().min(1).max(200),
+            browser: z.boolean(),
+          }),
+        }),
         // Deleting a Bot that exists. The card names the Bot and calls the Bot page's own delete,
         // so who may delete it is decided where a person's click is, and nothing is deleted by
         // the ask itself.
@@ -635,6 +649,7 @@ export function createDeliveryRoutes(deps: {
           input.kind === "bot_tools" ||
           input.kind === "bot_model" ||
           input.kind === "bot_isolated" ||
+          input.kind === "bot_browser" ||
           input.kind === "bot_delete" ||
           input.kind === "bot_audience"
         ) {

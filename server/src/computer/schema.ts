@@ -71,6 +71,13 @@ export function isActingTool(name: string): name is ComputerActingToolName {
 
 export type ComputerToolName = (typeof COMPUTER_TOOLS)[number];
 
+// Which tools are the browser's is asked by the prompt as well as the gateway, so it lives where
+// both can read it.
+export {
+  COMPUTER_WORKSPACE_TOOLS,
+  isBrowserTool,
+} from "@principal-ai/shared/computer-control";
+
 export type NavigateInput = { url: string; toolCallId?: string };
 export type NavigateResult = {
   /** The untrusted-content notice for the page's own fields. See untrusted-content.ts. */

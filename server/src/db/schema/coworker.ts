@@ -54,6 +54,15 @@ export const agentProfiles = pgTable(
      */
     isolated: boolean("isolated").notNull().default(false),
     /*
+     * Whether it is given the browser on its computer.
+     *
+     * A Bot's computer is a browser, a folder and a shell, and every Bot got all three. One that only
+     * reads code and runs commands never needs the browser, and a tool a Bot holds is a tool it
+     * reaches for. Off, the Bot is not offered the browser tools and the gateway refuses them; its
+     * files and shell stay.
+     */
+    browser: boolean("browser").notNull().default(true),
+    /*
      * The credential this Bot's agent presents when it calls a tool back.
      *
      * A hash, never the token. We issue it, the agent's owner holds it, and this side only ever needs

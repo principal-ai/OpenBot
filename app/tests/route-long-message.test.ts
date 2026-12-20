@@ -71,6 +71,7 @@ function serve() {
         hasAuth: false,
         hasCallbackToken: false,
         isolated: false,
+        browser: true,
       })),
   } as unknown as AgentProfileStore;
   const router = {

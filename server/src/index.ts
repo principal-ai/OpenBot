@@ -178,6 +178,7 @@ import {
 } from "./credentials";
 import { createDatabase } from "./db/client";
 import {
+  agentProfiles,
   brokeredConnections,
   channelAgents,
   channelMemberships,
@@ -1064,6 +1065,7 @@ const approvalComputerTools = async (
         actor: { id: actor.id, userId: actor.id, initiator },
         auditStore: bootAuditStore,
         ...(signInService ? { signIn: signInService } : {}),
+        browser: profile.browser,
       })
     : [];
 };
@@ -1112,6 +1114,15 @@ const computerGateway = computerProvider
   ? createComputerGateway({
       provider: computerProvider,
       ...(computerSeats ? { seats: computerSeats } : {}),
+      // A Bot that is gone, or a person's own browser, has no row and keeps the browser.
+      hasBrowser: async (botId) => {
+        const [row] = await database
+          .select({ browser: agentProfiles.browser })
+          .from(agentProfiles)
+          .where(eq(agentProfiles.agentId, botId))
+          .limit(1);
+        return row?.browser !== false;
+      },
       // Who each person's computer belongs to, for the admin list.
       people: async (ids) =>
         new Map(
@@ -2527,6 +2538,7 @@ const routineRunner = createRoutineRunner({
         actor: { id: actor.id, userId: actor.id, initiator },
         auditStore: bootAuditStore,
         ...(signInService ? { signIn: signInService } : {}),
+        browser: profile.browser,
       });
     },
     learningContainerForThread: (input) =>
@@ -2901,6 +2913,7 @@ const groupConversations = createGroupConversations({
         actor: { id: actor.id, userId: actor.id, initiator },
         auditStore: bootAuditStore,
         ...(signInService ? { signIn: signInService } : {}),
+        browser: profile.browser,
       });
     },
     learningContainerForThread: (input) =>
@@ -3169,6 +3182,7 @@ const wakeUpRunner = createWakeUpRunner({
         actor: { id: actor.id, userId: actor.id, initiator },
         auditStore: bootAuditStore,
         ...(signInService ? { signIn: signInService } : {}),
+        browser: profile.browser,
       });
     },
     learningContainerForThread: (input) =>

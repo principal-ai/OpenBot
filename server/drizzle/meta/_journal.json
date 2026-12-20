@@ -743,6 +743,13 @@
       "when": 1797040291845,
       "tag": "0105_inbox_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797788798138,
+      "tag": "0106_bot_browser",
+      "breakpoints": true
     }
   ]
 }

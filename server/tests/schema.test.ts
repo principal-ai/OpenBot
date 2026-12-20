@@ -272,6 +272,13 @@ describe("Principal AI database schema", () => {
         hasDefault: true,
         primary: false,
       },
+      // On unless somebody set the Bot up without a browser, so every existing Bot keeps its own.
+      {
+        name: "browser",
+        notNull: true,
+        hasDefault: true,
+        primary: false,
+      },
       /*
        * Nullable, and that is the security property.
        *

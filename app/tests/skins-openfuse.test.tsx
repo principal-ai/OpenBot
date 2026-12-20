@@ -99,6 +99,7 @@ function agent(
     title: "",
     visibility: "private",
     isolated: false,
+    browser: true,
     isolationActive: false,
     isolationOffReason: null,
     ...overrides,

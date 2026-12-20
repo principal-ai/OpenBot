@@ -377,6 +377,18 @@ every deployment:
   scheduled keeps running, and a person can still give any Bot a routine on the Routines page. The
   app itself still can't be turned off, and the personal edition is unchanged: every Bot there has
   every app.
+- **A Bot can be set up without a browser.** A Bot's computer is a browser, a folder and a shell,
+  and every Bot was handed all three. A Bot's Setup page has a new **Browser** row, on for every
+  existing Bot. Turned off, the Bot keeps its files and its shell and is no longer offered a page
+  to open, read or act on, in a conversation or in a routine; it is told so in place of the
+  browser instructions, and told to fetch a page's text with a command when its work needs one. A
+  call to open or act on a page that arrives anyway, from a run that began before the switch was
+  turned off, is refused. The MCP connector has a new tool, `propose_bot_browser`, which asks the
+  token's person to turn it off or on for a Bot the token reaches; they answer on a card in
+  Settings, API tokens, which saves through the Bot's own save. `read_bot` now also gives
+  `browser`, and the Bots API takes and returns it. Migration `0106_bot_browser` adds a `browser`
+  column to `agent_profiles`, true on every existing Bot, so nothing changes until someone turns
+  it off.
 - **A connector can ask to turn Isolated on or off for a Bot.** The MCP connector has a new tool,
   `propose_bot_isolated`: it names a Bot the token reaches and whether it should have a computer
   of its own. Like every propose tool, nothing changes until the person approves it in Settings,

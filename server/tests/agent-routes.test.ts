@@ -49,6 +49,7 @@ function profile(overrides: Partial<AgentProfile> = {}): AgentProfile {
     hasAuth: false,
     hasCallbackToken: false,
     isolated: false,
+    browser: true,
     ...overrides,
   };
 }
@@ -419,6 +420,7 @@ describe("agent lifecycle routes", () => {
           hasAuth: false,
           hasCallbackToken: false,
           isolated: false,
+          browser: true,
           isolationActive: false,
           isolationOffReason: null,
           // The caller's own, so its instructions come with it: none yet.
@@ -445,6 +447,7 @@ describe("agent lifecycle routes", () => {
           hasAuth: false,
           hasCallbackToken: false,
           isolated: false,
+          browser: true,
           isolationActive: false,
           isolationOffReason: null,
         },
@@ -469,6 +472,7 @@ describe("agent lifecycle routes", () => {
           hasAuth: false,
           hasCallbackToken: false,
           isolated: false,
+          browser: true,
           isolationActive: false,
           isolationOffReason: null,
         },

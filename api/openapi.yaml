@@ -202,7 +202,7 @@ paths:
       description: >-
         Replace a Bot's name, title, role description and visibility, which are
         all required, and change any optional field that is present. An absent
-        endpoint, key or isolated leaves that setting as it is, so an edit to
+        endpoint, key, isolated or browser leaves that setting as it is, so an edit to
         a name never drops a key or moves a Bot between computers. Only whoever
         may manage the Bot may change it, and a Bot that comes with Principal AI
         cannot be changed. Making a Bot public reports what that means for the
@@ -400,6 +400,7 @@ components:
         - hasAuth
         - hasCallbackToken
         - isolated
+        - browser
         - canManage
         - mine
         - assignedToMe
@@ -453,6 +454,11 @@ components:
           description: >-
             Whether its owner asked for it to have a computer of its own.
             isolationActive says whether it has one now.
+        browser:
+          type: boolean
+          description: >-
+            Whether it is given the browser on its computer. False leaves it
+            its files and shell, and no page to open, read or act on.
         instructions:
           type: string
           description: >-
@@ -609,6 +615,11 @@ components:
           description: >-
             Whether it gets a computer of its own. Absent leaves it as it is.
             True needs the owner's Isolated Bots switch.
+        browser:
+          type: boolean
+          description: >-
+            Whether it is given the browser on its computer. Absent on a
+            change leaves it as it is, and absent on create means it is.
         instructions:
           type: string
           maxLength: 20000
@@ -912,6 +923,7 @@ components:
             hasAuth: false
             hasCallbackToken: false
             isolated: false
+            browser: true
             framework: Principal AI
             canManage: false
             mine: false
@@ -939,6 +951,7 @@ components:
           hasAuth: false
           hasCallbackToken: false
           isolated: false
+          browser: true
           framework: Principal AI
           canManage: false
           mine: false
@@ -965,6 +978,7 @@ components:
           hasAuth: false
           hasCallbackToken: false
           isolated: false
+          browser: true
           framework: Principal AI
           canManage: true
           mine: true
@@ -991,6 +1005,7 @@ components:
           hasAuth: false
           hasCallbackToken: false
           isolated: false
+          browser: true
           framework: Principal AI
           canManage: true
           mine: true

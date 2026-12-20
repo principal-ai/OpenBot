@@ -58,6 +58,24 @@ describe("whose computer it is", () => {
   });
 });
 
+describe("a Bot set up without a browser", () => {
+  test("keeps its files and shell, and is offered no page to open or act on", () => {
+    expect(
+      computerToolsOffered({
+        profile: { ...mine, browser: false },
+        capabilities: everything,
+      }),
+    ).toEqual({ browser: false, navigate: false, computer: true });
+  });
+
+  test("a Bot that has its browser, or never said, is offered it", () => {
+    for (const profile of [mine, { ...mine, browser: true }])
+      expect(
+        computerToolsOffered({ profile, capabilities: everything }),
+      ).toEqual({ browser: true, navigate: true, computer: true });
+  });
+});
+
 describe("what the deployment allows", () => {
   test("browser use switched off withdraws the browser tools", () => {
     expect(
