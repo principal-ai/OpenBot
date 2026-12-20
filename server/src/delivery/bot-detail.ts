@@ -36,6 +36,8 @@ export async function botDetailOf(
     model?: string | null;
     /** Whether it runs on this deployment's model, so a model can be set for it at all. */
     runsOnOpenBotModel?: boolean;
+    /** Whether its owner asked for a computer of its own. */
+    isolated?: boolean;
   },
   refs: string[],
   serversById: (
@@ -67,6 +69,7 @@ export async function botDetailOf(
         tools: (byServer.get(server.id) ?? []).sort(),
       }))
       .sort((a, b) => a.title.localeCompare(b.title)),
+    isolated: profile.isolated === true,
     // Only for a Bot that runs on this deployment's model: any other chooses its own.
     ...(profile.runsOnOpenBotModel
       ? { model: profile.model ?? null, ...(models ? { models } : {}) }

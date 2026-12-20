@@ -10,11 +10,19 @@ import { Input } from "@/components/ui/input";
 import type { AgentFormValues } from "@/lib/agents/form";
 import { profileUpdateInput, ROLE_DESCRIPTION_MAX } from "@/lib/agents/form";
 import {
+  ISOLATION_NOT_ALLOWED,
+  ISOLATION_UNAVAILABLE,
+  isolatedExplained,
+} from "@/lib/agents/isolation";
+import {
   deleteAgentMutationOptions,
   updateAgentMutationOptions,
 } from "@/lib/agents/mutations";
 import { createdBotIdIn, wasCreated } from "@/lib/agents/proposal";
-import { agentQueryOptions } from "@/lib/agents/queries";
+import {
+  agentCapabilitiesQueryOptions,
+  agentQueryOptions,
+} from "@/lib/agents/queries";
 import { useCreateBot } from "@/lib/agents/use-create-bot";
 import {
   proposalsQueryOptions,
@@ -23,6 +31,7 @@ import {
 } from "@/lib/api-tokens/proposals";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
+import { myCapabilitiesQueryOptions } from "@/lib/enterprise/queries";
 import { modelCatalogueQueryOptions } from "@/lib/models/queries";
 import {
   addServerByUrlMutationOptions,
@@ -98,6 +107,13 @@ export function TokenProposals() {
             />
           ) : proposal.kind === "bot_model" ? (
             <BotModelProposal
+              answer={answers[proposal.id]}
+              key={proposal.id}
+              onAnswered={(text) => answer(proposal.id, text)}
+              proposal={proposal}
+            />
+          ) : proposal.kind === "bot_isolated" ? (
+            <BotIsolatedProposal
               answer={answers[proposal.id]}
               key={proposal.id}
               onAnswered={(text) => answer(proposal.id, text)}
@@ -688,6 +704,166 @@ function BotModelProposal({
           This Bot runs somewhere else and chooses its own model.
         </p>
       ) : null}
+    </GalleryFrame>
+  );
+}
+
+/**
+ * A token asked to turn Isolated on or off for a Bot: a computer of its own, or the computer of
+ * whoever is using it.
+ *
+ * Where it runs now is shown beside what was asked, in the words the Bot's Setup row uses. Saving
+ * is the Bot's own save, sent only the switch, so the server asks the owner's "Isolated Bots"
+ * switch and the deployment exactly as it would for a click on that row. Turning it on is offered
+ * only where that row would offer it; turning it off always is.
+ */
+function BotIsolatedProposal({
+  proposal,
+  answer,
+  onAnswered,
+}: {
+  proposal: Extract<TokenProposal, { kind: "bot_isolated" }>;
+  answer: string | undefined;
+  onAnswered(text: string): void;
+}) {
+  const { agentId, isolated } = proposal.payload;
+  const bot = useQuery({ ...agentQueryOptions(agentId), retry: false });
+  const capabilities = useQuery(agentCapabilitiesQueryOptions()).data;
+  const mine = useQuery(myCapabilitiesQueryOptions()).data;
+  const update = useMutation(updateAgentMutationOptions(queryClient));
+  const resolve = useMutation(resolveProposalMutationOptions(queryClient));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const name = bot.data?.name ?? "a Bot";
+  const isPublic = bot.data?.visibility === "public";
+  const available = capabilities?.isolationAvailable ?? false;
+  const allowed = mine?.capabilities.isolatedComputers !== false;
+  /** Where a Bot runs, by whether it has a computer of its own. */
+  const where = (own: boolean) =>
+    own
+      ? "Its own computer"
+      : isPublic
+        ? "The computer of whoever is using it"
+        : "Your computer, alongside your other Bots";
+  const same = bot.data ? bot.data.isolated === isolated : false;
+  const finish = async (status: "approved" | "declined", message: string) => {
+    await resolve.mutateAsync({
+      id: proposal.id,
+      status,
+      result: { message, agentId },
+    });
+    onAnswered(message);
+  };
+  const save = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const current = await queryClient.fetchQuery({
+        ...agentQueryOptions(agentId),
+        staleTime: 0,
+      });
+      await update.mutateAsync({
+        agentId,
+        input: profileUpdateInput(current, { isolated }),
+      });
+      await finish(
+        "approved",
+        isolated
+          ? `Saved. ${current.name} runs in its own computer.`
+          : current.visibility === "public"
+            ? `Saved. ${current.name} runs on the computer of whoever is using it.`
+            : `Saved. ${current.name} runs on your computer.`,
+      );
+    } catch (cause) {
+      setProblem(cause instanceof Error ? cause.message : "Couldn't save it.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (answer !== undefined)
+    return (
+      <GalleryFrame
+        action={<Badge tone="neutral">Done</Badge>}
+        title={`Isolated for ${name}`}
+      >
+        <p className="text-sm">{answer}</p>
+        <Link
+          className="mt-2 inline-block text-sm underline"
+          params={{ agentId }}
+          to="/bots/$agentId"
+        >
+          Open the Bot
+        </Link>
+      </GalleryFrame>
+    );
+  // A Bot that comes with Principal AI belongs to nobody, and the switch is a person's.
+  const mayChange = !!bot.data && bot.data.canManage && !bot.data.systemOwned;
+  const canSave = mayChange && !same && (!isolated || (available && allowed));
+  const why = !bot.data
+    ? null
+    : bot.data.systemOwned
+      ? "This Bot comes with Principal AI, so it runs on the computer of whoever is using it."
+      : !bot.data.canManage
+        ? "You can't change this Bot, so there is nothing to save."
+        : same
+          ? isolated
+            ? "It already has a computer of its own."
+            : "It already runs without a computer of its own."
+          : !isolated
+            ? null
+            : !available
+              ? ISOLATION_UNAVAILABLE
+              : !allowed
+                ? ISOLATION_NOT_ALLOWED
+                : null;
+  return (
+    <GalleryFrame
+      caption={
+        isolated
+          ? "Something asked to give this Bot a computer of its own."
+          : "Something asked to take away this Bot's own computer."
+      }
+      title={`Turn ${isolated ? "on" : "off"} Isolated for ${name}?`}
+    >
+      {bot.isError ? (
+        <p className="text-destructive text-sm" role="alert">
+          This Bot could not be loaded, so Isolated cannot be changed from here.
+        </p>
+      ) : (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt className="text-muted-foreground">Now</dt>
+          <dd>{bot.data ? where(bot.data.isolated) : "…"}</dd>
+          <dt className="text-muted-foreground">Asked for</dt>
+          <dd>{where(isolated)}</dd>
+        </dl>
+      )}
+      <p className="mt-2 text-muted-foreground text-sm">
+        {isolated
+          ? isolatedExplained(isPublic)
+          : "It shares a computer with the other Bots of whoever is using it, with a folder of its own there."}{" "}
+        Its files and sign-ins stay on the computer it runs on now.
+      </p>
+      {why ? <p className="mt-2 text-muted-foreground text-sm">{why}</p> : null}
+      {problem ? (
+        <p className="mt-2 text-destructive text-sm" role="alert">
+          {problem}
+        </p>
+      ) : null}
+      <div className="mt-3 flex gap-2">
+        <Button disabled={busy || !canSave} size="sm" onClick={save}>
+          {busy ? "Saving…" : `Turn ${isolated ? "on" : "off"} Isolated`}
+        </Button>
+        <Button
+          disabled={busy}
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            void finish("declined", "You didn't change where this Bot runs.")
+          }
+        >
+          Decline
+        </Button>
+      </div>
     </GalleryFrame>
   );
 }

@@ -285,6 +285,10 @@ export function createBotChat(options: {
             payload: { agentId: string; model: string | null };
           }
         | {
+            kind: "bot_isolated";
+            payload: { agentId: string; isolated: boolean };
+          }
+        | {
             kind: "bot_delete";
             payload: { agentId: string };
           },

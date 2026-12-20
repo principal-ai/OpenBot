@@ -41,7 +41,7 @@ import { createHandoffDesk } from "./agents/handoff";
 import { createHandoffRunner } from "./agents/handoff-runner";
 import { HANDOFF_TOOL } from "./agents/handoff-tool";
 import { startHandoffDelivery } from "./agents/handoff-wiring";
-import { runsIsolated } from "./agents/isolation";
+import { deploymentCanIsolate, runsIsolated } from "./agents/isolation";
 import {
   configureBotLifecycle,
   createBotLifecycleStore,
@@ -3801,6 +3801,7 @@ const app = createApp(
                       }
                     : null;
                 },
+                canIsolate: () => deploymentCanIsolate(config.computer),
                 botDetail: async (owner: string, agentId: string) => {
                   const profile = await agentProfileStore.get(
                     await actorFor(owner),

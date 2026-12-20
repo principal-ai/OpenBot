@@ -179,7 +179,7 @@ export function botChatTools(
       name: "read_bot",
       title: "Read a Bot",
       description:
-        "What a Bot this token reaches is told and may use: its name, what it does, its instructions, each MCP server it uses with that server's address and the tools it may call, and the model it runs on with the ones it may be given. Read it before propose_bot_instructions, which replaces the instructions whole, before propose_bot_tools, which needs the server's address exactly as given here, and before propose_bot_model, which needs a model id from here. Needs a token made with 'can propose'.",
+        "What a Bot this token reaches is told and may use: its name, what it does, its instructions, each MCP server it uses with that server's address and the tools it may call, the model it runs on with the ones it may be given, and under isolated whether it was given a computer of its own. Read it before propose_bot_instructions, which replaces the instructions whole, before propose_bot_tools, which needs the server's address exactly as given here, and before propose_bot_model, which needs a model id from here. Needs a token made with 'can propose'.",
       input: z.object({ bot }),
       readOnly: true,
       run: (chat, { bot }) => chat.readBot(bot),
@@ -366,10 +366,29 @@ export function botChatTools(
         }),
     }),
     tool({
+      name: "propose_bot_isolated",
+      title: "Propose a computer of its own for a Bot",
+      description:
+        "Ask the token's person to give a Bot this token reaches a computer of its own (isolated true), or to put it back on the computer of whoever is using it (isolated false). By default every Bot a person uses runs on that person's one computer, each in its own folder there. An isolated Bot's commands cannot reach their other Bots' files or logins; it costs more to run, and everyone who uses that Bot shares its computer. Its files and logins do not move with it either way. Read the Bot first: read_bot gives isolated as it is now. Nothing changes until they approve it in Principal AI. Refused where this Principal AI cannot give a Bot a computer of its own; an admin can also turn Isolated Bots off for a person, which the card tells them. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+      input: z.object({
+        bot,
+        isolated: z
+          .boolean()
+          .describe(
+            "true for a computer of its own; false for the computer of whoever is using it.",
+          ),
+      }),
+      run: (chat, { bot, isolated }) =>
+        chat.propose({
+          kind: "bot_isolated",
+          payload: { agentId: bot, isolated },
+        }),
+    }),
+    tool({
       name: "propose_bot_delete",
       title: "Propose deleting a Bot",
       description:
-        "Ask the token's person to delete a Bot this token reaches. Nothing is deleted until they approve it in Principal AI, where they see the Bot named and are told it cannot be undone. Deleting removes the Bot for everyone who uses it; conversations with it stay readable. Use it for a Bot that is no longer wanted, never to change one: propose_bot_instructions, propose_bot_tools and propose_bot_model change a Bot and keep it. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
+        "Ask the token's person to delete a Bot this token reaches. Nothing is deleted until they approve it in Principal AI, where they see the Bot named and are told it cannot be undone. Deleting removes the Bot for everyone who uses it; conversations with it stay readable. Use it for a Bot that is no longer wanted, never to change one: propose_bot_instructions, propose_bot_tools, propose_bot_model and propose_bot_isolated change a Bot and keep it. Needs a token made with 'can propose'. Returns a proposal and review_url, the page where the person answers it: open it for them or give them the link. Check with proposal_status.",
       input: z.object({ bot }),
       run: (chat, { bot }) =>
         chat.propose({ kind: "bot_delete", payload: { agentId: bot } }),

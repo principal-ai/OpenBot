@@ -76,6 +76,13 @@ export type TokenProposal =
     }
   | {
       id: string;
+      /** Whether a Bot that exists has a computer of its own (Isolated on its Setup page). */
+      kind: "bot_isolated";
+      payload: { agentId: string; isolated: boolean };
+      createdAt: string;
+    }
+  | {
+      id: string;
       /** Deleting a Bot that exists. */
       kind: "bot_delete";
       payload: { agentId: string };

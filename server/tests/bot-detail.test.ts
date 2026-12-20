@@ -42,7 +42,15 @@ test("a Bot's grants are grouped by server, with each server's address and tool 
         tools: ["get_trail", "search_trails"],
       },
     ],
+    isolated: false,
   });
+});
+
+test("a Bot says whether it was given a computer of its own", async () => {
+  const read = (profile: Parameters<typeof botDetailOf>[0]) =>
+    botDetailOf(profile, [], async () => []);
+  expect((await read({ ...BOT, isolated: true })).isolated).toBe(true);
+  expect((await read({ ...BOT, isolated: false })).isolated).toBe(false);
 });
 
 test("a Bot with no grants reads no server, and one with no instructions says so", async () => {

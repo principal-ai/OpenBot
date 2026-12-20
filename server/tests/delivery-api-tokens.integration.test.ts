@@ -4,7 +4,7 @@ import { eq, inArray } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
 import type { AppVariables } from "../src/auth/guards";
 import { createDatabase } from "../src/db/client";
-import { apiTokens } from "../src/db/schema/api-tokens";
+import { apiTokens, tokenProposals } from "../src/db/schema/api-tokens";
 import { users } from "../src/db/schema/core";
 import { oauthClients } from "../src/db/schema/oauth";
 import {
@@ -67,6 +67,8 @@ function fixture(
     principal?: string;
     /** Every Bot the person can talk to right now, for a token made for all of them. */
     everyBot?: string[];
+    /** Whether the deployment can give a Bot a computer of its own. Absent: it never said. */
+    canIsolate?: boolean;
   } = {},
 ) {
   const sent: { agentId: string; text: string }[] = [];
@@ -224,8 +226,12 @@ function fixture(
                     tools: ["search_trails"],
                   },
                 ],
+                isolated: false,
               }
             : null,
+        ...(options.canIsolate === undefined
+          ? {}
+          : { canIsolate: () => options.canIsolate === true }),
         ...(options.principal
           ? { principalBot: async () => options.principal ?? null }
           : {}),
@@ -1053,6 +1059,56 @@ test("a token proposes a model only for a Bot it reaches, and only one that is o
   expect((await ask({ ...good, agentId: "bot-b" })).status).toBe(403);
   expect((await ask({ ...good, model: "" })).status).toBe(400);
   expect((await ask({ ...good, effort: "high" })).status).toBe(400);
+});
+
+test("a token asks for a computer of its own only for a Bot it reaches, and only where one can be made", async () => {
+  const proposer = await mint(["bot-a"], 90, true);
+  const ask =
+    (call: ReturnType<typeof fixture>["call"]) =>
+    (payload: Record<string, unknown>) =>
+      call("/proposals", {
+        token: proposer.token,
+        body: { kind: "bot_isolated", payload },
+      });
+  const on = { agentId: "bot-a", isolated: true };
+  const off = { agentId: "bot-a", isolated: false };
+  // This test files four asks, and a person may have ten waiting. The ones other tests left are
+  // put away first, and these after, so no test's room depends on which ran before it.
+  const putAway = () =>
+    database.delete(tokenProposals).where(eq(tokenProposals.userId, owner));
+  await putAway();
+
+  const can = ask(fixture({ signedIn: owner, canIsolate: true }).call);
+  const made = await can(on);
+  expect(made.status).toBe(201);
+  expect(
+    (
+      (await made.json()) as {
+        proposal: { kind: string; payload: unknown; status: string };
+      }
+    ).proposal,
+  ).toMatchObject({ kind: "bot_isolated", payload: on, status: "pending" });
+  expect((await can(off)).status).toBe(201);
+  // Another of the person's Bots, a word for the switch, none at all, and anything beside it.
+  expect((await can({ ...on, agentId: "bot-b" })).status).toBe(403);
+  expect((await can({ ...on, isolated: "yes" })).status).toBe(400);
+  expect((await can({ agentId: "bot-a" })).status).toBe(400);
+  expect((await can({ ...on, runtime: "runsc" })).status).toBe(400);
+
+  // Where no second computer can be made, asking for one is refused and says why. Taking one
+  // away is still asked, as the Bot's page always allows it.
+  const cannot = ask(fixture({ signedIn: owner, canIsolate: false }).call);
+  const refused = await cannot(on);
+  expect(refused.status).toBeGreaterThanOrEqual(400);
+  expect(JSON.stringify(await refused.json())).toContain(
+    "can't give a Bot a computer of its own",
+  );
+  expect((await cannot(off)).status).toBe(201);
+
+  // A deployment that never said is not asked: the Bot's own save decides.
+  const unsaid = ask(fixture({ signedIn: owner }).call);
+  expect((await unsaid(on)).status).toBe(201);
+  await putAway();
 });
 
 test("a token proposes more tools only for a Bot it reaches, by name, on an https server", async () => {

@@ -140,6 +140,12 @@ export type ApiTokenDeps = {
    */
   botModels?(): Promise<BotModels>;
   /**
+   * Whether this deployment can give one Bot a computer of its own. Read when a token asks for one,
+   * so an ask nobody could approve is refused where the asker can read why. Absent: the ask is
+   * filed, and the Bot's own save refuses it.
+   */
+  canIsolate?(): boolean;
+  /**
    * Sets a Bot's own model at once, null for the default, as the token's person. Throws for a Bot
    * they may not change. Unlike what a Bot is told or may use, this waits on nobody's approval: a
    * model is one of the few this deployment offers, changes nothing a Bot can reach, and is put
@@ -181,6 +187,11 @@ export type BotDetail = {
   instructions: string | null;
   /** The MCP servers it holds a grant on, each with the tools it may use, by name. */
   servers: { title: string; url: string; tools: string[] }[];
+  /**
+   * Whether its owner asked for a computer of its own (`propose_bot_isolated`). What was asked, not
+   * whether it is in effect: an admin's switch or the deployment can leave it on a shared computer.
+   */
+  isolated: boolean;
   /**
    * The model it runs on when nobody picked one for the conversation: its own, or null for the
    * deployment's default. Absent for a Bot that runs somewhere else and chooses its own.
@@ -463,7 +474,7 @@ export function createDeliveryRoutes(deps: {
     });
     /*
      * Proposals. A token that may propose asks its person to create a Bot, add a server, or change
-     * the instructions, add to the tools or set the audience of a Bot the token reaches. It does none of these: the person answers in the app, which calls the same endpoints a click would. These
+     * the instructions, add to the tools, set the model, the audience or the computer of a Bot the token reaches. It does none of these: the person answers in the app, which calls the same endpoints a click would. These
      * routes only keep the question and the answer.
      */
     const proposals = tokens.proposals;
@@ -558,6 +569,16 @@ export function createDeliveryRoutes(deps: {
             model: z.string().trim().min(1).max(BOT_MODEL_MAX).nullable(),
           }),
         }),
+        // Whether a Bot that exists has a computer of its own. The card calls the Bot's own save,
+        // which is where the owner's "Isolated Bots" switch is asked, so approving cannot tick what
+        // a person's click could not.
+        z.strictObject({
+          kind: z.literal("bot_isolated"),
+          payload: z.strictObject({
+            agentId: z.string().min(1).max(200),
+            isolated: z.boolean(),
+          }),
+        }),
         // Deleting a Bot that exists. The card names the Bot and calls the Bot page's own delete,
         // so who may delete it is decided where a person's click is, and nothing is deleted by
         // the ask itself.
@@ -612,6 +633,7 @@ export function createDeliveryRoutes(deps: {
           input.kind === "bot_edit" ||
           input.kind === "bot_tools" ||
           input.kind === "bot_model" ||
+          input.kind === "bot_isolated" ||
           input.kind === "bot_delete" ||
           input.kind === "bot_audience"
         ) {
@@ -629,6 +651,16 @@ export function createDeliveryRoutes(deps: {
               `That model isn't available here. Choose one of: ${offered.available.map((model) => model.id).join(", ")}.`,
             );
         }
+        // A computer of its own that this deployment cannot make is refused here. Turning it off
+        // is always allowed, as it is on the Bot's page.
+        if (
+          input.kind === "bot_isolated" &&
+          input.payload.isolated &&
+          tokens.canIsolate?.() === false
+        )
+          throw new DeliveryRefusedError(
+            "This Principal AI can't give a Bot a computer of its own.",
+          );
         // An app token changes every hour, so what it asked is kept under its grant.
         const made = await proposals.create(
           c.var.actor.id,

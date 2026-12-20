@@ -265,3 +265,24 @@ test("propose_bot_model asks for the model by id, and for the deployment's own a
     { kind: "bot_model", payload: { agentId: "bot-a", model: null } },
   ]);
 });
+
+test("propose_bot_isolated asks for a computer of its own, or to take it away, and takes no other word for it", async () => {
+  const tool = botChatTools().find((t) => t.name === "propose_bot_isolated");
+  const asked: unknown[] = [];
+  const chat = {
+    propose: async (input: unknown) => {
+      asked.push(input);
+      return { id: "p1" };
+    },
+  };
+  for (const isolated of [true, false])
+    await tool?.run(chat as never, { bot: "bot-a", isolated } as never);
+  expect(asked).toEqual([
+    { kind: "bot_isolated", payload: { agentId: "bot-a", isolated: true } },
+    { kind: "bot_isolated", payload: { agentId: "bot-a", isolated: false } },
+  ]);
+  expect(tool?.input.safeParse({ bot: "bot-a", isolated: "yes" }).success).toBe(
+    false,
+  );
+  expect(tool?.input.safeParse({ bot: "bot-a" }).success).toBe(false);
+});

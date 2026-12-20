@@ -377,6 +377,14 @@ every deployment:
   scheduled keeps running, and a person can still give any Bot a routine on the Routines page. The
   app itself still can't be turned off, and the personal edition is unchanged: every Bot there has
   every app.
+- **A connector can ask to turn Isolated on or off for a Bot.** The MCP connector has a new tool,
+  `propose_bot_isolated`: it names a Bot the token reaches and whether it should have a computer
+  of its own. Like every propose tool, nothing changes until the person approves it in Settings,
+  API tokens, on a card that shows where the Bot runs now beside what was asked and saves through
+  the Bot's own save, so an admin's "Isolated Bots" switch decides there as it does on the Bot's
+  Setup page. Asking for a computer of its own is refused, when it is asked, on a deployment that
+  cannot make one; taking one away never is. `read_bot` now also gives `isolated`. Needs a token
+  made with "can propose".
 - **A connector can ask to delete a Bot.** The MCP connector has a new tool, `propose_bot_delete`:
   it names a Bot the token reaches. Like every propose tool, nothing happens until the person
   approves it in Settings, API tokens, on a card that names the Bot, says it cannot be undone, and
