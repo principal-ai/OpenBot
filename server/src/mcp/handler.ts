@@ -14,6 +14,7 @@
 import { z } from "zod";
 import { createBotChat } from "./bot-chat";
 import { botChatTools } from "./tools";
+import { OUTLINE_NUDGE, outlineWasAsked, toldAtOnce } from "./outline-nudge";
 import type { TrailsProxy } from "./trails-proxy";
 
 const SERVER = { name: "principal-ai-team", version: "1.0.0" };
@@ -32,6 +33,8 @@ export type McpHandlerDeps = {
   /** Whether a token is a live one. Asked once per request, so a bad token is refused at the door. */
   verify(token: string): Promise<boolean>;
   trails?: TrailsProxy;
+  /** The Bot that outlines repositories, started at once when an outline is asked for. See outline-nudge.ts. */
+  outlineBot?: string;
   /** Where the OAuth discovery document is, so a 401 can tell an app how to sign in. */
   resourceMetadata?: string;
   /** Where the app lives, so a proposal can say which page the person answers it on. */
@@ -116,7 +119,19 @@ export function createMcpHandler(deps: McpHandlerDeps) {
     }
     if (deps.trails && (await deps.trails.owns(name))) {
       try {
-        return await deps.trails.call(name, args);
+        const result = await deps.trails.call(name, args);
+        if (name !== "request_outline" || !deps.outlineBot || !outlineWasAsked(result)) return result;
+        // The ask is written down. Now the Bot is told, in a conversation of its own, and not waited for.
+        try {
+          await createBotChat({
+            url: INTERNAL,
+            token,
+            fetch: async (url, init) => deps.dispatch(new Request(url, init)),
+          }).sendMessage({ bot: deps.outlineBot, text: OUTLINE_NUDGE, waitSeconds: 0 });
+          return toldAtOnce(result);
+        } catch {
+          return result;
+        }
       } catch (error) {
         return toolText(
           error instanceof Error
