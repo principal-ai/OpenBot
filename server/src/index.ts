@@ -3923,6 +3923,22 @@ const app = createApp(
       mcp: {
         trailsUrl: process.env.TRAILS_MCP_URL?.trim() || undefined,
         trailsToken: process.env.TRAILS_INGEST_TOKEN?.trim() || undefined,
+        // The Bot is told as the person it belongs to, in a conversation of its own, as a message of theirs would be.
+        tellBot: async (agentId: string, text: string) => {
+          const [row] = await database
+            .select({ ownerUserId: agentProfiles.ownerUserId })
+            .from(agentProfiles)
+            .where(eq(agentProfiles.agentId, agentId))
+            .limit(1);
+          const owner = row?.ownerUserId;
+          if (!owner) throw new Error("That Bot belongs to nobody.");
+          const channel = await channelStore.create(await actorFor(owner), [
+            agentId,
+          ]);
+          const scope = await deliveryScopeFor(owner, channel.id, agentId);
+          if (!scope) throw new Error("That Bot cannot be reached.");
+          await deliveryRouter.receiveNative(scope, text, crypto.randomUUID());
+        },
         publicUrl: config.publicUrl ?? undefined,
         oauth: oauthStore,
         ...(reviewAccount

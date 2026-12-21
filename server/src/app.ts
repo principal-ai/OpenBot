@@ -125,6 +125,7 @@ import {
   createPersonalLearningRoutes,
   type PersonalLearningRouteDeps,
 } from "./learning/sharing-routes";
+import { createOutlineStart } from "./mcp/outline-start";
 import { createMcpHandler } from "./mcp/handler";
 import { createTrailsProxy } from "./mcp/trails-proxy";
 import type { MemoryIngestion } from "./memory/ingestion";
@@ -498,6 +499,8 @@ export function createApp(
         trailsUrl?: string;
         /** This deployment's key for the trails server, which offers the dictionary only to it. */
         trailsToken?: string;
+        /** Sends a Bot a message as its owner, in a new conversation, for a caller that is no person. See mcp/outline-start.ts. */
+        tellBot?: (agentId: string, text: string) => Promise<void>;
         /** This deployment's public address. With it, apps can sign in to `/mcp` with OAuth. */
         publicUrl?: string;
         oauth?: OAuthStore;
@@ -1918,6 +1921,19 @@ export function createApp(
         "/api/bot-reader",
         createBotReaderRoutes(coworker.delivery.botReader),
       );
+    // The trails site starts the outline Bot here with the key the two share, not a person's token:
+    // a token made for the Bot would mark it as answering strangers and take its shell. See
+    // mcp/outline-start.ts. Mounted only where there is a way to tell a Bot.
+    if (coworker.delivery.mcp?.tellBot) {
+      const startOutline = createOutlineStart({
+        secret: coworker.delivery.mcp.trailsToken,
+        bot: process.env.TRAILS_OUTLINE_BOT?.trim() || undefined,
+        tell: coworker.delivery.mcp.tellBot,
+      });
+      app.all("/api/trails/outline/start", (context) =>
+        startOutline(context.req.raw),
+      );
+    }
     app.route(
       "/api/delivery",
       createDeliveryRoutes({ ...coworker.delivery.authenticated, requireUser }),
