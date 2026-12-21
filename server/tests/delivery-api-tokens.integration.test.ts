@@ -94,6 +94,7 @@ function fixture(
         timezone: input.timezone ?? "UTC",
         enabled: true,
         maxMinutes: input.maxMinutes ?? null,
+        freshContext: input.freshContext === true,
         nextRunAt: new Date("2026-12-01T00:15:00Z"),
         lastRun: null,
         ownerUserId: input.ownerUserId,
@@ -913,6 +914,52 @@ test("a token gives a routine longer to run, when it is made and afterwards", as
   // A routine is reached only through its own conversation.
   expect((await limit(plain.id, 10, "other")).status).toBe(404);
   expect((await limit("nope", 10)).status).toBe(404);
+});
+
+test("a token sets whether a routine starts every firing from nothing", async () => {
+  const { token } = await mint(["bot-a"]);
+  const { call } = mounted();
+  const body = { agentId: "bot-a", cron: "*/15 * * * *", instruction: "x" };
+  const make = async (extra: Record<string, unknown>) =>
+    (
+      (await (
+        await call("/conversations/ch/routines", {
+          token,
+          body: { ...body, ...extra },
+        })
+      ).json()) as { routine: { id: string; freshContext: boolean } }
+    ).routine;
+  const freshOf = async (id: string) =>
+    (
+      (await (await call("/conversations/ch/routines", { token })).json()) as {
+        routines: { id: string; freshContext: boolean }[];
+      }
+    ).routines.find((row) => row.id === id)?.freshContext;
+
+  // Made with nothing said, it continues its conversation.
+  const plain = await make({});
+  expect(plain.freshContext).toBe(false);
+  expect((await make({ freshContext: true })).freshContext).toBe(true);
+
+  const set = (id: string, freshContext: unknown, conversation = "ch") =>
+    call(`/conversations/${conversation}/routines/${id}/fresh-context`, {
+      token,
+      method: "PUT",
+      body: { freshContext },
+    });
+  const on = await set(plain.id, true);
+  expect(on.status).toBe(200);
+  expect(await on.json()).toEqual({ freshContext: true });
+  expect(await freshOf(plain.id)).toBe(true);
+  expect((await set(plain.id, false)).status).toBe(200);
+  expect(await freshOf(plain.id)).toBe(false);
+
+  // Only a yes or a no, and only through the routine's own conversation.
+  for (const bad of ["true", 1, null])
+    expect((await set(plain.id, bad)).status).toBe(400);
+  expect((await set(plain.id, true, "other")).status).toBe(404);
+  expect((await set("nope", true)).status).toBe(404);
+  expect(await freshOf(plain.id)).toBe(false);
 });
 
 test("routines cannot be reached with a token on any other path", async () => {

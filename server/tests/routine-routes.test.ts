@@ -31,6 +31,7 @@ function summary(overrides: Partial<RoutineSummary> = {}): RoutineSummary {
     channelTitle: "Standup notes",
     channelDeleted: false,
     maxMinutes: null,
+    freshContext: false,
     lastRun: {
       status: "succeeded",
       finishedAt: new Date("2026-08-26T09:00:00.000Z"),

@@ -180,6 +180,7 @@ export function createBotChat(options: {
       timezone?: string;
       conversation?: string;
       maxMinutes?: number;
+      freshContext?: boolean;
     }) {
       const conversation =
         input.conversation ??
@@ -197,6 +198,9 @@ export function createBotChat(options: {
           ...(input.title ? { title: input.title } : {}),
           ...(input.timezone ? { timezone: input.timezone } : {}),
           ...(input.maxMinutes ? { maxMinutes: input.maxMinutes } : {}),
+          ...(input.freshContext === undefined
+            ? {}
+            : { freshContext: input.freshContext }),
         },
       );
       return { conversation, routine };
@@ -226,6 +230,18 @@ export function createBotChat(options: {
       return call(
         `${at(conversation)}/routines${at(routine)}/time-limit`,
         { maxMinutes },
+        "PUT",
+      );
+    },
+    /** Whether every firing of a routine starts from nothing, without the conversation so far. */
+    async setRoutineFreshContext(
+      conversation: string,
+      routine: string,
+      freshContext: boolean,
+    ) {
+      return call(
+        `${at(conversation)}/routines${at(routine)}/fresh-context`,
+        { freshContext },
         "PUT",
       );
     },

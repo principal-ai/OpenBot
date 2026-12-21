@@ -206,6 +206,25 @@ test("a routine with no conversation starts one for the Bot, then is listed, pau
       maxMinutes: 10,
     },
   });
+  await chat.createRoutine({
+    bot: "bot-a",
+    cron: "*/15 * * * *",
+    instruction: "Do it.",
+    conversation: "new",
+    freshContext: true,
+  });
+  expect(calls.at(-1)?.body).toEqual({
+    agentId: "bot-a",
+    cron: "*/15 * * * *",
+    instruction: "Do it.",
+    freshContext: true,
+  });
+  await chat.setRoutineFreshContext("new", "r1", true);
+  expect(calls.at(-1)).toEqual({
+    method: "PUT",
+    path: "/new/routines/r1/fresh-context",
+    body: { freshContext: true },
+  });
   await chat.setRoutineTimeLimit("new", "r1", null);
   expect(calls.at(-1)).toEqual({
     method: "PUT",

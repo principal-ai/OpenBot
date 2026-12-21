@@ -163,6 +163,8 @@ export type RoutineSummary = {
   enabled: boolean;
   /** How many minutes a firing may take, as `routines.maxMinutes`. Null: the engine's default. */
   maxMinutes: number | null;
+  /** Whether every firing starts from nothing, as `routines.freshContext`. */
+  freshContext: boolean;
   nextRunAt: Date;
   channelId: string;
   /** The target channel's name, or null when the row is gone entirely rather than soft-deleted. */
@@ -1255,6 +1257,7 @@ export function createRoutineStore(database: Database): RoutineStore {
           timezone: routine.timezone,
           enabled: routine.enabled,
           maxMinutes: routine.maxMinutes,
+          freshContext: routine.freshContext,
           nextRunAt: routine.nextRunAt,
           channelId: routine.channelId,
           channelName,

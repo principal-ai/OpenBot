@@ -146,9 +146,19 @@ export function botChatTools(
           .describe(
             "How many minutes one run may take before it is stopped. Omit it for the default of 5. Raise it for work that is long on purpose.",
           ),
+        fresh_context: z
+          .boolean()
+          .optional()
+          .describe(
+            "True starts every run from nothing, without the conversation so far; the reply is still posted there. Use it when the instruction holds everything the work needs: a routine that continues its conversation reads every earlier run again, and one that runs often outgrows its model.",
+          ),
       }),
-      run: (chat, { max_minutes, ...args }) =>
-        chat.createRoutine({ ...args, maxMinutes: max_minutes }),
+      run: (chat, { max_minutes, fresh_context, ...args }) =>
+        chat.createRoutine({
+          ...args,
+          maxMinutes: max_minutes,
+          freshContext: fresh_context,
+        }),
     }),
     tool({
       name: "list_routines",
@@ -185,6 +195,19 @@ export function botChatTools(
       }),
       run: (chat, { conversation, routine, max_minutes }) =>
         chat.setRoutineTimeLimit(conversation, routine, max_minutes),
+    }),
+    tool({
+      name: "set_routine_fresh_context",
+      title: "Set whether a routine starts fresh",
+      description:
+        "Set whether every run of a routine starts from nothing, without the conversation so far. A routine that continues its conversation reads every earlier run again, so one that runs often ends up failing because the conversation is too long for the model; turning this on stops that. list_routines gives each routine's setting as freshContext.",
+      input: z.object({
+        conversation,
+        routine: z.string().describe("A routine id from list_routines."),
+        fresh_context: z.boolean(),
+      }),
+      run: (chat, { conversation, routine, fresh_context }) =>
+        chat.setRoutineFreshContext(conversation, routine, fresh_context),
     }),
     tool({
       name: "delete_routine",

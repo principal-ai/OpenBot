@@ -765,6 +765,7 @@ export function createDeliveryRoutes(deps: {
         enabled: routine.enabled,
         // Null is the default of 5.
         maxMinutes: routine.maxMinutes,
+        freshContext: routine.freshContext,
         nextRunAt: routine.nextRunAt,
         lastRun: routine.lastRun,
       });
@@ -783,6 +784,7 @@ export function createDeliveryRoutes(deps: {
             title: z.string().optional(),
             timezone: z.string().max(100).optional(),
             maxMinutes: minutes.optional(),
+            freshContext: z.boolean().optional(),
           })
           .parse(await c.req.json());
         if (!reaches(c, input.agentId))
@@ -797,6 +799,7 @@ export function createDeliveryRoutes(deps: {
             title: input.title,
             timezone: input.timezone,
             maxMinutes: input.maxMinutes,
+            freshContext: input.freshContext,
           }),
         );
         const found = (await mine(c, c.req.param("id"))).find(
@@ -838,6 +841,26 @@ export function createDeliveryRoutes(deps: {
             routineStore.update(c.var.actor.id, id, { maxMinutes }),
           );
           return c.json({ maxMinutes });
+        },
+      );
+      /*
+       * Whether every firing starts from nothing. A routine that continues its conversation reads
+       * every earlier firing again, so one that fires hourly outgrows its model within days and
+       * then fails every time; a token that made such a routine has to be able to put that right.
+       */
+      routes.put(
+        "/conversations/:id/routines/:routineId/fresh-context",
+        async (c) => {
+          const { freshContext } = z
+            .strictObject({ freshContext: z.boolean() })
+            .parse(await c.req.json());
+          const id = c.req.param("routineId");
+          if (!(await mine(c, c.req.param("id"))).some((row) => row.id === id))
+            throw new DeliveryNotFoundError("No such routine.");
+          await asRefusal(
+            routineStore.update(c.var.actor.id, id, { freshContext }),
+          );
+          return c.json({ freshContext });
         },
       );
       routes.delete("/conversations/:id/routines/:routineId", async (c) => {
