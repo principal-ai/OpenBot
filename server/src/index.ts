@@ -278,6 +278,7 @@ import { createModelCatalogue } from "./model-catalogue";
 import { createModelCatalogues } from "./model-catalogues";
 import { handoverFrom } from "./oauth/handover";
 import { reviewAccountFrom } from "./oauth/review";
+import { internalPagesFrom } from "./mcp/internal-pages";
 import { createOAuthStore } from "./oauth/store";
 import { createSignInNotifier, createSignInResumer } from "./passwords/resume";
 import { createSignInService } from "./passwords/service";
@@ -1435,6 +1436,20 @@ const reviewAccount = (() => {
     console.error(
       JSON.stringify({
         type: "review-account-disabled",
+        reason: error instanceof Error ? error.message : String(error),
+      }),
+    );
+    return null;
+  }
+})();
+// The same for the internal site's request tools at /mcp: a mistake turns them off and says so.
+const internalPages = (() => {
+  try {
+    return internalPagesFrom(process.env);
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        type: "internal-pages-disabled",
         reason: error instanceof Error ? error.message : String(error),
       }),
     );
@@ -3923,6 +3938,21 @@ const app = createApp(
       mcp: {
         trailsUrl: process.env.TRAILS_MCP_URL?.trim() || undefined,
         trailsToken: process.env.TRAILS_INGEST_TOKEN?.trim() || undefined,
+        ...(internalPages
+          ? {
+              pages: {
+                settings: internalPages,
+                emailOf: async (userId: string) =>
+                  (
+                    await database
+                      .select({ email: users.email })
+                      .from(users)
+                      .where(eq(users.id, userId))
+                      .limit(1)
+                  )[0]?.email ?? null,
+              },
+            }
+          : {}),
         // The Bot is told as the person it belongs to, in a conversation of its own, as a message of theirs would be.
         tellBot: async (agentId: string, text: string) => {
           const [row] = await database

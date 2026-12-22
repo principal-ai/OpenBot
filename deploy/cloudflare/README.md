@@ -21,6 +21,7 @@ Set each with `npx wrangler secret put NAME` from this folder (or in the dashboa
 | `MACHINE_ACCOUNT_TOKEN` | Optional. The token a public page's chat uses, as an account of its own: `echo "obt_$(openssl rand -base64 32 \| tr '+/' '-_' \| tr -d '=')"`. Needs `MACHINE_ACCOUNT_AGENT_IDS` in `vars`; see `.env.example`. |
 | `HANDOVER_SECRET` | Optional. Shared with the one site that hands over people it signed in, at least 32 characters: `openssl rand -base64 48`. Needs `HANDOVER_ISSUER` and `HANDOVER_AGENT_IDS` in `vars`. With any of the three missing the handover is off. |
 | `BOT_READER_KEY` | Optional. The key another site reads Bots' instructions and tools with: `echo "obr_$(openssl rand -base64 32 \| tr '+/' '-_' \| tr -d '=')"`. Needs `BOT_READER_AGENT_IDS` in `vars`; see `.env.example`. |
+| `INTERNAL_PAGES_MCP_TOKEN` | Optional. The internal site's `MCP_TOKEN`, the same value, so the hosted `/mcp` can pass on that site's request tools. Needs `INTERNAL_PAGES_MCP_URL` and `INTERNAL_PAGES_EMAILS` in `vars`: only those addresses are offered the tools. Without it they are off. |
 
 ## Deploy
 

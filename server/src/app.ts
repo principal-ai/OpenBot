@@ -128,6 +128,10 @@ import {
 import { createOutlineStart } from "./mcp/outline-start";
 import { createMcpHandler } from "./mcp/handler";
 import { createTrailsProxy } from "./mcp/trails-proxy";
+import {
+  createInternalPages,
+  type InternalPagesSettings,
+} from "./mcp/internal-pages";
 import type { MemoryIngestion } from "./memory/ingestion";
 import { createMemoryRoutes } from "./memory/routes";
 import type { MemoryStore } from "./memory/store";
@@ -499,6 +503,11 @@ export function createApp(
         trailsUrl?: string;
         /** This deployment's key for the trails server, which offers the dictionary only to it. */
         trailsToken?: string;
+        /** The internal site whose request tools it passes through, to the people that site admits. See mcp/internal-pages.ts. */
+        pages?: {
+          settings: InternalPagesSettings;
+          emailOf(userId: string): Promise<string | null>;
+        };
         /** Sends a Bot a message as its owner, in a new conversation, for a caller that is no person. See mcp/outline-start.ts. */
         tellBot?: (agentId: string, text: string) => Promise<void>;
         /** This deployment's public address. With it, apps can sign in to `/mcp` with OAuth. */
@@ -1970,7 +1979,15 @@ export function createApp(
         app.route("/", routes.open);
         app.route("/api/oauth", routes.session);
       }
+      const pages = coworker.delivery.mcp?.pages;
       const mcp = createMcpHandler({
+        // The internal site's request tools, for the people that site admits and nobody else.
+        pages: pages
+          ? createInternalPages(pages.settings, {
+              resolve: (token) => tokens.store.resolve(token),
+              emailOf: pages.emailOf,
+            })
+          : undefined,
         resourceMetadata:
           publicUrl && oauth ? resourceMetadataUrl(publicUrl) : undefined,
         appUrl: publicUrl,

@@ -45,6 +45,13 @@
     // The Bot that is told at once when the hosted /mcp is asked for a repository's outline, so the
     // ask does not wait for that Bot's routine: Onboarding Bot. Unset, it waits.
     "TRAILS_OUTLINE_BOT": "agent_b1098346-3c6c-4839-a011-3ef2e9915c8a",
+    // The internal site, whose request tools the hosted /mcp passes through (requests, request,
+    // add_request, move_request). Its token is the INTERNAL_PAGES_MCP_TOKEN secret, the same value
+    // as that site's MCP_TOKEN. Without the secret the tools are off.
+    "INTERNAL_PAGES_MCP_URL": "https://internal.principalai.app/mcp",
+    // Who is offered those tools: the people the internal site admits. Keep it the same as that
+    // site's ALLOWED_EMAILS by hand. Empty, nobody is.
+    "INTERNAL_PAGES_EMAILS": "squall.leonhart.51993@gmail.com,mikefflannery@gmail.com,jflanneryallen@gmail.com",
     // Those Bots' routine runs are sent as well, as the tool calls they were, so the site can draw
     // on a repository's map which files each call touched. Only where a call went, and what a search
     // found: never what the Bot said or what a file held. Off unless `on`.

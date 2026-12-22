@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
 import { createMcpHandler } from "../src/mcp/handler";
+import {
+  createInternalPages,
+  internalPagesFrom,
+} from "../src/mcp/internal-pages";
 import { createTrailsProxy } from "../src/mcp/trails-proxy";
 
 // biome-ignore lint/suspicious/noExplicitAny: the tests read JSON-RPC replies without describing every shape.
@@ -426,4 +430,134 @@ test("an ask the site did not take, or with no Bot named, starts nothing", async
   );
   expect(unnamed.sent).toHaveLength(0);
   expect(unnamed.text).toContain("within 15 minutes");
+});
+
+/** The internal site's MCP server: the tools it offers its own Bot, and what it was sent. */
+function internalSite() {
+  const sent: { auth: string | null; method: string; name?: string }[] = [];
+  const fetch = async (_url: string, init?: RequestInit) => {
+    const message = JSON.parse(String(init?.body));
+    sent.push({
+      auth: new Headers(init?.headers).get("authorization"),
+      method: message.method,
+      name: message.params?.name,
+    });
+    return Response.json({
+      jsonrpc: "2.0",
+      id: 1,
+      result:
+        message.method === "tools/list"
+          ? {
+              tools: [
+                { name: "requests", inputSchema: { type: "object" } },
+                { name: "move_request", inputSchema: { type: "object" } },
+                // Offered to the site's own Bot, and never passed on from here.
+                { name: "spend", inputSchema: { type: "object" } },
+                { name: "save_company_facts", inputSchema: { type: "object" } },
+              ],
+            }
+          : { content: [{ type: "text", text: "Request 16: open" }] },
+    });
+  };
+  return { fetch, sent };
+}
+
+const OUTSIDER = `obt_${"b".repeat(43)}`;
+const REVIEWER = `obt_${"c".repeat(43)}`;
+
+function withInternalSite(emails = "Admitted@Example.com") {
+  const site = internalSite();
+  const settings = internalPagesFrom({
+    INTERNAL_PAGES_MCP_URL: "https://internal.test/mcp",
+    INTERNAL_PAGES_MCP_TOKEN: "the-site-token",
+    INTERNAL_PAGES_EMAILS: emails,
+  });
+  if (!settings) throw new Error("The settings were not read.");
+  const mcp = createMcpHandler({
+    dispatch: () => Response.json({}),
+    verify: async () => true,
+    pages: createInternalPages(settings, {
+      fetch: site.fetch,
+      resolve: async (token) =>
+        token === TOKEN
+          ? { userId: "admitted" }
+          : token === REVIEWER
+            ? { userId: "admitted", review: true }
+            : { userId: "outsider" },
+      emailOf: async (userId) =>
+        userId === "admitted" ? "admitted@example.com" : "else@example.com",
+    }),
+  });
+  const ask = async (body: unknown, token = TOKEN) =>
+    (await (await mcp(post(body, token))).json()) as {
+      result: Json;
+      error?: Json;
+    };
+  const names = async (token = TOKEN) =>
+    (
+      await ask({ jsonrpc: "2.0", id: 1, method: "tools/list" }, token)
+    ).result.tools.map((tool: Json) => tool.name) as string[];
+  const move = {
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: { name: "move_request", arguments: { id: 16, status: "taken" } },
+  };
+  return { site, ask, names, move };
+}
+
+test("the internal site's request tools are offered to a person it admits, with the deployment's key and nothing of the caller's", async () => {
+  const { site, ask, names, move } = withInternalSite();
+  const listed = await names();
+  expect(listed).toContain("requests");
+  expect(listed).toContain("move_request");
+  // Only the request tools are passed on, whatever else the site offers its own Bot.
+  expect(listed).not.toContain("spend");
+  expect(listed).not.toContain("save_company_facts");
+  const moved = await ask(move);
+  expect(moved.result.content[0].text).toBe("Request 16: open");
+  expect(site.sent.at(-1)).toEqual({
+    auth: "Bearer the-site-token",
+    method: "tools/call",
+    name: "move_request",
+  });
+  // A tool the site has but this server does not pass on cannot be called through it.
+  const spend = await ask({
+    jsonrpc: "2.0",
+    id: 3,
+    method: "tools/call",
+    params: { name: "spend" },
+  });
+  expect(spend.error.message).toBe("Unknown tool: spend");
+});
+
+test("to anybody else the internal site's tools do not exist: not listed, and a call is an unknown tool that never reaches the site", async () => {
+  for (const token of [OUTSIDER, REVIEWER]) {
+    const { site, ask, names, move } = withInternalSite();
+    expect(await names(token)).not.toContain("requests");
+    const refused = await ask(move, token);
+    expect(refused.error.message).toBe("Unknown tool: move_request");
+    expect(site.sent.some((each) => each.method === "tools/call")).toBe(false);
+  }
+  // With nobody listed, nobody is admitted.
+  const empty = withInternalSite("");
+  expect(await empty.names()).not.toContain("requests");
+});
+
+test("the internal site's settings are both or neither", () => {
+  expect(internalPagesFrom({})).toBeNull();
+  expect(() =>
+    internalPagesFrom({ INTERNAL_PAGES_MCP_URL: "https://internal.test/mcp" }),
+  ).toThrow("must be set together");
+  expect(
+    internalPagesFrom({
+      INTERNAL_PAGES_MCP_URL: " https://internal.test/mcp ",
+      INTERNAL_PAGES_MCP_TOKEN: "t",
+      INTERNAL_PAGES_EMAILS: " A@b.co , a@b.co ,,",
+    }),
+  ).toEqual({
+    url: "https://internal.test/mcp",
+    token: "t",
+    emails: ["a@b.co"],
+  });
 });

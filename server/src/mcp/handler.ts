@@ -10,14 +10,28 @@
  *
  * The dictionary tools, follow_repository and the two outline tools are passed through from the
  * trails server, which keeps them for our own servers. Its reading tools are public: a person adds that server beside this one.
+ *
+ * The internal site's request tools are passed through too, and those are the one thing here that
+ * is not for every token: see internal-pages.ts.
  */
 import { z } from "zod";
 import { createBotChat } from "./bot-chat";
 import { botChatTools } from "./tools";
 import { outlineNudge, outlineWasAsked, toldAtOnce } from "./outline-nudge";
+import type { InternalPages } from "./internal-pages";
 import type { TrailsProxy } from "./trails-proxy";
 
-const SERVER = { name: "principal-ai-team", version: "1.0.0", icons: [{ src: "https://principalai.stream/icon-512.png", mimeType: "image/png", sizes: ["512x512"] }] };
+const SERVER = {
+  name: "principal-ai-team",
+  version: "1.0.0",
+  icons: [
+    {
+      src: "https://principalai.stream/icon-512.png",
+      mimeType: "image/png",
+      sizes: ["512x512"],
+    },
+  ],
+};
 const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /** A request may last 100 seconds behind Cloudflare, so a send waits less than that. */
 const LIMITS = { defaultWait: 60, maxWait: 85 };
@@ -33,6 +47,8 @@ export type McpHandlerDeps = {
   /** Whether a token is a live one. Asked once per request, so a bad token is refused at the door. */
   verify(token: string): Promise<boolean>;
   trails?: TrailsProxy;
+  /** The internal site's request tools, for the people it admits and nobody else. */
+  pages?: InternalPages;
   /** The Bot that outlines repositories, started at once when an outline is asked for. See outline-nudge.ts. */
   outlineBot?: string;
   /** Where the OAuth discovery document is, so a 401 can tell an app how to sign in. */
@@ -120,14 +136,23 @@ export function createMcpHandler(deps: McpHandlerDeps) {
     if (deps.trails && (await deps.trails.owns(name))) {
       try {
         const result = await deps.trails.call(name, args);
-        if (name !== "request_outline" || !deps.outlineBot || !outlineWasAsked(result)) return result;
+        if (
+          name !== "request_outline" ||
+          !deps.outlineBot ||
+          !outlineWasAsked(result)
+        )
+          return result;
         // The ask is written down. Now the Bot is told, in a conversation of its own, and not waited for.
         try {
           await createBotChat({
             url: INTERNAL,
             token,
             fetch: async (url, init) => deps.dispatch(new Request(url, init)),
-          }).sendMessage({ bot: deps.outlineBot, text: outlineNudge((args as { repo?: unknown } | null)?.repo), waitSeconds: 0 });
+          }).sendMessage({
+            bot: deps.outlineBot,
+            text: outlineNudge((args as { repo?: unknown } | null)?.repo),
+            waitSeconds: 0,
+          });
           return toldAtOnce(result);
         } catch {
           return result;
@@ -141,7 +166,38 @@ export function createMcpHandler(deps: McpHandlerDeps) {
         );
       }
     }
+    // To a token the internal site does not admit, its tools do not exist: the same answer as any unknown name.
+    if (
+      deps.pages &&
+      (await deps.pages.proxy.owns(name)) &&
+      (await deps.pages.admits(token))
+    ) {
+      try {
+        return await deps.pages.proxy.call(name, args);
+      } catch (error) {
+        return toolText(
+          error instanceof Error
+            ? error.message
+            : "The internal site could not be reached.",
+          true,
+        );
+      }
+    }
     return null;
+  }
+
+  /** Every tool this token is offered. Principal AI's own come first and are never shadowed, then the trails server's. */
+  async function listFor(token: string) {
+    const listed: { name: string }[] = listOwn();
+    const add = (extras: { name: string }[]) => {
+      for (const extra of extras)
+        if (!listed.some((tool) => tool.name === extra.name))
+          listed.push(extra);
+    };
+    add((await deps.trails?.tools()) ?? []);
+    if (deps.pages && (await deps.pages.admits(token)))
+      add(await deps.pages.proxy.tools());
+    return listed;
   }
 
   async function handle(token: string, message: Rpc) {
@@ -161,14 +217,7 @@ export function createMcpHandler(deps: McpHandlerDeps) {
       case "ping":
         return reply(id, {});
       case "tools/list":
-        return reply(id, {
-          tools: [
-            ...listOwn(),
-            ...((await deps.trails?.tools()) ?? []).filter(
-              (extra) => !tools.some((own) => own.name === extra.name),
-            ),
-          ],
-        });
+        return reply(id, { tools: await listFor(token) });
       case "tools/call": {
         const result = await call(
           token,

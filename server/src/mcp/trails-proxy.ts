@@ -28,9 +28,12 @@ const RETRY_MS = 30_000;
 const TIMEOUT_MS = 20_000;
 
 /** The reply to one JSON-RPC call, whether the server answered in JSON or as a one-event stream. */
-async function resultOf(response: Response): Promise<Record<string, unknown>> {
+async function resultOf(
+  response: Response,
+  server: string,
+): Promise<Record<string, unknown>> {
   if (!response.ok)
-    throw new Error(`The trails server answered ${response.status}.`);
+    throw new Error(`The ${server} answered ${response.status}.`);
   const text = await response.text();
   const body = response.headers
     .get("content-type")
@@ -46,7 +49,7 @@ async function resultOf(response: Response): Promise<Record<string, unknown>> {
     error?: { message?: string };
   };
   if (parsed.error)
-    throw new Error(parsed.error.message ?? "The trails server refused that.");
+    throw new Error(parsed.error.message ?? `The ${server} refused that.`);
   return parsed.result ?? {};
 }
 
@@ -56,11 +59,14 @@ export function createTrailsProxy(options: {
   token?: string;
   /** The tools to pass through. Left out, all of them. */
   only?: readonly string[];
+  /** What the server is called when it fails. The trails server when left out; see internal-pages.ts for the other. */
+  server?: string;
   fetch?: Fetch;
   now?: () => number;
 }) {
   const wire = options.fetch ?? fetch;
   const now = options.now ?? Date.now;
+  const server = options.server ?? "trails server";
   let cached: { tools: ProxiedTool[]; until: number } | null = null;
 
   async function rpc(method: string, params: unknown) {
@@ -77,6 +83,7 @@ export function createTrailsProxy(options: {
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       }),
+      server,
     );
   }
 
