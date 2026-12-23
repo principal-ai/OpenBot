@@ -143,8 +143,20 @@ export function createDeliveryRouter(deps: {
     kind: string;
     state: string;
   }): Promise<void>;
+  /**
+   * How many messages people sent may be answered at once on this replica. One, where it is left
+   * out, which is a sweep that takes a message and waits for its whole turn. See `sweep`.
+   */
+  inboundAtOnce?: number;
+  /** Told of a turn that failed after `sweep` stopped waiting for it. */
+  onBackgroundError?(kind: DeliveryWorkKind, error: unknown): void;
 }) {
   const leaseMs = 60_000;
+  const inboundAtOnce = Math.max(1, Math.floor(deps.inboundAtOnce ?? 1));
+  /** The turns `sweep` started and did not wait for. */
+  const answering = new Set<Promise<void>>();
+  /** The last turn started in each conversation, so the next one in it begins when that one ends. */
+  const lastIn = new Map<string, Promise<void>>();
   /**
    * Bindings with a paired chat turn open in this process. An approval or question raised during
    * that turn is shown in the turn itself (an OpenTag card, or text), so it is collected here rather
@@ -731,6 +743,105 @@ export function createDeliveryRouter(deps: {
       });
     return rows.length;
   }
+  /** One claimed item, seen through: its lease kept while it runs, then finished or handed back. */
+  async function work(
+    kind: DeliveryWorkKind,
+    item: WorkItem,
+    /** Awaited after the lease is being kept and before the work: something this must follow. */
+    after?: Promise<unknown>,
+  ) {
+    const controller = new AbortController();
+    let lost = false;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let heartbeat: Promise<void> = Promise.resolve();
+    const owns = async () => {
+      if (lost) return false;
+      const held = await deps.queue.renew({
+        kind,
+        key: item.key,
+        owner: deps.owner,
+        leaseMs,
+      });
+      if (!held) {
+        lost = true;
+        controller.abort();
+      }
+      return held;
+    };
+    const schedule = () => {
+      timer = setTimeout(() => {
+        heartbeat = (async () => {
+          try {
+            if ((await owns()) && !stopped) schedule();
+          } catch {
+            console.error(
+              JSON.stringify({
+                type: "delivery-lease-renewal-failed",
+                kind,
+                id: item.key,
+              }),
+            );
+            lost = true;
+            controller.abort();
+          }
+        })();
+      }, leaseMs / 3);
+      timer.unref?.();
+    };
+    schedule();
+    try {
+      await after;
+      await deliver(item, controller.signal, owns);
+      if (!lost)
+        await deps.queue.finish({ kind, key: item.key, owner: deps.owner });
+    } catch (error) {
+      if (!lost)
+        await deps.queue.release({
+          kind,
+          key: item.key,
+          owner: deps.owner,
+          delayMs: 60_000,
+          reason:
+            error instanceof DeliveryProviderError
+              ? error.message
+              : "Delivery processing failed.",
+        });
+      throw error;
+    } finally {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+      await heartbeat;
+    }
+  }
+  /**
+   * A message taken by `sweep` and answered without `sweep` waiting for it.
+   *
+   * IN ITS CONVERSATION'S ORDER. Two messages a person sent into one conversation are two turns on
+   * one thread, and the second must see what the first said. It waits for the one before it here,
+   * with its lease kept meanwhile; messages in different conversations wait for nobody.
+   */
+  function answer(item: WorkItem) {
+    const turn = (async () => {
+      const row = await deps.store.inbox(item.key).catch(() => null);
+      const conversation = row ? `${row.channelId}\n${row.agentId}` : null;
+      const before = conversation ? lastIn.get(conversation) : undefined;
+      const mine = work("delivery.inbound", item, before);
+      const settled = mine.then(
+        () => undefined,
+        () => undefined,
+      );
+      if (conversation) {
+        lastIn.set(conversation, settled);
+        void settled.then(() => {
+          if (lastIn.get(conversation) === settled) lastIn.delete(conversation);
+        });
+      }
+      await mine;
+    })().catch((error) => deps.onBackgroundError?.("delivery.inbound", error));
+    answering.add(turn);
+    void turn.finally(() => answering.delete(turn));
+  }
   return {
     receive,
     converse,
@@ -755,77 +866,37 @@ export function createDeliveryRouter(deps: {
         }),
       );
     },
+    /**
+     * Takes what is due and does it.
+     *
+     * One item, waited for, so a caller that sweeps again when this returns never has two in hand:
+     * that is every kind but a person's message, and a person's message too unless `inboundAtOnce`
+     * says otherwise.
+     *
+     * SEVERAL OF A PERSON'S MESSAGES AT ONCE, where `inboundAtOnce` is more than one. Somebody asking
+     * a Bot a question waited behind whoever asked before them, for that whole turn, though the two
+     * had nothing to do with each other. Up to that many are now in hand together: this takes as
+     * many as there is room for, starts them, and returns without waiting. The number is the bound
+     * `repeatAfterEach` exists to keep, which waiting for one turn used to be the only way to have.
+     */
     async sweep(kind: DeliveryWorkKind) {
+      const atOnce = kind === "delivery.inbound" ? inboundAtOnce : 1;
+      const room = atOnce === 1 ? 1 : atOnce - answering.size;
+      if (room <= 0) return;
       for (const item of await deps.queue.claim({
         kind,
         owner: deps.owner,
         leaseMs,
-        limit: 1,
+        limit: room,
         maxAttempts: 5,
       })) {
-        const controller = new AbortController();
-        let lost = false;
-        let stopped = false;
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        let heartbeat: Promise<void> = Promise.resolve();
-        const owns = async () => {
-          if (lost) return false;
-          const held = await deps.queue.renew({
-            kind,
-            key: item.key,
-            owner: deps.owner,
-            leaseMs,
-          });
-          if (!held) {
-            lost = true;
-            controller.abort();
-          }
-          return held;
-        };
-        const schedule = () => {
-          timer = setTimeout(() => {
-            heartbeat = (async () => {
-              try {
-                if ((await owns()) && !stopped) schedule();
-              } catch {
-                console.error(
-                  JSON.stringify({
-                    type: "delivery-lease-renewal-failed",
-                    kind,
-                    id: item.key,
-                  }),
-                );
-                lost = true;
-                controller.abort();
-              }
-            })();
-          }, leaseMs / 3);
-          timer.unref?.();
-        };
-        schedule();
-        try {
-          await deliver(item, controller.signal, owns);
-          if (!lost)
-            await deps.queue.finish({ kind, key: item.key, owner: deps.owner });
-        } catch (error) {
-          if (!lost)
-            await deps.queue.release({
-              kind,
-              key: item.key,
-              owner: deps.owner,
-              delayMs: 60_000,
-              reason:
-                error instanceof DeliveryProviderError
-                  ? error.message
-                  : "Delivery processing failed.",
-            });
-          throw error;
-        } finally {
-          stopped = true;
-          if (timer) clearTimeout(timer);
-          await heartbeat;
-        }
+        if (atOnce === 1) await work(kind, item);
+        else answer(item);
       }
+    },
+    /** Every turn `sweep` started and did not wait for, ended. For a test, and for shutting down. */
+    async idle() {
+      while (answering.size > 0) await Promise.all([...answering]);
     },
   };
 }

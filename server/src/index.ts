@@ -414,7 +414,11 @@ import { createVoiceSessionStore } from "./voice/sessions";
 import { createVoiceSummarizer } from "./voice/summary";
 import { readAuditEvent, readWhatIfVocabulary } from "./what-if";
 import { repeatAfterEach } from "./work/loop";
-import { createWorkQueue, type WorkOfferedListener } from "./work/queue";
+import {
+  createWorkQueue,
+  startWorkOfferedListener,
+  type WorkOfferedListener,
+} from "./work/queue";
 
 const config = loadConfig();
 
@@ -3030,6 +3034,20 @@ const deliveryRouter = createDeliveryRouter({
   authoriseScope: authoriseDeliveryScope,
   scopeFor: deliveryScopeFor,
   notifyEvent: (event) => responsibilityEngine.ingest(event),
+  /*
+   * People's messages answered together. Each is a whole Bot turn held in this process, so the
+   * number is small and is this replica's: OPENBOT_DELIVERY_AT_ONCE changes it, and 1 is the old
+   * one-at-a-time.
+   */
+  inboundAtOnce: Number(process.env.OPENBOT_DELIVERY_AT_ONCE?.trim() || 3) || 3,
+  onBackgroundError: (kind, error) =>
+    console.error(
+      JSON.stringify({
+        type: "delivery-worker-error",
+        kind,
+        errorType: error instanceof Error ? error.name : "UnknownError",
+      }),
+    ),
   runTurn: async (input) => {
     if (!(await authoriseDeliveryScope(input)))
       throw new Error(
@@ -3247,20 +3265,67 @@ const wakeUpSweep = repeatAfterEach(async () => {
 const wakeUpReaper = repeatAfterEach(async () => {
   await wakeUpRunner.reap().catch(() => 0);
 }, 60 * 60_000);
-const deliverySweeps = DELIVERY_WORK_KINDS.map((kind) =>
-  repeatAfterEach(async () => {
-    try {
-      await deliveryRouter.sweep(kind);
-    } catch (error) {
-      console.error(
-        JSON.stringify({
-          type: "delivery-worker-error",
-          kind,
-          errorType: error instanceof Error ? error.name : "UnknownError",
-        }),
-      );
+/*
+ * ONE SWEEP OF A KIND AT A TIME, from the timer and from the wake-up below. A sweep of people's
+ * messages takes as many as there is room for and returns without waiting for their turns, so two
+ * of them together would each count the same room and take it twice. One asked for while another
+ * runs is remembered and run when that one ends: it may be for a message the running claim missed.
+ */
+const deliverySweepOf = (kind: (typeof DELIVERY_WORK_KINDS)[number]) => {
+  let sweeping = false;
+  let again = false;
+  return async () => {
+    if (sweeping) {
+      again = true;
+      return;
     }
-  }, 2_000),
+    sweeping = true;
+    try {
+      do {
+        again = false;
+        try {
+          await deliveryRouter.sweep(kind);
+        } catch (error) {
+          console.error(
+            JSON.stringify({
+              type: "delivery-worker-error",
+              kind,
+              errorType: error instanceof Error ? error.name : "UnknownError",
+            }),
+          );
+        }
+      } while (again);
+    } finally {
+      sweeping = false;
+    }
+  };
+};
+const deliverySweepByKind = new Map(
+  DELIVERY_WORK_KINDS.map((kind) => [kind as string, deliverySweepOf(kind)]),
+);
+const deliverySweeps = [...deliverySweepByKind.values()].map((sweep) =>
+  repeatAfterEach(sweep, 2_000),
+);
+/*
+ * A MESSAGE IS ANSWERED WHEN IT ARRIVES, not at the next poll. Somebody who asked a Bot a question
+ * waited up to two seconds for the timer above to notice it. The queue says aloud what it is
+ * offered; the timer stays as the backstop, and a wake-up lost costs one interval and no message.
+ * Never awaited: a server that cannot listen still answers, two seconds later.
+ */
+let deliveryWake: WorkOfferedListener | undefined;
+void startWorkOfferedListener(config.databaseUrl, (kind) => {
+  void deliverySweepByKind.get(kind)?.();
+}).then(
+  (listener) => {
+    deliveryWake = listener;
+  },
+  (error) =>
+    console.error(
+      JSON.stringify({
+        type: "delivery-wake-unavailable",
+        errorType: error instanceof Error ? error.name : "UnknownError",
+      }),
+    ),
 );
 
 const personResponseOwner = workOwner("person-response");
@@ -4357,6 +4422,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     if (autoApproveTimer) clearInterval(autoApproveTimer);
     for (const sweep of deliverySweeps) sweep.stop();
     void Promise.allSettled([
+      deliveryWake?.stop(),
       productTelemetry.flush(),
       channelActivityListener.stop(),
       deliveryMessageWatch.stop(),

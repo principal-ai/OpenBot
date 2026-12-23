@@ -481,3 +481,83 @@ test("the person's update routing decides which transports carry each kind", asy
     }),
   ).toEqual(["reply:push", "question:slack"]);
 });
+
+test("people's messages are answered together up to the number asked for, and one conversation's in order", async () => {
+  const f = fixture();
+  // Four messages waiting: two in one conversation, then one each in two others.
+  const where: Record<string, string> = {
+    a1: "channel-a",
+    a2: "channel-a",
+    b1: "channel-b",
+    c1: "channel-c",
+  };
+  const waiting = Object.keys(where);
+  const asked: number[] = [];
+  const started: string[] = [];
+  const ending = new Map<string, () => void>();
+  const finished: string[] = [];
+  const router = createDeliveryRouter({
+    store: {
+      ...f.store,
+      inbox: async (id: string) => ({
+        ...f.inbox,
+        id,
+        source: "native" as const,
+        bindingId: null,
+        channelId: where[id] ?? "channel",
+        text: id,
+      }),
+    } as never,
+    queue: {
+      claim: async ({ kind, limit = 1 }) => {
+        asked.push(limit);
+        return waiting
+          .splice(0, limit)
+          .map((key) => ({ kind, key, payload: {}, attempts: 1 }));
+      },
+      renew: async () => true,
+      finish: async ({ key }) => {
+        finished.push(key);
+        return true;
+      },
+      release: async () => true,
+    },
+    owner: "worker",
+    authoriseScope: async () => true,
+    scopeFor: async () => null,
+    runTurn: async (input) => {
+      started.push(input.text);
+      await new Promise<void>((end) => ending.set(input.text, end));
+      return { replyText: "Reply" };
+    },
+    providers: {},
+    inboundAtOnce: 3,
+  });
+  const settle = () => new Promise((done) => setTimeout(done, 5));
+
+  // The sweep takes three, the room there is, and returns with their turns still running.
+  await router.sweep("delivery.inbound");
+  await settle();
+  expect(asked).toEqual([3]);
+  // The second message in a conversation waits for the first; another conversation's does not.
+  expect(started).toEqual(["a1", "b1"]);
+  // Full: nothing more is taken.
+  await router.sweep("delivery.inbound");
+  expect(asked).toEqual([3]);
+
+  ending.get("a1")?.();
+  await settle();
+  expect(started).toEqual(["a1", "b1", "a2"]);
+  // One ended, so there is room for one.
+  await router.sweep("delivery.inbound");
+  await settle();
+  expect(asked).toEqual([3, 1]);
+  expect(started).toEqual(["a1", "b1", "a2", "c1"]);
+
+  for (const end of ending.values()) end();
+  await router.idle();
+  expect([...finished].sort()).toEqual(["a1", "a2", "b1", "c1"]);
+  // Every other kind is still one at a time, waited for.
+  await router.sweep("delivery.outbound");
+  expect(asked).toEqual([3, 1, 1]);
+});
