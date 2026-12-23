@@ -55,6 +55,7 @@ import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import { atStart, useManagePaths } from "@/lib/manage-paths";
 import {
   addCuratedServerMutationOptions,
+  addCustomServerMutationOptions,
   connectAccountMutationOptions,
   grantPlugin,
   invalidatePlugins,
@@ -342,6 +343,10 @@ export function PluginPage({
     ...addCuratedServerMutationOptions(queryClient),
     ...report,
   });
+  const addCustom = useMutation({
+    ...addCustomServerMutationOptions(queryClient),
+    ...report,
+  });
   const registerClient = useMutation({
     ...registerOAuthClientMutationOptions(queryClient),
     ...report,
@@ -517,6 +522,37 @@ export function PluginPage({
   const brokeredApp = personal
     ? { title, kind: brokeredAccount.kind }
     : undefined;
+
+  /**
+   * A new token for a server that is already here: the same two writes as adding one. The first
+   * retires the old credential, so the server is pointed at the new one before the dialog closes.
+   * Saving with nothing typed changes nothing.
+   */
+  const replaceToken = async () => {
+    if (!server || !token.trim()) {
+      setDialog(null);
+      return;
+    }
+    setError(null);
+    try {
+      const credentialId = await storeMcpToken(key, token);
+      if (server.provenance === "custom") {
+        await addCustom.mutateAsync({
+          id: server.id,
+          title: server.title,
+          url: server.url,
+          credentialId,
+        });
+      } else {
+        await addCurated.mutateAsync({ key, credentialId });
+      }
+      setToken("");
+      setDialog(null);
+    } catch (thrown) {
+      setError((thrown as Error).message);
+      setDialog(null);
+    }
+  };
 
   /** Adding is two writes when a token was typed: the credential, then the record pointing at it. */
   const add = async () => {
@@ -1618,6 +1654,10 @@ export function PluginPage({
               onClick={() => {
                 if (!server) {
                   void add();
+                  return;
+                }
+                if (dialog === "token") {
+                  void replaceToken();
                   return;
                 }
                 if (dialog === "client") {
