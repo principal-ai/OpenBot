@@ -163,7 +163,8 @@ function fixture(
         },
       },
       scopeFor: async (ownerUserId, channelId, agentId) =>
-        ownerUserId === owner && channelId === "ch"
+        // "new" is the conversation `startConversation` makes below.
+        ownerUserId === owner && (channelId === "ch" || channelId === "new")
           ? { ownerUserId, channelId, agentId, threadId: "t" }
           : null,
       listConversations: async () => ({
@@ -390,6 +391,29 @@ test("a token sends to, reads and lists only its own Bots' conversations", async
     body: { agentId: "bot-a" },
   });
   expect(started.status).toBe(201);
+  expect(sent).toHaveLength(1);
+
+  // Started with its first message: one call makes the conversation and queues the question.
+  const asked = await call("/conversations", {
+    token,
+    body: { agentId: "bot-a", text: "first question" },
+  });
+  expect(asked.status).toBe(201);
+  expect(await asked.json()).toEqual({
+    conversation: { id: "new", agentIds: ["bot-a"] },
+    message: { queued: true, id: "m1" },
+  });
+  expect(sent.at(-1)).toEqual({ agentId: "bot-a", text: "first question" });
+  // Another Bot's is refused before anything is made or sent.
+  expect(
+    (
+      await call("/conversations", {
+        token,
+        body: { agentId: "bot-b", text: "first question" },
+      })
+    ).status,
+  ).toBe(403);
+  expect(sent).toHaveLength(2);
 });
 
 test("a token deletes only a conversation one of its Bots is in, and one kept to its named Bots deletes none", async () => {
@@ -1502,6 +1526,16 @@ test("the review account's token chats, a few messages a day, and does nothing e
   expect((await say()).status).toBe(202);
   const over = await say();
   expect(over.status).toBe(429);
+  expect(sent.length).toBe(2);
+  // A conversation started with its first message is a message too, and is refused the same.
+  expect(
+    (
+      await call("/conversations", {
+        token,
+        body: { agentId: "bot-a", text: "hello" },
+      })
+    ).status,
+  ).toBe(429);
   expect(sent.length).toBe(2);
   // Reading and starting a conversation are not counted.
   expect(

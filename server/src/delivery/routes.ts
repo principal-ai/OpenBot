@@ -488,9 +488,19 @@ export function createDeliveryRoutes(deps: {
         ...(offered ? { models: offered } : {}),
       });
     });
+    /*
+     * STARTS A CONVERSATION, AND WITH `text` SENDS ITS FIRST MESSAGE TOO. A page that asks a Bot
+     * always did both, as two calls, and each signed the token in and crossed to the database again
+     * before the question was queued. The message goes through every check a message sent into the
+     * conversation afterwards goes through, in the same order; only the second request is saved.
+     */
     routes.post("/conversations", async (c) => {
-      const { agentId } = z
-        .strictObject({ agentId: z.string().min(1) })
+      const { agentId, text, externalId } = z
+        .strictObject({
+          agentId: z.string().min(1),
+          text: z.string().trim().min(1).max(16_000).optional(),
+          externalId: z.string().uuid().optional(),
+        })
         .parse(await c.req.json());
       if (!reaches(c, agentId)) return c.json({ error: OTHER_BOT }, 403);
       if (
@@ -499,13 +509,36 @@ export function createDeliveryRoutes(deps: {
         ))
       )
         throw new DeliveryRefusedError("Choose a Bot you can talk to.");
+      /*
+       * The review account's day is counted by path, above, for a message sent into a conversation.
+       * This one arrives by another path and is counted here, before anything is made.
+       */
+      const grant = c.var.apiToken;
+      if (text !== undefined && grant?.review) {
+        const counted =
+          grant.grantId !== null &&
+          (await tokens.reviewMessage?.(grant.grantId));
+        if (!counted)
+          return c.json(
+            { error: "This account has sent all its messages for today." },
+            429,
+          );
+      }
       const made = await stage("startConversation", () =>
         tokens.startConversation(c.var.actor.id, agentId),
       );
-      return c.json(
-        { conversation: { id: made.id, agentIds: made.agentIds } },
-        201,
+      const conversation = { id: made.id, agentIds: made.agentIds };
+      if (text === undefined) return c.json({ conversation }, 201);
+      const scope = await stage("scope", () =>
+        ownedScope(deps.scopeFor, c.var.actor.id, {
+          channelId: made.id,
+          agentId,
+        }),
       );
+      const message = await stage("receive", () =>
+        deps.router.receiveNative(scope, text, externalId ?? randomUUID()),
+      );
+      return c.json({ conversation, message }, 201);
     });
     /*
      * Proposals. A token that may propose asks its person to create a Bot, add a server, or change
