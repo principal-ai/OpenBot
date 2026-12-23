@@ -29,6 +29,7 @@ import type {
   RecordedScheme,
 } from "../broker";
 import { type CatalogueEntry, resolveServerUrl } from "../catalogue";
+import type { DeploymentKey } from "../deployment-keys";
 import { type ListedTool, McpServerError } from "../mcp";
 import type { AccountMode } from "../shared-accounts";
 import type { SharedUseGate } from "../shared-use-store";
@@ -1372,6 +1373,17 @@ export type PluginStoreOptions = {
    * such a server cannot be added and a call to one already stored is refused.
    */
   entra?: EntraTokens;
+  /**
+   * Addresses this deployment holds a key for in its own settings.
+   *
+   * A server an admin gave a key, standing at one of these addresses, is reached with the
+   * deployment's key and not the one in the vault. So a key held in two places cannot come apart:
+   * replacing it is one change to the deployment's settings and none to the server.
+   *
+   * Only a server that already holds a key. Anybody may add a server by its address with no key,
+   * and that must not hand them this one.
+   */
+  deploymentKeys?: readonly DeploymentKey[];
 };
 
 /** One in-flight Arcade authorization attempt, as the table stores it. */

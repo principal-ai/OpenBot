@@ -1347,10 +1347,32 @@ await ensureSingleUserIdentity(database, {
   provider: composio?.provider ?? null,
 });
 
+/*
+ * The internal site's key, for the request tools at /mcp and for any Bot's server at that address.
+ * Read before the plugin store, which is told the address. A mistake turns both off and says so.
+ */
+const internalPages = (() => {
+  try {
+    return internalPagesFrom(process.env);
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        type: "internal-pages-disabled",
+        reason: error instanceof Error ? error.message : String(error),
+      }),
+    );
+    return null;
+  }
+})();
+
 // In the personal edition, every tool an app lists goes to every Bot; in every edition, Routines
 // is given to every Bot. See personal-defaults.ts.
 const pluginStore = withPersonalDefaults(
   createPluginStore({
+    // The internal site's key is this deployment's own, so a Bot's server there needs no copy.
+    deploymentKeys: internalPages
+      ? [{ url: internalPages.url, token: internalPages.token }]
+      : [],
     database,
     deploymentId,
     auditStore: bootAuditStore,
@@ -1436,20 +1458,6 @@ const reviewAccount = (() => {
     console.error(
       JSON.stringify({
         type: "review-account-disabled",
-        reason: error instanceof Error ? error.message : String(error),
-      }),
-    );
-    return null;
-  }
-})();
-// The same for the internal site's request tools at /mcp: a mistake turns them off and says so.
-const internalPages = (() => {
-  try {
-    return internalPagesFrom(process.env);
-  } catch (error) {
-    console.error(
-      JSON.stringify({
-        type: "internal-pages-disabled",
         reason: error instanceof Error ? error.message : String(error),
       }),
     );

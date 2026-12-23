@@ -34,6 +34,7 @@ import {
 } from "../access";
 import { type Decides, type SchemeKind, schemeKind } from "../broker";
 import { type CatalogueEntry, catalogueEntry } from "../catalogue";
+import { deploymentKeyFor } from "../deployment-keys";
 import { registerDynamicClient } from "../oauth";
 import {
   accessTokenLive,
@@ -566,6 +567,8 @@ export function createStoreContext(options: PluginStoreOptions) {
     row: {
       id: string;
       title: string;
+      /** Where the server stands, for {@link deploymentKeyFor}. */
+      url: string;
       credentialId: string | null;
       /** The Entra scope a `person-entra` server is reached with; see `mcpServers.entraScope`. */
       entraScope?: string | null;
@@ -848,6 +851,9 @@ export function createStoreContext(options: PluginStoreOptions) {
     }
 
     if (access.credential !== "person-oauth") {
+      // The deployment's own key for this address comes before the copy an admin once typed.
+      const held = deploymentKeyFor(options.deploymentKeys, row);
+      if (held) return { token: held };
       const token = row.credentialId
         ? await secretFor(
             row.credentialId,
