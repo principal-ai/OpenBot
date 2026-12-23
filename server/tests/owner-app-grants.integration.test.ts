@@ -484,6 +484,60 @@ describe("a Team Bot whose owner gave it their own Gmail", () => {
       accountHolder: "owner",
     });
   });
+
+  test("asked about every tool at once, the answers are the same and what does not depend on the tool is read once", async () => {
+    const bot = await botOf(owner);
+    await connect(owner);
+    await connect(teammate);
+    // One action an admin gave and one the owner gave: the first is the owner's account, the second never is.
+    await store.grant("mcp", `${GMAIL}/SEND`, bot, "admin@example.test");
+    const given = await appAs(owner).request(
+      `/api/plugins/for/${bot}/apps/${GMAIL}/give`,
+      send("POST"),
+    );
+    expect(given.status).toBe(200);
+    await teamBots.publish({ id: owner, role: "user" }, bot, {
+      audience: "team",
+      emails: [],
+      groups: [],
+    });
+    await teamBots.consent(
+      { id: teammate, role: "user" },
+      bot,
+      GMAIL,
+      "allow_always",
+    );
+    const refs = [`${GMAIL}/SEND`, `${GMAIL}/FETCH`, `${GMAIL}/NOT_GRANTED`];
+    const asked: string[] = [];
+    const counting = createTeamBots({
+      database,
+      connectedServers: (userId) => {
+        asked.push(userId);
+        return connectedServers(userId);
+      },
+    });
+    const each: string[] = [];
+    for (const ref of refs)
+      each.push(await counting.credentialActorFor(teammate, bot)(ref));
+    const oneByOne = asked.length;
+    asked.length = 0;
+    const listing = counting.credentialActorForListing(teammate, bot);
+    const together: string[] = [];
+    for (const ref of refs) together.push(await listing(ref));
+
+    expect(together).toEqual(each);
+    expect(each[0]).toBe(owner);
+    // Nobody's connections twice, however many tools.
+    expect(asked).toContain(owner);
+    expect(new Set(asked).size).toBe(asked.length);
+    expect(oneByOne).toBeGreaterThan(asked.length);
+    // The owner asking about their own Bot is answered without reading any of it.
+    asked.length = 0;
+    expect(await counting.credentialActorForListing(owner, bot)(refs[0])).toBe(
+      owner,
+    );
+    expect(asked).toEqual([]);
+  });
 });
 
 describe("a Shared app whose rule lets Bot owners decide", () => {

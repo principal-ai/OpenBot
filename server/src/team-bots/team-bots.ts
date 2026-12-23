@@ -145,6 +145,77 @@ export function createTeamBots(options: {
     return row;
   }
 
+  /**
+   * Whose account a call to `ref` goes out on, given how to read what that depends on. The rule is
+   * `credentialActorFor`'s, written there; the two ways of asking differ only in how often they read.
+   */
+  function accountFor(
+    actorId: string,
+    botId: string,
+    read: {
+      publication: () => ReturnType<typeof publication>;
+      grantedAs: (ref: string) => Promise<"admin" | "owner" | null | undefined>;
+      connected: ConnectionReader;
+    },
+  ) {
+    return async (ref: string): Promise<string> => {
+      const published = await read.publication();
+      const owner = published?.ownerUserId;
+      if (!owner || owner === actorId) return actorId;
+      const serverId = ref.split("/")[0] ?? "";
+      if (
+        (await read.grantedAs(ref)) !== "owner" &&
+        (await read.connected(owner)).has(serverId)
+      )
+        return owner;
+      if (!(await read.connected(actorId)).has(serverId)) return actorId;
+      const [consent] = await database
+        .select({ decision: teamBotConsents.decision })
+        .from(teamBotConsents)
+        .where(
+          and(
+            eq(teamBotConsents.userId, actorId),
+            eq(teamBotConsents.agentId, botId),
+            eq(teamBotConsents.serverId, serverId),
+          ),
+        )
+        .limit(1);
+      if (consent?.decision === "always") return actorId;
+      const [everyBot] = await database
+        .select({ serverId: teamBotConsentDefaults.serverId })
+        .from(teamBotConsentDefaults)
+        .where(
+          and(
+            eq(teamBotConsentDefaults.userId, actorId),
+            eq(teamBotConsentDefaults.serverId, serverId),
+          ),
+        )
+        .limit(1);
+      if (everyBot) return actorId;
+      if (consent?.decision === "once") {
+        // Spent by exactly one call: whichever call deletes it is the one that may go.
+        const spent = await database
+          .delete(teamBotConsents)
+          .where(
+            and(
+              eq(teamBotConsents.userId, actorId),
+              eq(teamBotConsents.agentId, botId),
+              eq(teamBotConsents.serverId, serverId),
+              eq(teamBotConsents.decision, "once"),
+            ),
+          )
+          .returning({ serverId: teamBotConsents.serverId });
+        if (spent.length) return actorId;
+      }
+      const message = `This Team Bot wants to use your own ${serverId} account. Choose Allow once, Always allow, or Skip, then ask again.`;
+      listening.get(`${actorId}\n${botId}`)?.push({ botId, serverId, message });
+      throw new PluginRefusedError(
+        `${TEAM_BOT_CONSENT_MARKER}${JSON.stringify({ botId, serverId })} ${message}`,
+        null,
+      );
+    };
+  }
+
   return {
     teamBotAccess,
 
@@ -164,75 +235,81 @@ export function createTeamBots(options: {
      * it. Only an administrator's grant can put a Team Bot on its owner's account.
      */
     credentialActorFor(actorId: string, botId: string) {
-      return async (ref: string): Promise<string> => {
-        const published = await publication(botId);
-        const owner = published?.ownerUserId;
-        if (!owner || owner === actorId) return actorId;
-        const serverId = ref.split("/")[0] ?? "";
-        const [grant] = await database
-          .select({ grantedAs: pluginGrants.grantedAs })
-          .from(pluginGrants)
-          .where(
-            and(
-              eq(pluginGrants.kind, "mcp"),
-              eq(pluginGrants.ref, ref),
-              eq(pluginGrants.agentId, botId),
-            ),
-          )
-          .limit(1);
-        if (
-          grant?.grantedAs !== "owner" &&
-          (await connectedServers(owner)).has(serverId)
-        )
-          return owner;
-        if (!(await connectedServers(actorId)).has(serverId)) return actorId;
-        const [consent] = await database
-          .select({ decision: teamBotConsents.decision })
-          .from(teamBotConsents)
-          .where(
-            and(
-              eq(teamBotConsents.userId, actorId),
-              eq(teamBotConsents.agentId, botId),
-              eq(teamBotConsents.serverId, serverId),
-            ),
-          )
-          .limit(1);
-        if (consent?.decision === "always") return actorId;
-        const [everyBot] = await database
-          .select({ serverId: teamBotConsentDefaults.serverId })
-          .from(teamBotConsentDefaults)
-          .where(
-            and(
-              eq(teamBotConsentDefaults.userId, actorId),
-              eq(teamBotConsentDefaults.serverId, serverId),
-            ),
-          )
-          .limit(1);
-        if (everyBot) return actorId;
-        if (consent?.decision === "once") {
-          // Spent by exactly one call: whichever call deletes it is the one that may go.
-          const spent = await database
-            .delete(teamBotConsents)
+      return accountFor(actorId, botId, {
+        publication: () => publication(botId),
+        grantedAs: async (ref) => {
+          const [grant] = await database
+            .select({ grantedAs: pluginGrants.grantedAs })
+            .from(pluginGrants)
             .where(
               and(
-                eq(teamBotConsents.userId, actorId),
-                eq(teamBotConsents.agentId, botId),
-                eq(teamBotConsents.serverId, serverId),
-                eq(teamBotConsents.decision, "once"),
+                eq(pluginGrants.kind, "mcp"),
+                eq(pluginGrants.ref, ref),
+                eq(pluginGrants.agentId, botId),
               ),
             )
-            .returning({ serverId: teamBotConsents.serverId });
-          if (spent.length) return actorId;
-        }
-        const message = `This Team Bot wants to use your own ${serverId} account. Choose Allow once, Always allow, or Skip, then ask again.`;
-        listening
-          .get(`${actorId}\n${botId}`)
-          ?.push({ botId, serverId, message });
-        throw new PluginRefusedError(
-          `${TEAM_BOT_CONSENT_MARKER}${JSON.stringify({ botId, serverId })} ${message}`,
-          null,
-        );
-      };
+            .limit(1);
+          return grant?.grantedAs;
+        },
+        connected: connectedServers,
+      });
+    },
+
+    /**
+     * The same answer as `credentialActorFor`, for asking about every tool a Bot holds at once.
+     *
+     * WHY. A Bot's tools are listed as each of its turns begins, and each tool asked the three
+     * questions that do not depend on the tool again: whether the Bot is published, and which
+     * servers its owner and the asker have connected. Its grant was read one tool at a time too.
+     * Ten tools of a published Bot took over three seconds before the model was called. Here those
+     * are read once for the listing: the publication, each person's connections, and every grant
+     * of the Bot in one read.
+     *
+     * NOT FOR A CALL. What is read once is kept for as long as this is held, so a Bot unpublished
+     * meanwhile would still be answered for as published. A call asks `credentialActorFor`, which
+     * reads everything again. The consent questions are never kept, here or there: one of them
+     * spends a consent.
+     */
+    credentialActorForListing(actorId: string, botId: string) {
+      let published: ReturnType<typeof publication> | undefined;
+      let grants: Promise<Map<string, "admin" | "owner" | null>> | undefined;
+      const connections = new Map<string, Promise<Set<string>>>();
+      return accountFor(actorId, botId, {
+        publication: () => {
+          published ??= publication(botId);
+          return published;
+        },
+        grantedAs: async (ref) => {
+          grants ??= database
+            .select({
+              ref: pluginGrants.ref,
+              grantedAs: pluginGrants.grantedAs,
+            })
+            .from(pluginGrants)
+            .where(
+              and(
+                eq(pluginGrants.kind, "mcp"),
+                eq(pluginGrants.agentId, botId),
+              ),
+            )
+            .then((rows) => {
+              const byRef = new Map<string, "admin" | "owner" | null>();
+              // The first row for a tool is the one the single read above would have taken.
+              for (const row of rows)
+                if (!byRef.has(row.ref)) byRef.set(row.ref, row.grantedAs);
+              return byRef;
+            });
+          return (await grants).get(ref);
+        },
+        connected: (userId) => {
+          let held = connections.get(userId);
+          if (!held) {
+            held = connectedServers(userId);
+            connections.set(userId, held);
+          }
+          return held;
+        },
+      });
     },
 
     /**

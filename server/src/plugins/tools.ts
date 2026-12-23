@@ -505,8 +505,16 @@ export async function grantedTools(options: {
   initiator?: AuditInitiator;
   /** Whose account a call reaches, when not the asker's; see `callTool`'s `credentialActorId`. */
   credentialActorFor?: (ref: string) => Promise<string>;
+  /**
+   * The same answer, for asking about every tool as they are listed: it may read what does not
+   * depend on the tool once. Never used for a call. Absent, `credentialActorFor` is asked.
+   */
+  credentialActorForListing?: (ref: string) => Promise<string>;
 }): Promise<GrantedTool[]> {
   const { store, botId, actorId, initiator, credentialActorFor } = options;
+  // Every tool is asked about as the turn begins, so what does not depend on the tool is read once.
+  const accountForListing =
+    options.credentialActorForListing ?? credentialActorFor;
   const granted = await store.listForAgent(botId);
 
   /*
@@ -523,7 +531,7 @@ export async function grantedTools(options: {
   for (const tool of granted.tools) {
     opensAsFor.set(
       tool.ref,
-      credentialActorFor ? await credentialActorFor(tool.ref) : actorId,
+      accountForListing ? await accountForListing(tool.ref) : actorId,
     );
   }
   const choicesByPerson = new Map<

@@ -2235,6 +2235,10 @@ const loadToolsForActor =
             initiator,
             // A Team Bot reaches its owner's accounts, and a teammate's own only with their consent.
             credentialActorFor: teamBots.credentialActorFor(actorId, botId),
+            credentialActorForListing: teamBots.credentialActorForListing(
+              actorId,
+              botId,
+            ),
           }),
         )
       )
