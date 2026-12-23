@@ -11,6 +11,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 const open = new AsyncLocalStorage<Record<string, number>>();
+/** When the open timer began, kept beside its stages and never logged. */
+const BEGAN = "began";
 
 /** Runs `work`, timing each `stage` beneath it, and logs one line of `type` whether it returns or throws. */
 export async function timedStages<T>(
@@ -18,11 +20,12 @@ export async function timedStages<T>(
   fields: Record<string, string>,
   work: () => Promise<T>,
 ): Promise<T> {
-  const stages: Record<string, number> = {};
   const began = Date.now();
+  const stages: Record<string, number> = { [BEGAN]: began };
   try {
     return await open.run(stages, work);
   } finally {
+    delete stages[BEGAN];
     console.info(
       JSON.stringify({
         type,
@@ -47,4 +50,14 @@ export async function stage<T>(
   } finally {
     stages[`${name}Ms`] = (stages[`${name}Ms`] ?? 0) + Date.now() - at;
   }
+}
+
+/**
+ * Notes how long the work has run so far, under `name`, if a timer is open. For a step that wraps
+ * what follows it and so cannot be a `stage`, such as the middleware that signs a request in.
+ */
+export function reached(name: string): void {
+  const stages = open.getStore();
+  if (stages && stages[BEGAN] !== undefined)
+    stages[`${name}AtMs`] = Date.now() - stages[BEGAN];
 }

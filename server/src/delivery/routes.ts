@@ -46,6 +46,7 @@ import {
   DeliveryRefusedError,
   type DeliveryScope,
 } from "./types";
+import { reached, stage, timedStages } from "../telemetry/stage-timing";
 export type DeliveryScopeResolver = (
   owner: string,
   channelId: string,
@@ -256,6 +257,24 @@ export function createDeliveryRoutes(deps: {
   pushProjectId?: string;
 }) {
   const routes = new Hono<{ Variables: ApiTokenVariables }>();
+  /*
+   * WHERE THE TIME GOES BEFORE A QUESTION IS QUEUED. A page that asks a Bot starts a conversation
+   * and then sends into it, and each took most of a second. One line for each of those two, with
+   * the time signing in took and each read after it. Opened before signing in so that is counted.
+   */
+  routes.use("*", (c, next) => {
+    const route =
+      c.req.method !== "POST"
+        ? null
+        : /\/conversations$/.test(c.req.path)
+          ? "start"
+          : /\/conversations\/[^/]+\/messages$/.test(c.req.path)
+            ? "send"
+            : null;
+    return route
+      ? timedStages("delivery-route-timing", { route }, () => next())
+      : next();
+  });
   routes.use(
     "*",
     createTokenOrUser({
@@ -272,6 +291,10 @@ export function createDeliveryRoutes(deps: {
     bodyLimit({ maxSize: 128 * 1024 }),
   );
   errorRoutes(routes);
+  routes.use("*", (_c, next) => {
+    reached("signedIn");
+    return next();
+  });
   /*
    * THE REVIEW ACCOUNT'S TOKEN CHATS AND NOTHING ELSE. No routine, which would keep running after the
    * review, and no proposal. Messages are counted against its day, which is the whole limit on what
@@ -470,9 +493,15 @@ export function createDeliveryRoutes(deps: {
         .strictObject({ agentId: z.string().min(1) })
         .parse(await c.req.json());
       if (!reaches(c, agentId)) return c.json({ error: OTHER_BOT }, 403);
-      if (!(await tokens.reachesBot(c.var.actor.id, agentId)))
+      if (
+        !(await stage("reachesBot", () =>
+          tokens.reachesBot(c.var.actor.id, agentId),
+        ))
+      )
         throw new DeliveryRefusedError("Choose a Bot you can talk to.");
-      const made = await tokens.startConversation(c.var.actor.id, agentId);
+      const made = await stage("startConversation", () =>
+        tokens.startConversation(c.var.actor.id, agentId),
+      );
       return c.json(
         { conversation: { id: made.id, agentIds: made.agentIds } },
         201,
@@ -1155,12 +1184,16 @@ export function createDeliveryRoutes(deps: {
       })
       .parse(await c.req.json());
     if (!reaches(c, input.agentId)) return c.json({ error: OTHER_BOT }, 403);
-    const scope = await ownedScope(deps.scopeFor, c.var.actor.id, {
-      channelId: c.req.param("id"),
-      agentId: input.agentId,
-    });
+    const scope = await stage("scope", () =>
+      ownedScope(deps.scopeFor, c.var.actor.id, {
+        channelId: c.req.param("id"),
+        agentId: input.agentId,
+      }),
+    );
     return c.json(
-      await deps.router.receiveNative(scope, input.text, input.externalId),
+      await stage("receive", () =>
+        deps.router.receiveNative(scope, input.text, input.externalId),
+      ),
       202,
     );
   });

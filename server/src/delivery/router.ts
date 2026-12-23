@@ -21,6 +21,7 @@ import {
   type DeliveryScope,
   type TextTransport,
 } from "./types";
+import { stage } from "../telemetry/stage-timing";
 /** What a paired chat turn produced besides its reply, surfaced in that same turn. */
 export type InlineTurnExtras = {
   approvals: string[];
@@ -741,16 +742,18 @@ export function createDeliveryRouter(deps: {
       text: string,
       externalId: string,
     ) {
-      if (!(await deps.authoriseScope(scope)))
+      if (!(await stage("authoriseScope", () => deps.authoriseScope(scope))))
         throw new DeliveryRefusedError("Conversation unavailable.");
-      return deps.store.offerInbox({
-        ...scope,
-        bindingId: null,
-        source: "native",
-        realm: scope.ownerUserId,
-        externalId,
-        text,
-      });
+      return stage("offerInbox", () =>
+        deps.store.offerInbox({
+          ...scope,
+          bindingId: null,
+          source: "native",
+          realm: scope.ownerUserId,
+          externalId,
+          text,
+        }),
+      );
     },
     async sweep(kind: DeliveryWorkKind) {
       for (const item of await deps.queue.claim({
