@@ -451,6 +451,7 @@ function internalSite() {
               tools: [
                 { name: "requests", inputSchema: { type: "object" } },
                 { name: "move_request", inputSchema: { type: "object" } },
+                { name: "x_bookmarks", inputSchema: { type: "object" } },
                 // Offered to the site's own Bot, and never passed on from here.
                 { name: "spend", inputSchema: { type: "object" } },
                 { name: "save_company_facts", inputSchema: { type: "object" } },
@@ -511,6 +512,7 @@ test("the internal site's request tools are offered to a person it admits, with 
   const listed = await names();
   expect(listed).toContain("requests");
   expect(listed).toContain("move_request");
+  expect(listed).toContain("x_bookmarks");
   // Only the request tools are passed on, whatever else the site offers its own Bot.
   expect(listed).not.toContain("spend");
   expect(listed).not.toContain("save_company_facts");
@@ -535,6 +537,7 @@ test("to anybody else the internal site's tools do not exist: not listed, and a 
   for (const token of [OUTSIDER, REVIEWER]) {
     const { site, ask, names, move } = withInternalSite();
     expect(await names(token)).not.toContain("requests");
+    expect(await names(token)).not.toContain("x_bookmarks");
     const refused = await ask(move, token);
     expect(refused.error.message).toBe("Unknown tool: move_request");
     expect(site.sent.some((each) => each.method === "tools/call")).toBe(false);

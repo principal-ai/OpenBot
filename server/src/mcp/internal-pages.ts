@@ -6,6 +6,10 @@
  * a person. This deployment holds that token and passes four of its tools on: `requests`,
  * `request`, `add_request` and `move_request`.
  *
+ * Two more read our X (Twitter) accounts that were signed in on that site: `x_accounts` and
+ * `x_bookmarks`. A bookmark is as much the team's own business as a request, so they go to the
+ * same people and nobody else.
+ *
  * WHO. Every other tool at `/mcp` is for any live token, and these are not: a request is the
  * team's own business, and the internal site admits only the addresses it lists. So the same
  * addresses are listed here (INTERNAL_PAGES_EMAILS), and only a token of one of those people is
@@ -25,6 +29,8 @@ export const INTERNAL_PAGES_TOOLS = [
   "request",
   "add_request",
   "move_request",
+  "x_accounts",
+  "x_bookmarks",
 ] as const;
 
 export type InternalPagesSettings = {
