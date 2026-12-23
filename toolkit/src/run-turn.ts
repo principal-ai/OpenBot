@@ -540,6 +540,44 @@ type Lease = {
   release: () => Promise<void>;
 };
 
+/**
+ * Where one turn's time went, logged once as the turn ends.
+ *
+ * WHY. A turn that takes fourteen seconds to give a two-second answer says nothing of where the
+ * rest went: the run's stored events carry no times. Each stage before the run is timed, and the
+ * first event, first tool call and first words are marked from the moment the turn began.
+ *
+ * Milliseconds and ids only: nothing the person or the Bot said is written.
+ */
+function turnTimings() {
+  const began = Date.now();
+  const stages: Record<string, number> = {};
+  return {
+    /** Times `work`, whether it returns or throws. A stage timed twice is summed. */
+    async stage<T>(name: string, work: () => Promise<T>): Promise<T> {
+      const at = Date.now();
+      try {
+        return await work();
+      } finally {
+        stages[`${name}Ms`] = (stages[`${name}Ms`] ?? 0) + Date.now() - at;
+      }
+    },
+    /** Milliseconds from the turn's start to the first time this is called with `name`. */
+    mark(name: string) {
+      stages[`${name}AtMs`] ??= Date.now() - began;
+    },
+    report(turn: { agentId: string; runId: string; failed: boolean }) {
+      console.info(
+        JSON.stringify({
+          type: "turn-timing",
+          ...turn,
+          totalMs: Date.now() - began,
+          ...stages,
+        }),
+      );
+    },
+  };
+}
 async function takeLease(input: {
   intelligence: IntelligenceLike;
   threadId: string;
@@ -843,8 +881,11 @@ export function createTurnRunner(options: {
       skill,
     } = hostTurn;
     if (signal?.aborted) throw new Error("The headless turn was cancelled.");
+    const timings = turnTimings();
     // A paused Bot or a refused capability throws here; a pause mid-turn aborts the returned signal.
-    signal = await admission({ ownerUserId, agentId, threadId, signal });
+    signal = await timings.stage("admission", () =>
+      admission({ ownerUserId, agentId, threadId, signal }),
+    );
     if (continuation && continuation.snapshot.threadId !== threadId)
       throw new Error(
         "The interrupted conversation does not match this thread.",
@@ -876,17 +917,23 @@ export function createTurnRunner(options: {
      * of. `getOrCreateThread` is public API, idempotent, and already handles the 409 create-race
      * (`client.d.mts:603-621`), so it is safe on the thousandth firing as well as the first.
      */
-    const learningContainerId = await learningContainerForThread?.({
-      threadId,
-      agentId,
-      userId: ownerUserId,
-    });
-    await intelligence.getOrCreateThread({
-      threadId,
-      userId: ownerUserId,
-      agentId,
-      ...(learningContainerId ? { learningContainerId } : {}),
-    });
+    const learningContainerId = await timings.stage(
+      "learningContainer",
+      async () =>
+        learningContainerForThread?.({
+          threadId,
+          agentId,
+          userId: ownerUserId,
+        }),
+    );
+    await timings.stage("thread", () =>
+      intelligence.getOrCreateThread({
+        threadId,
+        userId: ownerUserId,
+        agentId,
+        ...(learningContainerId ? { learningContainerId } : {}),
+      }),
+    );
 
     /*
      * History, seeded by us because nobody else will.
@@ -902,10 +949,12 @@ export function createTurnRunner(options: {
      */
     const history = freshContext
       ? { messages: [] as ThreadHistoryMessage[] }
-      : await historyOrEmpty(
-          () =>
-            intelligence.getThreadMessages({ threadId, userId: ownerUserId }),
-          { messages: [] as ThreadHistoryMessage[] },
+      : await timings.stage("history", () =>
+          historyOrEmpty(
+            () =>
+              intelligence.getThreadMessages({ threadId, userId: ownerUserId }),
+            { messages: [] as ThreadHistoryMessage[] },
+          ),
         );
 
     const seeded = sanitizeSeededHistory(history.messages.map(toAgentMessage));
@@ -941,12 +990,14 @@ export function createTurnRunner(options: {
      * ownership on every event and pushes them to the gateway, which is the whole reason this file
      * exists rather than a bare `runAgent`.
      */
-    const agent = await buildAgentFor({
-      ownerUserId,
-      agentId,
-      initiator,
-      ...(depth ? { depth } : {}),
-    });
+    const agent = await timings.stage("buildAgent", () =>
+      buildAgentFor({
+        ownerUserId,
+        agentId,
+        initiator,
+        ...(depth ? { depth } : {}),
+      }),
+    );
     agent.threadId = threadId;
     /*
      * A Stop this turn did not make itself: a person pressing Stop on the thread, which Intelligence
@@ -973,18 +1024,22 @@ export function createTurnRunner(options: {
     agent.setMessages(messages);
     if (continuation) agent.setState(continuation.snapshot.state);
     const headlessTools = [
-      ...((await toolsForTurn?.({
-        ownerUserId,
-        agentId,
-        initiator,
-        threadId,
-        runId,
-      })) ?? []),
-      ...((await components?.toolsForTurn({
-        agentId,
-        ownerUserId,
-        initiator,
-      })) ?? []),
+      ...((await timings.stage("turnTools", async () =>
+        toolsForTurn?.({
+          ownerUserId,
+          agentId,
+          initiator,
+          threadId,
+          runId,
+        }),
+      )) ?? []),
+      ...((await timings.stage("componentTools", async () =>
+        components?.toolsForTurn({
+          agentId,
+          ownerUserId,
+          initiator,
+        }),
+      )) ?? []),
     ];
     if (headlessTools.length > 0)
       agent.use(
@@ -1005,7 +1060,11 @@ export function createTurnRunner(options: {
     let stated = false;
     if (options.prepareRunInput) {
       try {
-        input = await options.prepareRunInput(input, hostTurn);
+        const prepare = options.prepareRunInput;
+        const unprepared = input;
+        input = await timings.stage("prepareInput", () =>
+          prepare(unprepared, hostTurn),
+        );
         stated = true;
       } catch {
         console.warn(
@@ -1114,29 +1173,32 @@ export function createTurnRunner(options: {
       stopPromise ??= runner.stop({ threadId, runId }).catch(() => undefined);
     };
 
-    const lease = await takeLease({
-      intelligence,
-      threadId,
-      runId,
-      userId: ownerUserId,
-      agentId,
-      ttlSeconds: lockTtlSeconds,
-      ...(learningContainerId ? { learningContainerId } : {}),
-      ...(analyticsContext ? { analyticsContext } : {}),
-      heartbeatMs,
-      /*
-       * A lock we no longer hold means somebody else is in this thread — the person, most likely,
-       * having just typed something. Continuing would write this turn's events into their run, so
-       * the turn is stopped and the failure is raised rather than recovered.
-       */
-      onLost: (error) => {
-        heartbeatError = error;
-        lockLost = true;
-        stopTurn();
-      },
-    });
+    const lease = await timings.stage("lease", () =>
+      takeLease({
+        intelligence,
+        threadId,
+        runId,
+        userId: ownerUserId,
+        agentId,
+        ttlSeconds: lockTtlSeconds,
+        ...(learningContainerId ? { learningContainerId } : {}),
+        ...(analyticsContext ? { analyticsContext } : {}),
+        heartbeatMs,
+        /*
+         * A lock we no longer hold means somebody else is in this thread — the person, most likely,
+         * having just typed something. Continuing would write this turn's events into their run, so
+         * the turn is stopped and the failure is raised rather than recovered.
+         */
+        onLost: (error) => {
+          heartbeatError = error;
+          lockLost = true;
+          stopTurn();
+        },
+      }),
+    );
 
     try {
+      timings.mark("runStarted");
       const cancelled = new Promise<never>((_resolve, reject) => {
         cancelTurn = () => {
           void options
@@ -1185,6 +1247,11 @@ export function createTurnRunner(options: {
              * answered with nothing.
              */
             next: (event) => {
+              timings.mark("firstEvent");
+              if (event.type === EventType.TOOL_CALL_START)
+                timings.mark("firstToolCall");
+              else if (event.type === EventType.TEXT_MESSAGE_CONTENT)
+                timings.mark("firstText");
               if (onEvent) {
                 try {
                   onEvent(event, {
@@ -1255,6 +1322,7 @@ export function createTurnRunner(options: {
     } catch (error) {
       failed = { error };
     } finally {
+      timings.mark("runEnded");
       /*
        * THE SINGLE MOST IMPORTANT LINES IN THIS FILE, on every exit path — success, a thrown run, the
        * deadline, a failed heartbeat.
@@ -1272,7 +1340,8 @@ export function createTurnRunner(options: {
       if (deadline !== undefined) clearTimeout(deadline);
       if (backstop !== undefined) clearTimeout(backstop);
       spoken.unsubscribe();
-      await lease.release();
+      await timings.stage("release", () => lease.release());
+      timings.report({ agentId, runId, failed: Boolean(failed) });
     }
 
     // Decided and reported only now, after the lock is released, on every path.
