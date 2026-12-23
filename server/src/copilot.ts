@@ -153,6 +153,7 @@ import {
 import { corsOrigin } from "./request-trust";
 import type { ProductTelemetry } from "./telemetry/product";
 import { productRuntimeHook } from "./telemetry/product-boundaries";
+import { stage } from "./telemetry/stage-timing";
 import { inlineToolImages } from "./tool-images";
 import { UNTRUSTED_GUIDANCE } from "./untrusted-content";
 
@@ -2888,35 +2889,41 @@ export async function resolveRuntimeAgents(
     (agent) =>
       agent.type === "built_in" || answersOwnRunsHere(agent, holdsTools),
   )
-    ? await resolveModelApiKey()
+    ? await stage("modelKey", () => resolveModelApiKey())
     : null;
-  if (apiKey !== null && resolveOtherProviderKey)
-    otherProviderKey = await resolveOtherProviderKey().catch(() => null);
-  return buildAgents(
-    registered,
-    model,
-    apiKey,
-    stallGuard,
-    loadTools,
-    signRun,
-    computerGuidance,
-    loadVendors,
-    selection,
-    agentFetch,
-    handoff,
-    loadInstructions,
-    initiator,
-    loadAttachment,
-    markAttachmentsSent,
-    acquireLearnedSkills,
-    loadPersonalMemory,
-    recordToolLimitRefusal,
-    holdsTools,
-    pickedModel,
-    // Every Bot this person has, not only the one being built: an answer in its thread can be any
-    // of theirs.
-    new Map(all.map((agent) => [agent.id, agent.name])),
-    loadApps,
+  if (apiKey !== null && resolveOtherProviderKey) {
+    const resolveOther = resolveOtherProviderKey;
+    otherProviderKey = await stage("otherProviderKey", () =>
+      resolveOther().catch(() => null),
+    );
+  }
+  return stage("buildAgents", () =>
+    buildAgents(
+      registered,
+      model,
+      apiKey,
+      stallGuard,
+      loadTools,
+      signRun,
+      computerGuidance,
+      loadVendors,
+      selection,
+      agentFetch,
+      handoff,
+      loadInstructions,
+      initiator,
+      loadAttachment,
+      markAttachmentsSent,
+      acquireLearnedSkills,
+      loadPersonalMemory,
+      recordToolLimitRefusal,
+      holdsTools,
+      pickedModel,
+      // Every Bot this person has, not only the one being built: an answer in its thread can be any
+      // of theirs.
+      new Map(all.map((agent) => [agent.id, agent.name])),
+      loadApps,
+    ),
   );
 }
 

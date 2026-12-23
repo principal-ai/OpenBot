@@ -1,6 +1,5 @@
 // First, so no sender is loaded before it. See the file for why.
 import "./no-usage-reporting";
-import type { AbstractAgent } from "@ag-ui/client";
 import {
   CopilotKitIntelligence,
   IntelligenceAgentRunner,
@@ -391,6 +390,7 @@ import { createTaskStore } from "./tasks/store";
 import { createTaskTurn } from "./tasks/turn";
 import { createTeamBots } from "./team-bots/team-bots";
 import { createProductTelemetry } from "./telemetry/product";
+import { stage, timedStages } from "./telemetry/stage-timing";
 import {
   deliveryLineage,
   productHeadlessBoundary,
@@ -2494,17 +2494,24 @@ const buildAgentFor = async ({
   /** A subagent's run: the same Bot with no coordination. See agents/subagent.ts. */
   subagent?: boolean;
 }) => {
-  const actor = await actorFor(ownerUserId);
-  let agent: AbstractAgent | undefined;
-  try {
-    agent = await actorAgentResolver.resolveAgentForActor(actor, agentId, {
-      initiator,
-      depth,
-      ...(subagent ? { subagent } : {}),
-    });
-  } catch (error) {
-    if (!(error instanceof CoworkerUnavailableError)) throw error;
-  }
+  // Building a Bot takes seconds of a turn: this says which of its loads they go to.
+  const agent = await timedStages(
+    "build-agent-timing",
+    { agentId },
+    async () => {
+      const actor = await stage("actor", () => actorFor(ownerUserId));
+      try {
+        return await actorAgentResolver.resolveAgentForActor(actor, agentId, {
+          initiator,
+          depth,
+          ...(subagent ? { subagent } : {}),
+        });
+      } catch (error) {
+        if (!(error instanceof CoworkerUnavailableError)) throw error;
+        return undefined;
+      }
+    },
+  );
   if (!agent) {
     /*
      * Named, and raised rather than swallowed. The routine's Bot was deleted, or made private by

@@ -11,6 +11,7 @@ import {
   channels,
 } from "../db/schema";
 import { teamBotAccess } from "../team-bots/access";
+import { stage } from "../telemetry/stage-timing";
 import { agentAuthHeaders, authFromConfiguration } from "./auth-header";
 import { isManagedEndpoint } from "./managed-endpoint";
 import type { AgentActor } from "./profile-types";
@@ -31,8 +32,8 @@ export function createRuntimeAgentLoader(
 ) {
   return async (actor: AgentActor): Promise<RegisteredAgent[]> => {
     const [active, tombstones] = await Promise.all([
-      selectActiveAgents(database, actor),
-      selectTombstoneAgents(database, actor),
+      stage("activeAgents", () => selectActiveAgents(database, actor)),
+      stage("tombstoneAgents", () => selectTombstoneAgents(database, actor)),
     ]);
 
     // A row whose configuration cannot be understood is skipped rather than mounted as a broken
@@ -46,11 +47,13 @@ export function createRuntimeAgentLoader(
       // The key is resolved per load, rather than being cached on the row: revoking a
       // credential then takes effect on the next run rather than on the next restart.
       if (isRemoteAgent && vault) {
-        const headers = await agentAuthHeaders({
-          reader: vault.reader,
-          encryptionKey: vault.encryptionKey,
-          auth: authFromConfiguration(row.configuration),
-        });
+        const headers = await stage("agentAuthHeaders", () =>
+          agentAuthHeaders({
+            reader: vault.reader,
+            encryptionKey: vault.encryptionKey,
+            auth: authFromConfiguration(row.configuration),
+          }),
+        );
         if (headers) agent.headers = headers;
       }
       /*

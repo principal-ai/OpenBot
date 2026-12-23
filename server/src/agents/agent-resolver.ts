@@ -6,9 +6,9 @@ import {
   type HandoffForRun,
   type HoldsTools,
   type LoadAgentsForActor,
+  type LoadAppsForBot,
   type LoadAttachment,
   type LoadInstructions,
-  type LoadAppsForBot,
   type LoadToolsForBot,
   type MarkAttachmentsSent,
   onOpenBotRunner,
@@ -24,6 +24,7 @@ import type { LoadPersonalMemory } from "../memory/tools";
 import { NameContextMiddleware } from "../people/name-context";
 import { isProactiveInitiator } from "../proactive/initiator";
 import type { ProductTelemetry } from "../telemetry/product";
+import { stage } from "../telemetry/stage-timing";
 import type { AgentActor } from "./profile-types";
 
 export type AgentResolutionContext = {
@@ -207,7 +208,9 @@ export function createActorAgentResolver(
   return {
     resolveAgentsForActor,
     async resolveAgentForActor(actor, agentId, context) {
-      const registered = await deps.loadAgents(actor);
+      const registered = await stage("loadAgents", () =>
+        deps.loadAgents(actor),
+      );
       if (!registered.some((agent) => agent.id === agentId)) {
         throw new CoworkerUnavailableError(
           `Coworker ${agentId} is unavailable to this user.`,
