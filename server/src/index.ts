@@ -2172,7 +2172,9 @@ const answersStrangers = (actorId: string, botId: string) =>
 const loadToolsForActor =
   (actorId: string, initiator: AuditInitiator = PERSON_INITIATOR) =>
   async (botId: string) => {
-    const open = await answersStrangers(actorId, botId);
+    const open = await stage("answersStrangers", () =>
+      answersStrangers(actorId, botId),
+    );
     return [
       ...(open
         ? []
@@ -2225,14 +2227,16 @@ const loadToolsForActor =
        */
       ...subsystemModelTools(),
       ...(
-        await grantedTools({
-          store: pluginStore,
-          botId,
-          actorId,
-          initiator,
-          // A Team Bot reaches its owner's accounts, and a teammate's own only with their consent.
-          credentialActorFor: teamBots.credentialActorFor(actorId, botId),
-        })
+        await stage("grantedTools", () =>
+          grantedTools({
+            store: pluginStore,
+            botId,
+            actorId,
+            initiator,
+            // A Team Bot reaches its owner's accounts, and a teammate's own only with their consent.
+            credentialActorFor: teamBots.credentialActorFor(actorId, botId),
+          }),
+        )
       )
         // Routines are every Bot's, granted or not, so a Bot that answers strangers is not shown them.
         .filter((tool) => !open || !isAlwaysOn(tool.ref)),

@@ -1041,7 +1041,7 @@ export async function buildAgents(
 ): Promise<Record<string, AbstractAgent>> {
   let vendors: readonly string[] = [];
   try {
-    vendors = await loadVendors();
+    vendors = await stage("vendors", () => loadVendors());
   } catch {
     // Vendor guidance is best-effort: losing it must not prevent a run or change its grants.
     // Report once per build here, including failures from the production plugin-store loader.
@@ -1064,7 +1064,8 @@ export async function buildAgents(
   let instructions: string | null = null;
   if (agents.some((agent) => agent.type === "built_in")) {
     try {
-      instructions = (await loadInstructions?.()) ?? null;
+      instructions =
+        (await stage("instructions", async () => loadInstructions?.())) ?? null;
     } catch {
       // Never log the thrown value: database errors can expose instructions or credentials.
       console.error({
@@ -1470,7 +1471,9 @@ async function buildAgent(
    * `run_subagent` call, and takes the run's calls rather than a set of its own (`appCallsOfRun`).
    */
   const appCalls = appCallsOfRun();
-  const granted = await withAppCallsOf(appCalls, () => loadTools(agent.id));
+  const granted = await stage("loadTools", () =>
+    withAppCallsOf(appCalls, () => loadTools(agent.id)),
+  );
   // Nobody is watching, so the run has to finish on its own: the same reading the prompt is given.
   const unattended = isUnattended(mode);
   /*
@@ -1479,7 +1482,7 @@ async function buildAgent(
    */
   let apps: readonly BotApp[] | undefined;
   try {
-    apps = await loadApps?.(agent.id);
+    apps = await stage("loadApps", async () => loadApps?.(agent.id));
   } catch {
     console.error({
       error: "bot_app_lookup_failed",
@@ -1499,7 +1502,7 @@ async function buildAgent(
   let skills: SelectableSkill[] = [];
   if (selection) {
     try {
-      skills = await selection.loadSkills(agent.id);
+      skills = await stage("loadSkills", () => selection.loadSkills(agent.id));
     } catch {
       // Never log the thrown value: database errors can contain connection details or row contents.
       console.error({
@@ -1609,7 +1612,9 @@ async function buildAgent(
      */
     return remoteAgentWithStandingRole(
       agent,
-      await remoteTransport(agent, stallGuard, agentFetch, initiator),
+      await stage("remoteTransport", () =>
+        remoteTransport(agent, stallGuard, agentFetch, initiator),
+      ),
       granted,
       signRun,
       connectedVendors,
