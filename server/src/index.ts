@@ -3049,12 +3049,35 @@ const deliveryRouter = createDeliveryRouter({
       }),
     ),
   runTurn: async (input) => {
-    if (!(await stage("authoriseAgain", () => authoriseDeliveryScope(input))))
-      throw new Error(
-        "The delivery owner no longer has access to this conversation.",
-      );
+    /*
+     * NOT AUTHORISED AGAIN HERE. Both callers ask `authoriseDeliveryScope` about this same scope
+     * immediately before they call (`deliver` and `converse` in delivery/router.ts), and asking a
+     * second time a moment later was a fifth of a second of every turn. A new caller must do the
+     * same: this runs the turn for whatever scope it is handed.
+     */
     const actor = await stage("actor", () => actorFor(input.ownerUserId));
-    await stage("recordQuestion", () =>
+    /*
+     * THE CONVERSATION IS TOLD WHILE THE TURN STARTS, not before it. Writing the person's message
+     * into the conversation and announcing that the Bot is busy are for whoever has the
+     * conversation open, and took about a second in which the person asking waited for nothing.
+     * The turn reads neither. What must hold is their order against what follows: the message is
+     * written before the reply is, and busy is announced before it is cleared, so each is waited
+     * for there. One that fails is logged and the person is still answered.
+     */
+    const told = (step: string, work: Promise<unknown>) =>
+      work.then(
+        () => undefined,
+        (error) =>
+          console.error(
+            JSON.stringify({
+              type: "delivery-conversation-not-told",
+              step,
+              errorType: error instanceof Error ? error.name : "UnknownError",
+            }),
+          ),
+      );
+    const question = told(
+      "question",
       channelStore.recordActivity(
         actor,
         input.channelId,
@@ -3062,9 +3085,7 @@ const deliveryRouter = createDeliveryRouter({
         { id: `delivery-input:${input.runId}` },
       ),
     );
-    await stage("signalBusy", () =>
-      channelStore.signalBusy(input.threadId, true),
-    );
+    const busy = told("busy", channelStore.signalBusy(input.threadId, true));
     reached("runner");
     try {
       const result = await approvalContinuationRunner({
@@ -3086,6 +3107,7 @@ const deliveryRouter = createDeliveryRouter({
         ...(input.onText ? { onText: input.onText } : {}),
         ...(input.onToolCall ? { onToolCall: input.onToolCall } : {}),
       });
+      await question;
       if (result.replyText)
         await channelStore.recordActivity(
           actor,
@@ -3095,6 +3117,8 @@ const deliveryRouter = createDeliveryRouter({
         );
       return result;
     } finally {
+      await question;
+      await busy;
       await channelStore.signalBusy(input.threadId, false);
     }
   },
