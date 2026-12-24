@@ -21,7 +21,7 @@ import {
   type DeliveryScope,
   type TextTransport,
 } from "./types";
-import { stage } from "../telemetry/stage-timing";
+import { noted, stage, timedStages } from "../telemetry/stage-timing";
 /** What a paired chat turn produced besides its reply, surfaced in that same turn. */
 export type InlineTurnExtras = {
   approvals: string[];
@@ -467,9 +467,12 @@ export function createDeliveryRouter(deps: {
     signal: AbortSignal,
     owns: () => Promise<boolean>,
   ) {
-    if (!(await owns())) return;
+    if (!(await stage("owns", owns))) return;
     if (item.kind === "delivery.inbound") {
-      const row = await deps.store.inbox(item.key);
+      const row = await stage("readMessage", () => deps.store.inbox(item.key));
+      // From the message being kept to its turn being taken up here, by this replica's clock.
+      const kept = (row as { createdAt?: unknown } | null)?.createdAt;
+      if (kept instanceof Date) noted("waited", Date.now() - kept.getTime());
       if (
         !row ||
         row.state === "sent" ||
@@ -485,7 +488,7 @@ export function createDeliveryRouter(deps: {
         );
         return;
       }
-      if (!(await deps.authoriseScope(row))) {
+      if (!(await stage("authorise", () => deps.authoriseScope(row)))) {
         await deps.store.setInbox(
           row.id,
           "failed",
@@ -510,7 +513,7 @@ export function createDeliveryRouter(deps: {
           return;
         }
       }
-      await deps.store.setInbox(row.id, "running");
+      await stage("markRunning", () => deps.store.setInbox(row.id, "running"));
       // Only the app asks where a message has got to; a chat platform is told once, at the end.
       const progress =
         row.source === "native"
@@ -821,12 +824,25 @@ export function createDeliveryRouter(deps: {
    * one thread, and the second must see what the first said. It waits for the one before it here,
    * with its lease kept meanwhile; messages in different conversations wait for nobody.
    */
-  function answer(item: WorkItem) {
+  function answer(item: WorkItem, claimMs: number) {
     const turn = (async () => {
       const row = await deps.store.inbox(item.key).catch(() => null);
       const conversation = row ? `${row.channelId}\n${row.agentId}` : null;
       const before = conversation ? lastIn.get(conversation) : undefined;
-      const mine = work("delivery.inbound", item, before);
+      /*
+       * WHERE THE TIME GOES BETWEEN A MESSAGE BEING KEPT AND ITS TURN RUNNING. One line for each
+       * message answered this way, logged when its turn ends: how long it waited to be taken up,
+       * each read before the turn, and how far in the turn itself began (`runnerAtMs`).
+       */
+      const mine = timedStages(
+        "delivery-start-timing",
+        { id: item.key },
+        async () => {
+          noted("claim", claimMs);
+          if (before) await stage("conversationBefore", () => before);
+          await work("delivery.inbound", item);
+        },
+      );
       const settled = mine.then(
         () => undefined,
         () => undefined,
@@ -883,15 +899,18 @@ export function createDeliveryRouter(deps: {
       const atOnce = kind === "delivery.inbound" ? inboundAtOnce : 1;
       const room = atOnce === 1 ? 1 : atOnce - answering.size;
       if (room <= 0) return;
-      for (const item of await deps.queue.claim({
+      const claiming = Date.now();
+      const claimed = await deps.queue.claim({
         kind,
         owner: deps.owner,
         leaseMs,
         limit: room,
         maxAttempts: 5,
-      })) {
+      });
+      const claimMs = Date.now() - claiming;
+      for (const item of claimed) {
         if (atOnce === 1) await work(kind, item);
-        else answer(item);
+        else answer(item, claimMs);
       }
     },
     /** Every turn `sweep` started and did not wait for, ended. For a test, and for shutting down. */

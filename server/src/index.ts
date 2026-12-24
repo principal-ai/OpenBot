@@ -390,7 +390,7 @@ import { createTaskStore } from "./tasks/store";
 import { createTaskTurn } from "./tasks/turn";
 import { createTeamBots } from "./team-bots/team-bots";
 import { createProductTelemetry } from "./telemetry/product";
-import { stage, timedStages } from "./telemetry/stage-timing";
+import { reached, stage, timedStages } from "./telemetry/stage-timing";
 import {
   deliveryLineage,
   productHeadlessBoundary,
@@ -3049,18 +3049,23 @@ const deliveryRouter = createDeliveryRouter({
       }),
     ),
   runTurn: async (input) => {
-    if (!(await authoriseDeliveryScope(input)))
+    if (!(await stage("authoriseAgain", () => authoriseDeliveryScope(input))))
       throw new Error(
         "The delivery owner no longer has access to this conversation.",
       );
-    const actor = await actorFor(input.ownerUserId);
-    await channelStore.recordActivity(
-      actor,
-      input.channelId,
-      { text: input.text, agentId: null, at: new Date() },
-      { id: `delivery-input:${input.runId}` },
+    const actor = await stage("actor", () => actorFor(input.ownerUserId));
+    await stage("recordQuestion", () =>
+      channelStore.recordActivity(
+        actor,
+        input.channelId,
+        { text: input.text, agentId: null, at: new Date() },
+        { id: `delivery-input:${input.runId}` },
+      ),
     );
-    await channelStore.signalBusy(input.threadId, true);
+    await stage("signalBusy", () =>
+      channelStore.signalBusy(input.threadId, true),
+    );
+    reached("runner");
     try {
       const result = await approvalContinuationRunner({
         ownerUserId: input.ownerUserId,

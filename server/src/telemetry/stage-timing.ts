@@ -56,6 +56,12 @@ export async function stage<T>(
  * Notes how long the work has run so far, under `name`, if a timer is open. For a step that wraps
  * what follows it and so cannot be a `stage`, such as the middleware that signs a request in.
  */
+/** Keeps a time measured elsewhere, under `name`, if a timer is open: one taken before it opened. */
+export function noted(name: string, ms: number): void {
+  const stages = open.getStore();
+  if (stages) stages[`${name}Ms`] = Math.round(ms);
+}
+
 export function reached(name: string): void {
   const stages = open.getStore();
   if (stages && stages[BEGAN] !== undefined)
