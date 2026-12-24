@@ -3,12 +3,18 @@
  *
  * The internal site (internal-pages) keeps what the team asks of it: feedback on a page, a feature
  * wanted, something broken. It has an MCP server of its own, which answers to one token and not to
- * a person. This deployment holds that token and passes four of its tools on: `requests`,
- * `request`, `add_request` and `move_request`.
+ * a person. This deployment holds that token and passes four of its request tools on:
+ * `requests`, `request`, `add_request` and `move_request`.
  *
  * Two more read our X (Twitter) accounts that were signed in on that site: `x_accounts` and
  * `x_bookmarks`. A bookmark is as much the team's own business as a request, so they go to the
  * same people and nobody else.
+ *
+ * Two more are for the problem spaces: `problem_spaces` lists them with their keys, and
+ * `add_to_space` files a repository under one, which is what puts it on that space's page. Following
+ * a repository (follow_repository, from the trails server) does not do that, so without these a
+ * person here could follow a repository and not place it. Who is filed under a space is the team's
+ * own list of people to invite, so these too go to the same people and nobody else.
  *
  * WHO. Every other tool at `/mcp` is for any live token, and these are not: a request is the
  * team's own business, and the internal site admits only the addresses it lists. So the same
@@ -31,6 +37,8 @@ export const INTERNAL_PAGES_TOOLS = [
   "move_request",
   "x_accounts",
   "x_bookmarks",
+  "problem_spaces",
+  "add_to_space",
 ] as const;
 
 export type InternalPagesSettings = {
