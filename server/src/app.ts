@@ -2012,6 +2012,7 @@ export function createApp(
                 "unfiled_trails",
                 "sort_trails",
                 "make_model",
+                "move_trail",
                 "request_outline",
                 "clear_outline",
               ],
