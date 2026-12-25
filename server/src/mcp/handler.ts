@@ -8,7 +8,7 @@
  * token guard, the Bot list, the limits and the audit trail all apply as they do for any caller, and
  * nothing about a token can be widened here.
  *
- * The dictionary tools, follow_repository and the two outline tools are passed through from the
+ * The dictionary tools, follow_repository, write_trail and the two outline tools are passed through from the
  * trails server, which keeps them for our own servers. Its reading tools are public: a person adds that server beside this one.
  *
  * The internal site's request tools are passed through too, and those are the one thing here that
@@ -211,7 +211,7 @@ export function createMcpHandler(deps: McpHandlerDeps) {
           capabilities: { tools: {} },
           serverInfo: SERVER,
           instructions:
-            "Talk to the person's Principal AI Bots, set their routines, and ask them to create a Bot or add a server. Anything that creates something waits for the person's approval in Principal AI. Dictionary tools say what a term of the trade means and propose new ones. follow_repository starts reading a public repository's merged pull requests; a routine for the Trail Builder then makes its trails. To search and read code trails, add the public Principal AI connector as well.",
+            "Talk to the person's Principal AI Bots, set their routines, and ask them to create a Bot or add a server. Anything that creates something waits for the person's approval in Principal AI. Dictionary tools say what a term of the trade means and propose new ones. follow_repository starts reading a public repository's merged pull requests; a routine for the Trail Builder then makes its trails, and write_trail makes one here for a merged pull request. To search and read code trails, add the public Principal AI connector as well.",
         });
       }
       case "ping":
