@@ -1995,8 +1995,8 @@ export function createApp(
         verify: async (token) => Boolean(await tokens.store.resolve(token)),
         // The trails server's reading tools are public, and a person adds that server itself.
         // What it keeps for us is the dictionary, following a repository, writing a merged pull
-        // request's trail, and asking for or clearing a repository's outline, so that is all that is
-        // passed through.
+        // request's trail, filing trails in subsystem models, and asking for or clearing a
+        // repository's outline, so that is all that is passed through.
         // The Bot told at once when an outline is asked for. Unset, the ask waits for the Bot's routine.
         outlineBot: process.env.TRAILS_OUTLINE_BOT?.trim() || undefined,
         trails: trailsUrl
@@ -2009,6 +2009,9 @@ export function createApp(
                 "propose_term",
                 "follow_repository",
                 "write_trail",
+                "unfiled_trails",
+                "sort_trails",
+                "make_model",
                 "request_outline",
                 "clear_outline",
               ],
