@@ -2013,6 +2013,7 @@ export function createApp(
                 "sort_trails",
                 "make_model",
                 "move_trail",
+                "merge_models",
                 "request_outline",
                 "clear_outline",
               ],
